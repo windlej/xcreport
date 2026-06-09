@@ -1,0 +1,177 @@
+---
+// src/components/ResultsTable.astro
+// Reusable results table used on homepage and meet pages.
+// Handles: place medals, PR/DPR badges, out-of-state flags, speed ratings.
+
+interface Result {
+  place:        number;
+  time_seconds: number;
+  is_pr:        boolean;
+  is_distance_pr: boolean;
+  speed_rating: number | null;
+  athletes:     { name: string };
+  schools:      { name: string; classification: string; is_wa_school: boolean; state: string };
+  grade:        number;
+}
+
+interface Props {
+  results:  Result[];
+  gender:   'M' | 'F';
+  showSR?:  boolean;  // show speed rating column
+}
+
+const { results, gender, showSR = true } = Astro.props;
+
+// Format seconds → M:SS
+function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+const genderLabel = gender === 'M' ? 'Boys' : 'Girls';
+const genderColor = gender === 'M' ? '#3498db' : '#9b59b6';
+---
+
+<div class="results-table-wrap">
+  <div class="gender-label" style={`color: ${genderColor}`}>
+    ↑ {genderLabel} — Top Finishers
+  </div>
+
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Athlete</th>
+        {showSR && <th>SR</th>}
+        <th class="time-col">Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {results.map((r, i) => (
+        <tr class={!r.schools.is_wa_school ? 'oos-row' : ''}>
+          <td>
+            <span class={`place place-${Math.min(r.place, 4)}`}>
+              {r.place}
+            </span>
+          </td>
+          <td>
+            <div class="rname">{r.athletes.name}</div>
+            <div class="rschool">
+              {r.schools.name} · {r.grade}th · {r.schools.classification}
+              {!r.schools.is_wa_school && (
+                <span class="badge badge-oos">{r.schools.state}</span>
+              )}
+            </div>
+          </td>
+          {showSR && (
+            <td>
+              {r.speed_rating && r.schools.is_wa_school ? (
+                <div class="sr-val">{r.speed_rating}</div>
+              ) : (
+                <div class="sr-oos">—</div>
+              )}
+            </td>
+          )}
+          <td class="time-col">
+            {formatTime(r.time_seconds)}
+            {r.is_pr        && <span class="badge badge-pr">PR</span>}
+            {r.is_distance_pr && !r.is_pr && <span class="badge badge-dpr">DPR</span>}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .results-table-wrap { width: 100%; }
+
+  .gender-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.65rem;
+  }
+
+  .rt { width: 100%; border-collapse: collapse; }
+
+  .rt th {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.57rem;
+    color: #6e6e78;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 0 0.5rem 0.5rem 0;
+    border-bottom: 1px solid #272729;
+  }
+  .rt th.time-col { text-align: right; }
+
+  .rt td {
+    padding: 0.5rem 0.5rem 0.5rem 0;
+    font-size: 0.83rem;
+    border-bottom: 1px solid rgba(39,39,41,0.6);
+    vertical-align: middle;
+  }
+  .rt tr:last-child td { border-bottom: none; }
+  .rt tr:hover td { background: #1a1a1d; }
+  .rt tr.oos-row td { opacity: 0.65; }
+
+  .place {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: #6e6e78;
+    min-width: 20px;
+    display: inline-block;
+  }
+  .place-1 { color: #f1c40f; font-weight: 500; }
+  .place-2 { color: #bdc3c7; font-weight: 500; }
+  .place-3 { color: #cd7f32; font-weight: 500; }
+
+  .rname { font-weight: 600; font-size: 0.83rem; color: #f0ede8; }
+  .rschool {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: #6e6e78;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+
+  .time-col {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.83rem;
+    font-weight: 500;
+    color: #f0ede8;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .sr-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #f4631e;
+  }
+  .sr-oos {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: #6e6e78;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.5rem;
+    letter-spacing: 0.07em;
+    padding: 1px 4px;
+    vertical-align: middle;
+  }
+  .badge-pr  { background: rgba(46,204,113,0.1); color: #2ecc71; border: 1px solid rgba(46,204,113,0.3); }
+  .badge-dpr { background: rgba(52,152,219,0.1); color: #3498db; border: 1px solid rgba(52,152,219,0.3); }
+  .badge-oos { background: rgba(155,89,182,0.1); color: #9b59b6; border: 1px solid rgba(155,89,182,0.3); }
+</style>

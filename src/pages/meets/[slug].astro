@@ -1,0 +1,120 @@
+---
+// src/pages/meets/[slug].astro  →  xcreport.com/meets/sun-angle-invite/
+// Generates one page per meet at build time.
+
+import Base from '../../layouts/Base.astro';
+import ResultsTable from '../../components/ResultsTable.astro';
+import { getAllMeets, getMeetBySlug, getResultsForMeet } from '../../lib/supabase.js';
+
+// getStaticPaths tells Astro which slugs to pre-render
+export async function getStaticPaths() {
+  const meets = await getAllMeets();
+  return meets.map(meet => ({
+    params: { slug: meet.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+const meet = await getMeetBySlug(slug);
+
+if (!meet) {
+  return Astro.redirect('/meets');
+}
+
+const boysResults  = await getResultsForMeet(meet.id, 'M', 50);
+const girlsResults = await getResultsForMeet(meet.id, 'F', 50);
+
+function formatDate(str: string) {
+  return new Date(str).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+}
+---
+
+<Base
+  title={meet.name}
+  description={`Full results for ${meet.name} — ${formatDate(meet.date)} — XCReport`}
+>
+  <div class="page-wrap">
+    <div class="meet-hd">
+      <div>
+        <a href="/meets" class="back-link">← All Meets</a>
+        <h1 class="meet-title">{meet.name}</h1>
+        <div class="meet-meta">
+          {formatDate(meet.date)} &nbsp;·&nbsp; {meet.location} &nbsp;·&nbsp; 5K
+          {meet.courses && ` · ${meet.courses.name}`}
+        </div>
+        {meet.courses?.correction_seconds != null && (
+          <div class="course-note">
+            Course correction: {meet.courses.correction_seconds > 0 ? '+' : ''}{meet.courses.correction_seconds}s vs reference (Sun Willows GC)
+          </div>
+        )}
+      </div>
+      <div class="tag-row">
+        <span class="tag tag-orange">{meet.level}</span>
+        {meet.ranking_eligible    && <span class="tag tag-green">Ranking Eligible</span>}
+        {meet.is_open_invitational && <span class="tag">Open Invitational</span>}
+        {meet.athletic_net_url    && (
+          <a href={meet.athletic_net_url} target="_blank" rel="noopener" class="tag tag-link">
+            Athletic.net ↗
+          </a>
+        )}
+      </div>
+    </div>
+
+    <!-- Toggle: WA Only / All Finishers -->
+    <div class="view-toggle" id="view-toggle">
+      <button class="vtab active" data-view="wa">WA Only</button>
+      <button class="vtab"        data-view="all">All Finishers</button>
+    </div>
+
+    <div class="results-split">
+      <div>
+        <ResultsTable results={boysResults}  gender="M" showSR={true} />
+      </div>
+      <div>
+        <ResultsTable results={girlsResults} gender="F" showSR={true} />
+      </div>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+  .meet-hd { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .back-link { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; text-decoration: none; letter-spacing: 0.08em; display: block; margin-bottom: 0.5rem; transition: color 0.15s; }
+  .back-link:hover { color: #f4631e; }
+  .meet-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 0.04em; line-height: 1; }
+  .meet-meta { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; letter-spacing: 0.06em; margin-top: 6px; }
+  .course-note { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #9a9aa8; margin-top: 4px; letter-spacing: 0.04em; }
+  .tag-row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: flex-start; padding-top: 0.25rem; }
+  .tag { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 7px; border: 1px solid #333337; color: #6e6e78; }
+  .tag-orange { border-color: rgba(244,99,30,0.4); color: #f4631e; background: rgba(244,99,30,0.08); }
+  .tag-green  { border-color: rgba(46,204,113,0.3); color: #2ecc71; background: rgba(46,204,113,0.08); }
+  .tag-link   { text-decoration: none; cursor: pointer; transition: border-color 0.15s; }
+  .tag-link:hover { border-color: #f4631e; color: #f4631e; }
+
+  .view-toggle { display: flex; gap: 0.25rem; margin-bottom: 1.25rem; }
+  .vtab { font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 14px; border: 1px solid #333337; background: transparent; color: #6e6e78; cursor: pointer; transition: all 0.15s; }
+  .vtab.active { background: #1a1a1d; color: #f0ede8; border-color: #333337; }
+
+  .results-split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+</style>
+
+<script>
+  // WA Only / All Finishers toggle
+  // Rows with class .oos-row are out-of-state athletes
+  const tabs = document.querySelectorAll('.vtab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', function() {
+      tabs.forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      const showAll = this.dataset.view === 'all';
+      document.querySelectorAll('.oos-row').forEach(row => {
+        (row as HTMLElement).style.display = showAll ? '' : 'none';
+      });
+    });
+  });
+  // Default: hide OOS rows
+  document.querySelectorAll('.oos-row').forEach(row => {
+    (row as HTMLElement).style.display = 'none';
+  });
+</script>

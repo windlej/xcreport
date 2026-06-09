@@ -1,0 +1,126 @@
+---
+// src/components/Nav.astro
+// Sticky top navigation. Active link is highlighted based on current path.
+
+const currentPath = Astro.url.pathname;
+
+const links = [
+  { href: '/',              label: 'Home' },
+  { href: '/meets',         label: 'Meets' },
+  { href: '/rankings',      label: 'Rankings' },
+  { href: '/speed-ratings', label: 'Speed Ratings' },
+  { href: '/teams',         label: 'Teams' },
+  { href: '/compare',       label: 'Compare' },
+  { href: '/state',         label: 'State' },
+  { href: '/blog',          label: 'Blog' },
+  { href: '/track',         label: 'Track' },
+];
+
+function isActive(href: string) {
+  if (href === '/') return currentPath === '/';
+  return currentPath.startsWith(href);
+}
+---
+
+<nav>
+  <a href="/" class="logo">
+    <span class="logo-xc">XC</span>Report
+    <span class="logo-dot"></span>
+  </a>
+
+  <ul class="nav-links">
+    {links.map(link => (
+      <li>
+        <a href={link.href} class={isActive(link.href) ? 'active' : ''}>
+          {link.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="season-badge">● 2024–25 Live</div>
+</nav>
+
+<style>
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 52px;
+    border-bottom: 1px solid #272729;
+    background: rgba(10,10,11,0.96);
+    backdrop-filter: blur(16px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    gap: 1rem;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    color: #f0ede8;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+  .logo-xc { color: #f4631e; }
+  .logo-dot {
+    width: 5px; height: 5px;
+    background: #f4631e;
+    border-radius: 50%;
+    margin-bottom: 2px;
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+  .nav-links {
+    display: flex;
+    gap: 0.15rem;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+
+  .nav-links a {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #6e6e78;
+    text-decoration: none;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .nav-links a:hover {
+    color: #f0ede8;
+    border-color: #333337;
+    background: #1a1a1d;
+  }
+  .nav-links a.active {
+    color: #f4631e;
+    border-color: rgba(244,99,30,0.25);
+  }
+
+  .season-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    background: rgba(244,99,30,0.1);
+    color: #f4631e;
+    border: 1px solid rgba(244,99,30,0.3);
+    padding: 3px 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: pulse 2.5s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+</style>

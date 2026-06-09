@@ -1,0 +1,108 @@
+---
+// src/layouts/Base.astro
+// Every page on XCReport wraps itself in this layout.
+// Usage: import Base from '../layouts/Base.astro';
+//        <Base title="Page Title" description="..."> ... </Base>
+
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import Ticker from '../components/Ticker.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+}
+
+const {
+  title,
+  description = 'Deep coverage of Washington State high school cross country — meet results, speed ratings, team comparisons, and division rankings.',
+  ogImage = '/og-default.png',
+} = Astro.props;
+
+const fullTitle = title === 'Home'
+  ? 'XCReport — Washington State Cross Country'
+  : `${title} · XCReport`;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+
+  <!-- Open Graph -->
+  <meta property="og:title"       content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image"       content={ogImage} />
+  <meta property="og:type"        content="website" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Barlow:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Global base styles not covered by Tailwind -->
+  <style is:global>
+    :root {
+      --orange:      #f4631e;
+      --orange-dim:  rgba(244,99,30,0.1);
+      --green:       #2ecc71;
+      --green-dim:   rgba(46,204,113,0.1);
+      --red:         #e74c3c;
+      --blue:        #3498db;
+      --yellow:      #f1c40f;
+      --muted:       #6e6e78;
+      --muted2:      #9a9aa8;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0b;
+      color: #f0ede8;
+      font-family: 'Barlow', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Subtle noise texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Utility: fade up animation used across pages */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(12px);
+      animation: fadeUp 0.45s ease forwards;
+    }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+    /* Staggered children */
+    .stagger > *:nth-child(1) { animation-delay: 0.05s; }
+    .stagger > *:nth-child(2) { animation-delay: 0.10s; }
+    .stagger > *:nth-child(3) { animation-delay: 0.15s; }
+    .stagger > *:nth-child(4) { animation-delay: 0.20s; }
+    .stagger > *:nth-child(5) { animation-delay: 0.25s; }
+    .stagger > *:nth-child(6) { animation-delay: 0.30s; }
+  </style>
+</head>
+<body>
+  <Nav />
+  <Ticker />
+  <main>
+    <slot />
+  </main>
+  <Footer />
+</body>
+</html>

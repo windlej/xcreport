@@ -1,0 +1,491 @@
+---
+// src/pages/index.astro  →  xcreport.com/
+// Homepage: hero, latest meet results, speed ratings spotlight, blog preview, sidebar rankings.
+
+import Base from '../layouts/Base.astro';
+import ResultsTable from '../components/ResultsTable.astro';
+import {
+  getLatestMeet,
+  getResultsForMeet,
+  getUpcomingMeets,
+  getRankings,
+  getTopSpeedRatings,
+  getBlogPosts,
+  getCourseCorrections,
+} from '../lib/supabase.js';
+
+// ── Data fetching (all runs at build time) ───────────────────────────────────
+const CURRENT_SEASON = 2024;
+
+const [latestMeet, upcomingMeets, blogPosts, corrections] = await Promise.all([
+  getLatestMeet(),
+  getUpcomingMeets(4),
+  getBlogPosts(4),
+  getCourseCorrections(),
+]);
+
+// Results for the latest meet (top 7 each gender)
+const boysResults = latestMeet
+  ? await getResultsForMeet(latestMeet.id, 'M', 7)
+  : [];
+const girlsResults = latestMeet
+  ? await getResultsForMeet(latestMeet.id, 'F', 7)
+  : [];
+
+// Season rankings — 4A boys as default sidebar display
+const rankings4ABoys = await getRankings('4A', 'M', CURRENT_SEASON, 5);
+
+// Speed rating spotlight — top 5 across all divisions/genders
+const topRatings = await getTopSpeedRatings(null, null, 5);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function formatDate(dateStr: string, short = false) {
+  const d = new Date(dateStr);
+  return short
+    ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatTime(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function correctionLabel(sec: number) {
+  if (sec === 0)  return { text: 'Reference', color: '#2ecc71' };
+  if (sec < 0)    return { text: `${sec}s (faster)`, color: '#f0ede8' };
+  return { text: `+${sec}s (slower)`, color: '#e74c3c' };
+}
+---
+
+<Base title="Home">
+
+  <!-- ═══════════════════ HERO ═══════════════════ -->
+  <section class="hero">
+    <div class="hero-bg-text" aria-hidden="true">XC</div>
+    <div class="eyebrow">// Washington State Cross Country · Spokane Region</div>
+    <h1>Results.<br /><span class="accent">Rankings.</span><br />Analysis.</h1>
+    <p class="hero-desc">
+      Deep coverage of high school cross country in Spokane and beyond —
+      meet results, speed ratings, team comparisons, and division rankings.
+    </p>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-n">847</div><div class="stat-l">Athletes tracked</div></div>
+      <div class="stat"><div class="stat-n">34</div><div class="stat-l">Meets this season</div></div>
+      <div class="stat"><div class="stat-n">62</div><div class="stat-l">Schools covered</div></div>
+      <div class="stat"><div class="stat-n">4</div><div class="stat-l">Divisions ranked</div></div>
+      <div class="stat"><div class="stat-n">8</div><div class="stat-l">Courses calibrated</div></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ MAIN CONTENT ═══════════════════ -->
+  <div class="page-wrap">
+    <div class="main-col">
+
+      <!-- SECTION: Latest Results -->
+      <div class="section-label"><span>01</span> Latest Results</div>
+
+      {latestMeet ? (
+        <div class="meet-card fade-up">
+          <div class="meet-card-hd">
+            <div>
+              <div class="meet-card-title">{latestMeet.name}</div>
+              <div class="meet-card-sub">
+                {formatDate(latestMeet.date)} · {latestMeet.location} · 5K
+                {latestMeet.courses?.correction_seconds != null && (
+                  <span> · Course correction: {latestMeet.courses.correction_seconds > 0 ? '+' : ''}{latestMeet.courses.correction_seconds}s vs reference</span>
+                )}
+              </div>
+            </div>
+            <div class="tag-row">
+              <span class="tag tag-orange">{latestMeet.level}</span>
+              {latestMeet.ranking_eligible && <span class="tag tag-green">Ranking Eligible</span>}
+              {latestMeet.is_open_invitational && <span class="tag">Open Invite</span>}
+              <a href={`/meets/${latestMeet.slug}`} class="link-sm">Full Results →</a>
+            </div>
+          </div>
+
+          <div class="results-split">
+            <div class="results-half">
+              <ResultsTable results={boysResults} gender="M" showSR={true} />
+            </div>
+            <div class="results-half">
+              <ResultsTable results={girlsResults} gender="F" showSR={true} />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div class="empty-state">
+          No results yet — check back after the first meet of the season.
+        </div>
+      )}
+
+      <!-- SECTION: Speed Ratings Spotlight -->
+      <div class="section-label" style="margin-top:1.5rem"><span>02</span> Speed Ratings — Season Best</div>
+
+      <div class="card fade-up">
+        <div class="card-hd">
+          <div class="card-title">XCReport Speed Ratings</div>
+          <a href="/speed-ratings" class="link-sm">Full Leaderboard →</a>
+        </div>
+
+        {topRatings.length > 0 ? (
+          <table class="sr-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Athlete</th>
+                <th>Course</th>
+                <th>Time</th>
+                <th>SR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topRatings.map((r, i) => (
+                <tr>
+                  <td><span class={`place place-${Math.min(i+1,4)}`}>{i + 1}</span></td>
+                  <td>
+                    <div class="rname">{r.athletes.name}</div>
+                    <div class="rschool">{r.schools.name} · {r.schools.classification} · {r.gender === 'M' ? 'Boys' : 'Girls'}</div>
+                  </td>
+                  <td>
+                    <div class="course-name">{r.meets?.courses?.name ?? '—'}</div>
+                  </td>
+                  <td style="font-family:'DM Mono',monospace;font-size:0.83rem">{formatTime(r.time_seconds)}</td>
+                  <td><div class="sr-big">{r.speed_rating}</div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p class="empty-state">Speed ratings will appear after course corrections are calibrated (typically after 2–3 meets).</p>
+        )}
+
+        <div class="sr-explainer">
+          Speed Ratings are course-adjusted. Formula: (1560 − time_seconds − course_correction) ÷ 3.
+          Reference course: Sun Willows GC (WIAA State). <a href="/about">Learn more →</a>
+        </div>
+      </div>
+
+      <!-- SECTION: Blog -->
+      <div class="section-label" style="margin-top:1.5rem"><span>03</span> From the Blog</div>
+
+      <div class="blog-grid fade-up">
+        {blogPosts.length > 0 ? blogPosts.map((post, i) => (
+          <a href={`/blog/${post.slug}`} class={`blog-card ${i === 0 ? 'featured' : ''}`}>
+            <div class="blog-tag">{post.tags?.[0] ?? 'Article'}</div>
+            <div class="blog-title">{post.title}</div>
+            {post.excerpt && <div class="blog-excerpt">{post.excerpt}</div>}
+            <div class="blog-meta">
+              <span>{formatDate(post.published_at, true)}</span>
+            </div>
+          </a>
+        )) : (
+          <div class="empty-state" style="grid-column:span 3">
+            Blog posts will appear here. Start writing at <code>/admin</code> once Decap CMS is configured.
+          </div>
+        )}
+      </div>
+
+    </div><!-- /main-col -->
+
+    <!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+    <aside class="sidebar">
+
+      <!-- Compare CTA -->
+      <div class="compare-cta fade-up">
+        <div class="cta-title">Head-to-Head<br />Team Compare</div>
+        <div class="cta-desc">Stack any two WA teams side by side — speed ratings, top-5 averages, meet-by-meet breakdowns.</div>
+        <a href="/compare" class="btn">Compare Teams →</a>
+      </div>
+
+      <!-- Season Rankings -->
+      <div class="card fade-up">
+        <div class="card-hd">
+          <div class="card-title">Season Rankings</div>
+          <a href="/rankings" class="link-sm">All →</a>
+        </div>
+
+        <!-- Division + gender tabs (client-side JS below) -->
+        <div class="tab-row">
+          <div class="tabs" id="div-tabs">
+            {['4A','3A','2A','1A'].map((d, i) => (
+              <button class={`tab ${i === 0 ? 'active' : ''}`} data-div={d}>{d}</button>
+            ))}
+          </div>
+          <div class="gender-tabs" id="gender-tabs">
+            <button class="gtab active" data-gender="M">Boys</button>
+            <button class="gtab"        data-gender="F">Girls</button>
+          </div>
+        </div>
+
+        <div id="rankings-list">
+          {rankings4ABoys.map((r, i) => (
+            <a href={`/teams/${r.schools.slug ?? r.school_id}`} class="team-row">
+              <div class="team-rank">{i + 1}</div>
+              <div class="team-info">
+                <div class="team-name">{r.schools.name}</div>
+                <div class="team-detail">{r.schools.city} · {r.schools.classification} · {r.meet_count} meets</div>
+              </div>
+              <div class="team-time">
+                <div class="team-avg">{formatTime(r.top5_avg_seconds)}</div>
+                <div class="team-avg-lbl">Top-5 avg</div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- Upcoming Meets -->
+      <div class="card fade-up">
+        <div class="card-hd">
+          <div class="card-title">Upcoming Meets</div>
+          <a href="/meets" class="link-sm">Calendar →</a>
+        </div>
+
+        {upcomingMeets.length > 0 ? upcomingMeets.map(meet => {
+          const d = new Date(meet.date);
+          const mo = d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+          const day = d.getDate();
+          return (
+            <a href={`/meets/${meet.slug}`} class="meet-row">
+              <div class="meet-cal">
+                <span class="cal-mo">{mo}</span>
+                <span class="cal-day">{day}</span>
+              </div>
+              <div class="meet-row-info">
+                <div class="meet-row-name">{meet.name}</div>
+                <div class="meet-row-loc">{meet.location}</div>
+              </div>
+              <span class={`level-tag ${meet.level === 'state' ? 'level-state' : ''}`}>
+                {meet.level}
+              </span>
+            </a>
+          );
+        }) : (
+          <p class="empty-state">No upcoming meets scheduled yet.</p>
+        )}
+      </div>
+
+      <!-- Course Corrections -->
+      <div class="card fade-up">
+        <div class="card-hd">
+          <div class="card-title">Course Corrections</div>
+          <a href="/courses" class="link-sm">All Courses →</a>
+        </div>
+        <p class="corr-note">Corrections vs reference: Sun Willows GC (State)</p>
+        <div class="corr-list">
+          {corrections.slice(0, 5).map(c => {
+            const { text, color } = correctionLabel(c.correction_seconds);
+            return (
+              <div class="corr-row">
+                <span class="corr-name">{c.courses.name}</span>
+                <span class="corr-val" style={`color:${color}`}>{text}</span>
+              </div>
+            );
+          })}
+          {corrections.length === 0 && (
+            <p class="empty-state">Course corrections will appear after multiple athletes race 2+ venues.</p>
+          )}
+        </div>
+      </div>
+
+    </aside>
+  </div><!-- /page-wrap -->
+
+</Base>
+
+<style>
+  /* ── Hero ── */
+  .hero {
+    padding: 3.5rem 2rem 2.5rem;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid #272729;
+  }
+  .hero-bg-text {
+    position: absolute;
+    right: -0.02em; top: -0.15em;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(8rem, 22vw, 18rem);
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(244,99,30,0.05);
+    pointer-events: none;
+    user-select: none;
+    line-height: 1;
+  }
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.63rem;
+    color: #f4631e;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.25rem;
+  }
+  .accent { color: #f4631e; }
+  .hero-desc {
+    font-size: 0.95rem;
+    color: #9a9aa8;
+    max-width: 500px;
+    line-height: 1.65;
+    margin-bottom: 2rem;
+  }
+  .stats-row { display: flex; flex-wrap: wrap; gap: 0; }
+  .stat {
+    padding: 0.75rem 1.5rem;
+    border: 1px solid #272729;
+    margin-right: -1px;
+    margin-bottom: -1px;
+  }
+  .stat:first-child { padding-left: 0; border-left: none; }
+  .stat-n { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; line-height: 1; }
+  .stat-l { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+
+  /* ── Layout ── */
+  .page-wrap {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+    padding: 0 2rem 3rem;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .main-col { padding-right: 1.5rem; border-right: 1px solid #272729; }
+  .sidebar  { padding-left: 1.5rem; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #6e6e78;
+    padding: 1.25rem 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .section-label span { color: #f4631e; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+
+  /* ── Cards ── */
+  .card { background: #131315; border: 1px solid #272729; padding: 1.25rem; margin-bottom: 1.25rem; }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #272729; }
+  .card-title { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.07em; }
+
+  .link-sm { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #f4631e; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; opacity: 0.8; transition: opacity 0.15s; }
+  .link-sm:hover { opacity: 1; }
+
+  /* ── Meet card ── */
+  .meet-card { background: #131315; border: 1px solid #272729; margin-bottom: 1.25rem; overflow: hidden; }
+  .meet-card-hd { display: flex; justify-content: space-between; align-items: flex-start; padding: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; gap: 1rem; flex-wrap: wrap; }
+  .meet-card-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.04em; line-height: 1; }
+  .meet-card-sub { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #6e6e78; letter-spacing: 0.06em; margin-top: 5px; }
+  .tag-row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+  .tag { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 7px; border: 1px solid #333337; color: #6e6e78; }
+  .tag-orange { border-color: rgba(244,99,30,0.4); color: #f4631e; background: rgba(244,99,30,0.08); }
+  .tag-green  { border-color: rgba(46,204,113,0.3); color: #2ecc71; background: rgba(46,204,113,0.08); }
+
+  .results-split { display: grid; grid-template-columns: 1fr 1fr; }
+  .results-half { padding: 1.25rem; }
+  .results-half:first-child { border-right: 1px solid #272729; }
+
+  /* ── Speed ratings table ── */
+  .sr-table { width: 100%; border-collapse: collapse; }
+  .sr-table th { font-family: 'DM Mono', monospace; font-size: 0.57rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; text-align: left; padding: 0 0.5rem 0.5rem 0; border-bottom: 1px solid #272729; }
+  .sr-table td { padding: 0.55rem 0.5rem 0.55rem 0; font-size: 0.83rem; border-bottom: 1px solid rgba(39,39,41,0.6); vertical-align: middle; }
+  .sr-table tr:last-child td { border-bottom: none; }
+  .sr-table tr:hover td { background: #1a1a1d; }
+  .place { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: #6e6e78; }
+  .place-1 { color: #f1c40f; } .place-2 { color: #bdc3c7; } .place-3 { color: #cd7f32; }
+  .rname { font-weight: 600; font-size: 0.83rem; color: #f0ede8; }
+  .rschool { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #6e6e78; margin-top: 1px; }
+  .course-name { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #9a9aa8; }
+  .sr-big { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: #f4631e; line-height: 1; }
+  .sr-explainer { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #272729; font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; line-height: 1.7; letter-spacing: 0.04em; }
+  .sr-explainer a { color: #f4631e; text-decoration: none; }
+
+  /* ── Blog ── */
+  .blog-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: #272729; border: 1px solid #272729; margin-bottom: 1.25rem; }
+  .blog-card { background: #131315; padding: 1.25rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.5rem; text-decoration: none; color: inherit; transition: background 0.15s; }
+  .blog-card:hover { background: #1a1a1d; }
+  .blog-card.featured { grid-column: span 2; background: linear-gradient(135deg, #131315 0%, rgba(244,99,30,0.04) 100%); }
+  .blog-tag { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f4631e; }
+  .blog-title { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.03em; line-height: 1.15; color: #f0ede8; }
+  .blog-card.featured .blog-title { font-size: 1.25rem; }
+  .blog-excerpt { font-size: 0.78rem; color: #9a9aa8; line-height: 1.55; flex: 1; }
+  .blog-meta { font-family: 'DM Mono', monospace; font-size: 0.55rem; color: #6e6e78; margin-top: auto; padding-top: 0.5rem; border-top: 1px solid #272729; }
+
+  /* ── Sidebar ── */
+  .compare-cta { background: linear-gradient(135deg, #1a1a1d 0%, rgba(244,99,30,0.06) 100%); border: 1px solid #272729; padding: 1.25rem; margin-bottom: 1.25rem; margin-top: 1.25rem; }
+  .cta-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; letter-spacing: 0.04em; margin-bottom: 0.4rem; line-height: 1.1; }
+  .cta-desc { font-size: 0.78rem; color: #9a9aa8; line-height: 1.5; margin-bottom: 0.9rem; }
+  .btn { display: inline-block; font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 7px 14px; cursor: pointer; border: 1px solid #f4631e; color: #f4631e; background: transparent; text-decoration: none; transition: background 0.15s; }
+  .btn:hover { background: rgba(244,99,30,0.08); }
+
+  .tab-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+  .tabs { display: flex; gap: 0.2rem; }
+  .tab { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border: 1px solid #333337; background: transparent; color: #6e6e78; cursor: pointer; transition: all 0.15s; }
+  .tab.active { background: #f4631e; border-color: #f4631e; color: #000; font-weight: 500; }
+  .gender-tabs { display: flex; gap: 0.2rem; }
+  .gtab { font-family: 'DM Mono', monospace; font-size: 0.55rem; padding: 3px 7px; border: 1px solid #333337; background: transparent; color: #6e6e78; cursor: pointer; text-transform: uppercase; letter-spacing: 0.07em; transition: all 0.15s; }
+  .gtab.active { background: #222226; color: #f0ede8; border-color: #333337; }
+
+  .team-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.5rem; background: #1a1a1d; border: 1px solid transparent; margin-bottom: 0.3rem; cursor: pointer; transition: border-color 0.15s; text-decoration: none; color: inherit; }
+  .team-row:hover { border-color: rgba(244,99,30,0.2); background: rgba(244,99,30,0.03); }
+  .team-rank { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: #f4631e; width: 22px; line-height: 1; }
+  .team-info { flex: 1; min-width: 0; }
+  .team-name { font-weight: 600; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team-detail { font-family: 'DM Mono', monospace; font-size: 0.56rem; color: #6e6e78; margin-top: 1px; }
+  .team-time { text-align: right; }
+  .team-avg { font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+  .team-avg-lbl { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: #6e6e78; margin-top: 1px; }
+
+  .meet-row { display: flex; gap: 0.75rem; padding: 0.65rem 0.5rem; border: 1px solid #272729; background: #1a1a1d; margin-bottom: 0.3rem; cursor: pointer; transition: border-color 0.15s; text-decoration: none; color: inherit; }
+  .meet-row:hover { border-color: rgba(244,99,30,0.2); }
+  .meet-cal { display: flex; flex-direction: column; align-items: center; min-width: 34px; }
+  .cal-mo { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: #f4631e; letter-spacing: 0.1em; }
+  .cal-day { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; line-height: 1; }
+  .meet-row-info { flex: 1; }
+  .meet-row-name { font-weight: 600; font-size: 0.8rem; margin-bottom: 2px; }
+  .meet-row-loc { font-family: 'DM Mono', monospace; font-size: 0.56rem; color: #6e6e78; }
+  .level-tag { font-family: 'DM Mono', monospace; font-size: 0.52rem; padding: 2px 5px; border: 1px solid #333337; color: #6e6e78; align-self: flex-start; white-space: nowrap; }
+  .level-state { border-color: rgba(244,99,30,0.4); color: #f4631e; background: rgba(244,99,30,0.08); }
+
+  .corr-note { font-family: 'DM Mono', monospace; font-size: 0.56rem; color: #6e6e78; margin-bottom: 0.6rem; letter-spacing: 0.04em; line-height: 1.6; }
+  .corr-list { display: flex; flex-direction: column; gap: 0.25rem; }
+  .corr-row { display: flex; justify-content: space-between; padding: 0.4rem 0.5rem; background: #1a1a1d; font-family: 'DM Mono', monospace; font-size: 0.62rem; }
+  .corr-name { color: #9a9aa8; }
+
+  .empty-state { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 1.25rem 0; letter-spacing: 0.04em; line-height: 1.7; }
+
+  code { font-family: 'DM Mono', monospace; background: #1a1a1d; padding: 1px 5px; font-size: 0.85em; }
+</style>
+
+<script>
+  // Client-side tab switching for rankings sidebar
+  // In a real build, clicking a tab would fetch rankings via Supabase JS client.
+  // For now: just toggle active state visually.
+  document.querySelectorAll('#div-tabs .tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('#div-tabs .tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      // TODO: fetch rankings for this.dataset.div + current gender, re-render list
+    });
+  });
+  document.querySelectorAll('#gender-tabs .gtab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('#gender-tabs .gtab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      // TODO: fetch rankings for current division + this.dataset.gender, re-render list
+    });
+  });
+</script>

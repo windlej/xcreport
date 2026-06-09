@@ -1,0 +1,58 @@
+---
+// src/pages/meets/index.astro  →  xcreport.com/meets/
+import Base from '../../layouts/Base.astro';
+import { getAllMeets } from '../../lib/supabase.js';
+
+const meets = await getAllMeets();
+
+function formatDate(str: string) {
+  return new Date(str).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+---
+
+<Base title="Meets" description="All Washington State cross country meet results — Spokane region and beyond.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// Results Archive</div>
+      <h1 class="page-title">Meet Results</h1>
+    </div>
+
+    <div class="meet-list stagger">
+      {meets.length > 0 ? meets.map(meet => (
+        <a href={`/meets/${meet.slug}`} class="meet-item fade-up">
+          <div class="meet-item-date">{formatDate(meet.date)}</div>
+          <div class="meet-item-name">{meet.name}</div>
+          <div class="meet-item-loc">{meet.location}</div>
+          <div class="meet-item-tags">
+            <span class="tag">{meet.level}</span>
+            {meet.ranking_eligible && <span class="tag tag-green">Ranking Eligible</span>}
+            {meet.is_open_invitational && <span class="tag tag-purple">Open Invite</span>}
+          </div>
+          <div class="meet-item-arrow">→</div>
+        </a>
+      )) : (
+        <p class="empty">No meets yet this season. Check back after the first meet.</p>
+      )}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 900px; margin: 0 auto; }
+  .page-hd { margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.04em; line-height: 1; }
+
+  .meet-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .meet-item { display: grid; grid-template-columns: 160px 1fr auto auto auto; align-items: center; gap: 1rem; padding: 1rem 1.25rem; background: #131315; border: 1px solid #272729; text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s; }
+  .meet-item:hover { border-color: rgba(244,99,30,0.3); background: #1a1a1d; }
+  .meet-item-date { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; letter-spacing: 0.06em; }
+  .meet-item-name { font-weight: 600; font-size: 0.95rem; }
+  .meet-item-loc { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; }
+  .meet-item-tags { display: flex; gap: 0.3rem; }
+  .tag { font-family: 'DM Mono', monospace; font-size: 0.52rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 6px; border: 1px solid #333337; color: #6e6e78; }
+  .tag-green { border-color: rgba(46,204,113,0.3); color: #2ecc71; background: rgba(46,204,113,0.08); }
+  .tag-purple { border-color: rgba(155,89,182,0.3); color: #9b59b6; }
+  .meet-item-arrow { font-family: 'DM Mono', monospace; color: #f4631e; font-size: 0.9rem; }
+  .empty { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: #6e6e78; padding: 2rem 0; }
+</style>

@@ -1,0 +1,63 @@
+---
+// src/components/Ticker.astro
+// Scrolling orange results ticker bar.
+// In production this pulls from Supabase; for now it renders a static placeholder
+// that you can replace with a real data fetch once your DB is populated.
+
+import { getLatestMeet } from '../lib/supabase.js';
+
+// Fetch latest meet — gracefully falls back to placeholder if DB is empty
+let tickerItems: string[] = [];
+try {
+  const meet = await getLatestMeet();
+  if (meet) {
+    tickerItems = [`Latest: ${meet.name} — ${new Date(meet.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`];
+  }
+} catch (e) {
+  // DB not yet set up — use placeholder
+}
+
+const placeholderTicker = 'XCReport · Washington State Cross Country Coverage · Results · Speed Ratings · Team Rankings · 2024–25 Season';
+const tickerText = tickerItems.length > 0 ? tickerItems.join('   ///   ') : placeholderTicker;
+---
+
+<div class="ticker-wrap" aria-label="Latest results ticker">
+  <div class="ticker-inner" aria-hidden="true">
+    &nbsp;&nbsp;&nbsp;&nbsp;{tickerText}&nbsp;&nbsp;&nbsp;&nbsp;{tickerText}&nbsp;&nbsp;&nbsp;&nbsp;
+  </div>
+</div>
+
+<style>
+  .ticker-wrap {
+    background: #f4631e;
+    overflow: hidden;
+    padding: 5px 0;
+    position: relative;
+  }
+  .ticker-wrap::before,
+  .ticker-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 48px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .ticker-wrap::before { left: 0;  background: linear-gradient(to right, #f4631e, transparent); }
+  .ticker-wrap::after  { right: 0; background: linear-gradient(to left,  #f4631e, transparent); }
+
+  .ticker-inner {
+    display: inline-block;
+    white-space: nowrap;
+    animation: scroll 40s linear infinite;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    color: #000;
+  }
+  @keyframes scroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+</style>

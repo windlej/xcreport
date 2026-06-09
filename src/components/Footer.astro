@@ -1,0 +1,117 @@
+---
+// src/components/Footer.astro
+
+const currentYear = new Date().getFullYear();
+
+const columns = [
+  {
+    title: 'Results',
+    links: [
+      { href: '/meets',  label: 'Latest Meets' },
+      { href: '/meets',  label: 'Meet Calendar' },
+      { href: '/state',  label: 'State Coverage' },
+    ],
+  },
+  {
+    title: 'Rankings',
+    links: [
+      { href: '/rankings/4a',    label: '4A Rankings' },
+      { href: '/rankings/3a',    label: '3A Rankings' },
+      { href: '/speed-ratings',  label: 'Speed Ratings' },
+      { href: '/compare',        label: 'Team Compare' },
+    ],
+  },
+  {
+    title: 'Blog',
+    links: [
+      { href: '/blog',  label: 'Meet Recaps' },
+      { href: '/blog',  label: 'Analysis' },
+      { href: '/blog',  label: 'Season Previews' },
+      { href: '/track', label: 'Track' },
+    ],
+  },
+  {
+    title: 'Site',
+    links: [
+      { href: '/about',   label: 'About & Methods' },
+      { href: '/courses', label: 'Course Directory' },
+      { href: '/about',   label: 'Submit Correction' },
+    ],
+  },
+];
+---
+
+<footer>
+  <div class="footer-left">
+    <div class="footer-logo">XC<span>Report</span></div>
+    <p class="footer-desc">
+      Deep coverage of Washington State high school cross country.
+      Data sourced from Athletic.net — all times are public record
+      from public school athletic events.
+      <br />
+      Spokane Region · Washington State · {currentYear}
+    </p>
+  </div>
+
+  <div class="footer-links">
+    {columns.map(col => (
+      <div class="footer-col">
+        <div class="col-title">{col.title}</div>
+        {col.links.map(l => <a href={l.href}>{l.label}</a>)}
+      </div>
+    ))}
+  </div>
+</footer>
+
+<style>
+  footer {
+    border-top: 1px solid #272729;
+    padding: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 2rem;
+  }
+
+  .footer-left { display: flex; flex-direction: column; gap: 0.6rem; max-width: 300px; }
+
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.15rem;
+    letter-spacing: 0.1em;
+    color: #f0ede8;
+  }
+  .footer-logo span { color: #f4631e; }
+
+  .footer-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: #6e6e78;
+    letter-spacing: 0.04em;
+    line-height: 1.8;
+  }
+
+  .footer-links { display: flex; gap: 2rem; flex-wrap: wrap; }
+
+  .footer-col { display: flex; flex-direction: column; gap: 0.4rem; }
+
+  .col-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    color: #f4631e;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.15rem;
+  }
+
+  .footer-col a {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: #6e6e78;
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    transition: color 0.15s;
+  }
+  .footer-col a:hover { color: #f0ede8; }
+</style>
