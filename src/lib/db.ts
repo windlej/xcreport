@@ -1,10 +1,14 @@
 // src/lib/db.ts
-// Build-time data access layer, backed by the SQLite file at data/xcreport.db
-// (produced by `npm run db:seed` or by the scraper). Runs inside Astro's
-// Node build step, so plain synchronous better-sqlite3 calls are fine —
-// callers still `await` these for drop-in compatibility with the original
-// Supabase-backed lib/supabase.js, whose function names and return shapes
-// this file mirrors.
+// Build-time data access layer, backed by Turso/libSQL. Runs inside Astro's
+// Node build step. Function names and return shapes mirror the original
+// Supabase-backed lib/supabase.js this file replaced.
+//
+// Reader mode: if TURSO_DATABASE_URL is set, uses an embedded replica
+// (local file synced from the Turso primary once, then read locally) so a
+// build with many getStaticPaths pages (meets, athletes, teams) doesn't pay
+// a network round trip per query. If unset, falls back to a plain local
+// file at data/xcreport.db — same file `npm run db:seed` produces — so
+// `astro dev`/`build` keep working with zero Turso setup.
 //
 // A school's classification/division is season-scoped (WIAA reclassifies
 // every ~2 years) and lives in school_classifications, not on the schools
@@ -12,26 +16,45 @@
 // joins school_classifications for the *relevant* season_year (the race's
 // meet, the ranking row, etc.), never a school-wide static value.
 
-import Database from 'better-sqlite3';
+import { createClient, type Client } from '@libsql/client';
 import path from 'node:path';
 
 // Resolved from the working directory Astro is invoked from (project root),
 // not import.meta.url — the build step bundles/moves this module under
 // dist/chunks, which would otherwise break a path relative to this file.
-const DB_PATH = path.join(process.cwd(), 'data/xcreport.db');
+const LOCAL_DB_PATH = path.join(process.cwd(), 'data/xcreport.db');
+const TURSO_URL = process.env.TURSO_DATABASE_URL;
+const TURSO_TOKEN = process.env.TURSO_AUTH_TOKEN;
 
-// Cached for the life of the process. If you re-run `npm run db:seed` (which
-// replaces data/xcreport.db) while `astro dev` is running, restart dev too —
-// otherwise this keeps serving from the old file handle.
-let _db: Database.Database | null = null;
-function getDb() {
-  if (!_db) _db = new Database(DB_PATH, { readonly: true, fileMustExist: true });
-  return _db;
+let _client: Client | null = null;
+let _synced = false;
+
+async function getClient(): Promise<Client> {
+  if (_client) return _client;
+  _client = TURSO_URL
+    ? createClient({ url: `file:${LOCAL_DB_PATH}`, syncUrl: TURSO_URL, authToken: TURSO_TOKEN, intMode: 'number' })
+    : createClient({ url: `file:${LOCAL_DB_PATH}`, intMode: 'number' });
+  if (TURSO_URL && !_synced) {
+    await _client.sync();
+    _synced = true;
+  }
+  return _client;
 }
 
-function latestSeasonYear(): number {
-  const row = getDb().prepare(`SELECT MAX(season_year) AS y FROM meets`).get() as { y: number | null };
-  return row.y ?? new Date().getFullYear();
+async function all(sql: string, args: unknown[] = []): Promise<any[]> {
+  const client = await getClient();
+  const result = await client.execute({ sql, args: args as any[] });
+  return result.rows as unknown as any[];
+}
+
+async function get(sql: string, args: unknown[] = []): Promise<any | undefined> {
+  const rows = await all(sql, args);
+  return rows[0];
+}
+
+async function latestSeasonYear(): Promise<number> {
+  const row = await get(`SELECT MAX(season_year) AS y FROM meets`);
+  return (row?.y as number | null) ?? new Date().getFullYear();
 }
 
 // ─── Shape helpers ──────────────────────────────────────────────────────────
@@ -68,32 +91,24 @@ const MEET_SELECT = `
 
 // ─── Meets ──────────────────────────────────────────────────────────────────
 
-export function getLatestMeet() {
-  const row = getDb()
-    .prepare(`${MEET_SELECT} WHERE m.published = 1 ORDER BY m.date DESC LIMIT 1`)
-    .get();
+export async function getLatestMeet() {
+  const row = await get(`${MEET_SELECT} WHERE m.published = 1 ORDER BY m.date DESC LIMIT 1`);
   return mapMeet(row);
 }
 
-export function getAllMeets() {
-  const rows = getDb()
-    .prepare(`${MEET_SELECT} WHERE m.published = 1 ORDER BY m.date DESC`)
-    .all();
+export async function getAllMeets() {
+  const rows = await all(`${MEET_SELECT} WHERE m.published = 1 ORDER BY m.date DESC`);
   return rows.map(mapMeet);
 }
 
-export function getMeetBySlug(slug: string) {
-  const row = getDb()
-    .prepare(`${MEET_SELECT} WHERE m.slug = ? AND m.published = 1`)
-    .get(slug);
+export async function getMeetBySlug(slug: string) {
+  const row = await get(`${MEET_SELECT} WHERE m.slug = ? AND m.published = 1`, [slug]);
   return mapMeet(row);
 }
 
-export function getUpcomingMeets(limit = 5) {
+export async function getUpcomingMeets(limit = 5) {
   const today = new Date().toISOString().split('T')[0];
-  const rows = getDb()
-    .prepare(`${MEET_SELECT} WHERE m.date >= ? ORDER BY m.date ASC LIMIT ?`)
-    .all(today, limit);
+  const rows = await all(`${MEET_SELECT} WHERE m.date >= ? ORDER BY m.date ASC LIMIT ?`, [today, limit]);
   return rows.map(mapMeet);
 }
 
@@ -103,13 +118,13 @@ export function getUpcomingMeets(limit = 5) {
 // render "one results block per race" instead of assuming exactly one race
 // per gender.
 
-export function getRacesForMeet(meetId: number) {
-  return getDb()
-    .prepare(
-      `SELECT id, gender, classification, heat_label FROM races
-       WHERE meet_id = ? ORDER BY gender, classification, heat_label`
-    )
-    .all(meetId) as Array<{ id: number; gender: 'M' | 'F'; classification: string | null; heat_label: string }>;
+export async function getRacesForMeet(meetId: number) {
+  const rows = await all(
+    `SELECT id, gender, classification, heat_label FROM races
+     WHERE meet_id = ? ORDER BY gender, classification, heat_label`,
+    [meetId]
+  );
+  return rows as Array<{ id: number; gender: 'M' | 'F'; classification: string | null; heat_label: string }>;
 }
 
 function mapResult(row: any) {
@@ -153,7 +168,7 @@ const RESULT_SELECT = `
 // time) — good enough for "top N" summaries like the homepage's featured
 // meet. Use getResultsForRace for a page that needs to respect race
 // boundaries (e.g. a state meet's separate classification fields).
-export function getResultsForMeet(
+export async function getResultsForMeet(
   meetId: number,
   gender: 'M' | 'F' | null = null,
   limit = 10,
@@ -171,36 +186,35 @@ export function getResultsForMeet(
   sql += ' ORDER BY r.time_seconds ASC LIMIT ?';
   params.push(limit);
 
-  const rows = getDb().prepare(sql).all(...params);
+  const rows = await all(sql, params);
   return rows.map(mapResult);
 }
 
-export function getResultsForRace(raceId: number, limit = 50, waOnly = false) {
+export async function getResultsForRace(raceId: number, limit = 50, waOnly = false) {
   let sql = `${RESULT_SELECT} WHERE r.race_id = ?`;
   const params: any[] = [raceId];
   if (waOnly) sql += ' AND s.is_wa_school = 1';
   sql += ' ORDER BY r.time_seconds ASC LIMIT ?';
   params.push(limit);
 
-  const rows = getDb().prepare(sql).all(...params);
+  const rows = await all(sql, params);
   return rows.map(mapResult);
 }
 
 // ─── Rankings ───────────────────────────────────────────────────────────────
 
-export function getRankings(division: string, gender: 'M' | 'F', season: number, limit = 10) {
-  const rows = getDb()
-    .prepare(
-      `
-      SELECT rk.*, s.name AS school_name, s.slug AS school_slug, s.city AS school_city
-      FROM rankings rk
-      JOIN schools s ON rk.school_id = s.id
-      WHERE rk.division = ? AND rk.gender = ? AND rk.season_year = ?
-      ORDER BY rk.top5_avg_seconds ASC
-      LIMIT ?
-      `
-    )
-    .all(division, gender, season, limit);
+export async function getRankings(division: string, gender: 'M' | 'F', season: number, limit = 10) {
+  const rows = await all(
+    `
+    SELECT rk.*, s.name AS school_name, s.slug AS school_slug, s.city AS school_city
+    FROM rankings rk
+    JOIN schools s ON rk.school_id = s.id
+    WHERE rk.division = ? AND rk.gender = ? AND rk.season_year = ?
+    ORDER BY rk.top5_avg_seconds ASC
+    LIMIT ?
+    `,
+    [division, gender, season, limit]
+  );
 
   // rankings.division is already the season-specific classification for
   // this row — no need to join school_classifications separately here.
@@ -223,7 +237,7 @@ export function getRankings(division: string, gender: 'M' | 'F', season: number,
 
 // ─── Speed ratings ────────────────────────────────────────────────────────
 
-export function getTopSpeedRatings(
+export async function getTopSpeedRatings(
   gender: 'M' | 'F' | null = null,
   division: string | null = null,
   limit = 20
@@ -258,7 +272,7 @@ export function getTopSpeedRatings(
   sql += ' ORDER BY r.speed_rating DESC LIMIT ?';
   params.push(limit);
 
-  const rows = getDb().prepare(sql).all(...params);
+  const rows = await all(sql, params);
   return rows.map((row: any) => ({
     speed_rating: row.speed_rating,
     time_seconds: row.time_seconds,
@@ -277,8 +291,8 @@ export function getTopSpeedRatings(
 // explicitly for a historical view. Classification comes back null for a
 // school with no recorded classification that season (sparse pre-2015
 // coverage, or a school that never ran a classification-scored race).
-export function getAllTeams(division: string | null = null, seasonYear?: number) {
-  const season = seasonYear ?? latestSeasonYear();
+export async function getAllTeams(division: string | null = null, seasonYear?: number) {
+  const season = seasonYear ?? (await latestSeasonYear());
   let sql = `
     SELECT s.*, sc.classification, sc.division
     FROM schools s
@@ -291,18 +305,17 @@ export function getAllTeams(division: string | null = null, seasonYear?: number)
     params.push(division);
   }
   sql += ' ORDER BY s.name ASC';
-  return getDb().prepare(sql).all(...params);
+  return all(sql, params);
 }
 
-export function getTeamBySlug(slug: string) {
-  const school = getDb().prepare(`SELECT * FROM schools WHERE slug = ?`).get(slug) as any;
+export async function getTeamBySlug(slug: string) {
+  const school = await get(`SELECT * FROM schools WHERE slug = ?`, [slug]);
   if (!school) return null;
-  const currentClass = getDb()
-    .prepare(
-      `SELECT classification, division, season_year FROM school_classifications
-       WHERE school_id = ? ORDER BY season_year DESC LIMIT 1`
-    )
-    .get(school.id) as { classification: string; division: string; season_year: number } | undefined;
+  const currentClass = await get(
+    `SELECT classification, division, season_year FROM school_classifications
+     WHERE school_id = ? ORDER BY season_year DESC LIMIT 1`,
+    [school.id]
+  );
   return {
     ...school,
     classification: currentClass?.classification ?? null,
@@ -313,27 +326,26 @@ export function getTeamBySlug(slug: string) {
 
 // ─── Athletes ───────────────────────────────────────────────────────────────
 
-export function getAthleteBySlug(slug: string) {
-  return getDb().prepare(`SELECT * FROM athletes WHERE slug = ?`).get(slug) ?? null;
+export async function getAthleteBySlug(slug: string) {
+  return (await get(`SELECT * FROM athletes WHERE slug = ?`, [slug])) ?? null;
 }
 
-export function getAthleteResults(athleteId: number) {
-  const rows = getDb()
-    .prepare(
-      `
-      SELECT r.*, m.id AS meet_id, m.name AS meet_name, m.date AS meet_date, m.slug AS meet_slug,
-             c.name AS course_name,
-             s.name AS school_name, sc.classification
-      FROM results r
-      JOIN meets   m ON r.meet_id   = m.id
-      JOIN schools s ON r.school_id = s.id
-      LEFT JOIN courses c ON m.course_id = c.id
-      LEFT JOIN school_classifications sc ON sc.school_id = s.id AND sc.season_year = m.season_year
-      WHERE r.athlete_id = ?
-      ORDER BY m.date DESC
-      `
-    )
-    .all(athleteId);
+export async function getAthleteResults(athleteId: number) {
+  const rows = await all(
+    `
+    SELECT r.*, m.id AS meet_id, m.name AS meet_name, m.date AS meet_date, m.slug AS meet_slug,
+           c.name AS course_name,
+           s.name AS school_name, sc.classification
+    FROM results r
+    JOIN meets   m ON r.meet_id   = m.id
+    JOIN schools s ON r.school_id = s.id
+    LEFT JOIN courses c ON m.course_id = c.id
+    LEFT JOIN school_classifications sc ON sc.school_id = s.id AND sc.season_year = m.season_year
+    WHERE r.athlete_id = ?
+    ORDER BY m.date DESC
+    `,
+    [athleteId]
+  );
 
   return rows.map((row: any) => ({
     ...mapResultBase(row),
@@ -344,18 +356,18 @@ export function getAthleteResults(athleteId: number) {
 
 // Season-by-season enrollment history for an athlete, most recent first —
 // used to show "ran for X, transferred to Y in <year>" on the athlete page.
-export function getAthleteEnrollments(athleteId: number) {
-  return getDb()
-    .prepare(
-      `
-      SELECT ae.season_year, ae.is_transfer, s.name AS school_name, s.slug AS school_slug
-      FROM athlete_enrollments ae
-      JOIN schools s ON ae.school_id = s.id
-      WHERE ae.athlete_id = ?
-      ORDER BY ae.season_year DESC
-      `
-    )
-    .all(athleteId) as Array<{ season_year: number; is_transfer: number; school_name: string; school_slug: string }>;
+export async function getAthleteEnrollments(athleteId: number) {
+  const rows = await all(
+    `
+    SELECT ae.season_year, ae.is_transfer, s.name AS school_name, s.slug AS school_slug
+    FROM athlete_enrollments ae
+    JOIN schools s ON ae.school_id = s.id
+    WHERE ae.athlete_id = ?
+    ORDER BY ae.season_year DESC
+    `,
+    [athleteId]
+  );
+  return rows as Array<{ season_year: number; is_transfer: number; school_name: string; school_slug: string }>;
 }
 
 function mapResultBase(row: any) {
@@ -379,31 +391,27 @@ function mapBlogPost(row: any) {
   return { ...row, tags: row.tags ? JSON.parse(row.tags) : [], featured: !!row.featured };
 }
 
-export function getBlogPosts(limit = 20) {
-  const rows = getDb()
-    .prepare(`SELECT * FROM blog_posts ORDER BY published_at DESC LIMIT ?`)
-    .all(limit);
+export async function getBlogPosts(limit = 20) {
+  const rows = await all(`SELECT * FROM blog_posts ORDER BY published_at DESC LIMIT ?`, [limit]);
   return rows.map(mapBlogPost);
 }
 
-export function getBlogPostBySlug(slug: string) {
-  const row = getDb().prepare(`SELECT * FROM blog_posts WHERE slug = ?`).get(slug);
+export async function getBlogPostBySlug(slug: string) {
+  const row = await get(`SELECT * FROM blog_posts WHERE slug = ?`, [slug]);
   return mapBlogPost(row);
 }
 
 // ─── Courses ──────────────────────────────────────────────────────────────
 
-export function getAllCourses() {
-  const rows = getDb()
-    .prepare(
-      `
-      SELECT c.*, cc.correction_seconds, cc.confidence, cc.sample_size
-      FROM courses c
-      LEFT JOIN course_corrections cc ON cc.course_id = c.id
-      ORDER BY c.is_reference_course DESC, c.name ASC
-      `
-    )
-    .all();
+export async function getAllCourses() {
+  const rows = await all(
+    `
+    SELECT c.*, cc.correction_seconds, cc.confidence, cc.sample_size
+    FROM courses c
+    LEFT JOIN course_corrections cc ON cc.course_id = c.id
+    ORDER BY c.is_reference_course DESC, c.name ASC
+    `
+  );
   return rows.map((row: any) => ({
     id: row.id,
     name: row.name,
@@ -418,19 +426,17 @@ export function getAllCourses() {
   }));
 }
 
-export function getCourseCorrections() {
-  const rows = getDb()
-    .prepare(
-      `
-      SELECT cc.*, c.name AS course_name, c.location AS course_location,
-             rc.name AS reference_course_name
-      FROM course_corrections cc
-      JOIN courses c ON cc.course_id = c.id
-      LEFT JOIN courses rc ON cc.reference_course_id = rc.id
-      ORDER BY cc.correction_seconds ASC
-      `
-    )
-    .all();
+export async function getCourseCorrections() {
+  const rows = await all(
+    `
+    SELECT cc.*, c.name AS course_name, c.location AS course_location,
+           rc.name AS reference_course_name
+    FROM course_corrections cc
+    JOIN courses c ON cc.course_id = c.id
+    LEFT JOIN courses rc ON cc.reference_course_id = rc.id
+    ORDER BY cc.correction_seconds ASC
+    `
+  );
 
   return rows.map((row: any) => ({
     id: row.id,

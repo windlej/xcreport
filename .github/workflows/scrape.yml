@@ -9,8 +9,6 @@ on:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -31,15 +29,14 @@ jobs:
       - name: Run scraper
         working-directory: scraper
         run: npm run scrape:all
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
 
-      - name: Commit updated data
-        run: |
-          git config user.name "xcreport-bot"
-          git config user.email "actions@github.com"
-          git add data/xcreport.db
-          if git diff --cached --quiet; then
-            echo "No data changes."
-          else
-            git commit -m "chore: update scraped results"
-            git push
-          fi
+      # Data now lives in Turso (not a committed file), so a scrape run
+      # doesn't produce a git commit — Cloudflare's git-triggered build
+      # never fires on its own. A deploy hook (Cloudflare Pages project →
+      # Settings → Builds & deployments → Deploy hooks) triggers a rebuild
+      # directly instead.
+      - name: Trigger Cloudflare Pages rebuild
+        run: curl -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}"

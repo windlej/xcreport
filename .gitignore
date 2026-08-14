@@ -1,6 +1,11 @@
 node_modules/
 dist/
 .astro/
+# data/xcreport.db is a local libSQL file used for dev/seed only — Turso is
+# the source of truth (see src/lib/db.ts, scraper/src/db.ts). Not tracked,
+# which is the whole point of the Turso migration (no more growing binary
+# blobs committed to git history).
+data/xcreport.db
 data/xcreport.db-wal
 data/xcreport.db-shm
 .env

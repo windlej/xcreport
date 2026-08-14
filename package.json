@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "engines": {
-    "node": "20.x"
+    "node": ">=20"
   },
   "scripts": {
     "dev": "astro dev",
@@ -12,13 +12,12 @@
     "db:seed": "node data/seed.mjs"
   },
   "dependencies": {
+    "@libsql/client": "0.14.0",
     "astro": "4.0.0",
-    "better-sqlite3": "11.3.0",
     "echarts": "5.5.1"
   },
   "devDependencies": {
     "@astrojs/tailwind": "5.1.5",
-    "@types/better-sqlite3": "7.6.11",
     "tailwindcss": "3.4.0"
   }
 }

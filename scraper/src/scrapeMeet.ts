@@ -178,10 +178,10 @@ export async function runScrapeMeet(args: Args) {
   const { meetId: athleticNetMeetId, raceId: athleticNetRaceId } = parseMeetAndRaceId(args.url);
   const heatLabel = args.heatLabel ?? `${args.gender === 'M' ? 'Boys' : 'Girls'}${args.classification ? ` ${args.classification}` : ''}`;
 
-  const db = openDb();
+  const db = await openDb();
   try {
-    const courseId = args.course ? upsertCourse(db, { name: args.course }) : null;
-    const meetId = upsertMeet(db, {
+    const courseId = args.course ? await upsertCourse(db, { name: args.course }) : null;
+    const meetId = await upsertMeet(db, {
       name: args.meet,
       athleticNetMeetId: athleticNetMeetId ?? undefined,
       date: args.date,
@@ -190,7 +190,7 @@ export async function runScrapeMeet(args: Args) {
       athleticNetUrl: args.url,
       seasonYear: args.season,
     });
-    const raceId = upsertRace(db, {
+    const raceId = await upsertRace(db, {
       meetId,
       athleticNetRaceId: athleticNetRaceId ?? undefined,
       gender: args.gender,
@@ -198,32 +198,32 @@ export async function runScrapeMeet(args: Args) {
       heatLabel,
     });
 
-    const insertAll = db.transaction((parsed: ParsedRow[]) => {
-      for (const r of parsed) {
-        const schoolId = upsertSchool(db, { name: r.school, athleticNetId: r.athleticNetSchoolId ?? undefined });
-        if (args.classification) {
-          upsertSchoolClassification(db, { schoolId, seasonYear: args.season, classification: args.classification });
-        }
-        const athleteId = upsertAthlete(db, {
-          name: r.name,
-          gender: args.gender,
-          gradYear: r.grade ? args.season + (12 - r.grade) : undefined,
-          athleticNetId: r.athleticNetAthleteId ?? undefined,
-        });
-        upsertAthleteEnrollment(db, { athleteId, seasonYear: args.season, schoolId });
-        upsertResult(db, {
-          raceId,
-          meetId,
-          athleteId,
-          schoolId,
-          gender: args.gender,
-          grade: r.grade,
-          timeSeconds: r.timeSeconds,
-          place: r.place,
-        });
+    // Sequential (not batched) — each row is a handful of read-then-write
+    // upserts, and scrape volume (one race's field) is small enough that
+    // the extra round-trips don't matter. See db.ts's file header.
+    for (const r of rows) {
+      const schoolId = await upsertSchool(db, { name: r.school, athleticNetId: r.athleticNetSchoolId ?? undefined });
+      if (args.classification) {
+        await upsertSchoolClassification(db, { schoolId, seasonYear: args.season, classification: args.classification });
       }
-    });
-    insertAll(rows);
+      const athleteId = await upsertAthlete(db, {
+        name: r.name,
+        gender: args.gender,
+        gradYear: r.grade ? args.season + (12 - r.grade) : undefined,
+        athleticNetId: r.athleticNetAthleteId ?? undefined,
+      });
+      await upsertAthleteEnrollment(db, { athleteId, seasonYear: args.season, schoolId });
+      await upsertResult(db, {
+        raceId,
+        meetId,
+        athleteId,
+        schoolId,
+        gender: args.gender,
+        grade: r.grade,
+        timeSeconds: r.timeSeconds,
+        place: r.place,
+      });
+    }
     console.log(`Wrote ${rows.length} results to race #${raceId} ("${heatLabel}") at meet #${meetId}.`);
   } finally {
     db.close();

@@ -1,25 +1,46 @@
 // scraper/src/db.ts
-// Shared SQLite access for the scraper. Opens (and creates, applying
-// data/schema.sql if needed) the same data/xcreport.db that the Astro site
-// reads at build time — this is the single source of truth checked into
-// the repo and committed by the scrape.yml GitHub Action.
+// Shared libSQL access for the scraper. Writes straight to the Turso
+// primary (TURSO_DATABASE_URL/TURSO_AUTH_TOKEN) when set — this is the
+// single source of truth read by the Astro build. Falls back to a local
+// file at data/xcreport.db when those env vars are unset, so the scraper
+// can be exercised locally without a Turso account.
+//
+// Each upsert does a read-then-write (check for an existing row via
+// Athletic.net ID or slug, then insert/update) rather than a single
+// batched statement — libSQL's batch API doesn't fit that pattern well,
+// and scrape volume (a handful of meets per run) makes the extra
+// round-trips a non-issue. A future optimization could batch the final
+// INSERTs once IDs are resolved, but isn't needed at this scale.
 
-import Database from 'better-sqlite3';
+import { createClient, type Client } from '@libsql/client';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, '../../');
-const DB_PATH = path.join(REPO_ROOT, 'data/xcreport.db');
+const LOCAL_DB_PATH = path.join(REPO_ROOT, 'data/xcreport.db');
 const SCHEMA_PATH = path.join(REPO_ROOT, 'data/schema.sql');
 
-export function openDb() {
-  const db = new Database(DB_PATH);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  db.exec(readFileSync(SCHEMA_PATH, 'utf-8'));
+export async function openDb(): Promise<Client> {
+  const db = process.env.TURSO_DATABASE_URL
+    ? createClient({
+        url: process.env.TURSO_DATABASE_URL,
+        authToken: process.env.TURSO_AUTH_TOKEN,
+        intMode: 'number',
+      })
+    : createClient({ url: `file:${LOCAL_DB_PATH}`, intMode: 'number' });
+  await db.executeMultiple(readFileSync(SCHEMA_PATH, 'utf-8'));
   return db;
+}
+
+async function run(db: Client, sql: string, args: unknown[] | Record<string, unknown> = []) {
+  const r = await db.execute({ sql, args: args as any });
+  return { lastInsertRowid: Number(r.lastInsertRowid) };
+}
+async function get(db: Client, sql: string, args: unknown[] | Record<string, unknown> = []) {
+  const r = await db.execute({ sql, args: args as any });
+  return r.rows[0] as any | undefined;
 }
 
 export const slugify = (s: string) =>
@@ -52,120 +73,126 @@ export function parseMeetAndRaceId(url: string): { meetId: string | null; raceId
   return { meetId: m?.[1] ?? null, raceId: m?.[2] ?? null };
 }
 
-export function upsertCourse(
-  db: Database.Database,
+export async function upsertCourse(
+  db: Client,
   course: { name: string; location?: string; city?: string; terrain_type?: string }
-): number {
-  const existing = db.prepare(`SELECT id FROM courses WHERE name = ?`).get(course.name) as { id: number } | undefined;
+): Promise<number> {
+  const existing = await get(db, `SELECT id FROM courses WHERE name = ?`, [course.name]);
   if (existing) return existing.id;
-  const info = db
-    .prepare(`INSERT INTO courses (name, location, city, terrain_type) VALUES (?, ?, ?, ?)`)
-    .run(course.name, course.location ?? null, course.city ?? null, course.terrain_type ?? null);
-  return info.lastInsertRowid as number;
+  const info = await run(db, `INSERT INTO courses (name, location, city, terrain_type) VALUES (?, ?, ?, ?)`, [
+    course.name,
+    course.location ?? null,
+    course.city ?? null,
+    course.terrain_type ?? null,
+  ]);
+  return info.lastInsertRowid;
 }
 
-export function upsertSchool(
-  db: Database.Database,
+export async function upsertSchool(
+  db: Client,
   school: { name: string; city?: string; state?: string; athleticNetId?: string }
-): number {
+): Promise<number> {
   if (school.athleticNetId) {
-    const byAnId = db.prepare(`SELECT id FROM schools WHERE athletic_net_id = ?`).get(school.athleticNetId) as
-      | { id: number }
-      | undefined;
+    const byAnId = await get(db, `SELECT id FROM schools WHERE athletic_net_id = ?`, [school.athleticNetId]);
     if (byAnId) return byAnId.id;
   }
   const slug = slugify(school.name);
-  const existing = db.prepare(`SELECT id FROM schools WHERE slug = ?`).get(slug) as { id: number } | undefined;
+  const existing = await get(db, `SELECT id FROM schools WHERE slug = ?`, [slug]);
   if (existing) {
     // Backfill the Athletic.net ID if we have one now and didn't before.
     if (school.athleticNetId) {
-      db.prepare(`UPDATE schools SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?`).run(
+      await run(db, `UPDATE schools SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?`, [
         school.athleticNetId,
-        existing.id
-      );
+        existing.id,
+      ]);
     }
     return existing.id;
   }
   const isWa = (school.state ?? 'WA') === 'WA';
-  const info = db
-    .prepare(
-      `INSERT INTO schools (name, slug, city, state, is_wa_school, athletic_net_id)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    )
-    .run(school.name, slug, school.city ?? null, school.state ?? 'WA', isWa ? 1 : 0, school.athleticNetId ?? null);
-  return info.lastInsertRowid as number;
+  const info = await run(
+    db,
+    `INSERT INTO schools (name, slug, city, state, is_wa_school, athletic_net_id) VALUES (?, ?, ?, ?, ?, ?)`,
+    [school.name, slug, school.city ?? null, school.state ?? 'WA', isWa ? 1 : 0, school.athleticNetId ?? null]
+  );
+  return info.lastInsertRowid;
 }
 
 // Upserts a school's classification for one season — the primary source is
 // classification-scored races (district/regional/state), see upsertRace.
-export function upsertSchoolClassification(
-  db: Database.Database,
+export async function upsertSchoolClassification(
+  db: Client,
   entry: { schoolId: number; seasonYear: number; classification: string; division?: string; district?: string }
-): void {
-  db.prepare(
+): Promise<void> {
+  await run(
+    db,
     `INSERT INTO school_classifications (school_id, season_year, classification, division, district)
      VALUES (@schoolId, @seasonYear, @classification, @division, @district)
      ON CONFLICT (school_id, season_year) DO UPDATE SET
-       classification=excluded.classification, division=excluded.division, district=excluded.district`
-  ).run({ division: entry.division ?? null, district: entry.district ?? null, ...entry });
+       classification=excluded.classification, division=excluded.division, district=excluded.district`,
+    { division: entry.division ?? null, district: entry.district ?? null, ...entry }
+  );
 }
 
-export function upsertAthlete(
-  db: Database.Database,
+export async function upsertAthlete(
+  db: Client,
   athlete: { name: string; gender: 'M' | 'F'; gradYear?: number; athleticNetId?: string }
-): number {
+): Promise<number> {
   if (athlete.athleticNetId) {
-    const byAnId = db.prepare(`SELECT id FROM athletes WHERE athletic_net_id = ?`).get(athlete.athleticNetId) as
-      | { id: number }
-      | undefined;
+    const byAnId = await get(db, `SELECT id FROM athletes WHERE athletic_net_id = ?`, [athlete.athleticNetId]);
     if (byAnId) return byAnId.id;
   }
   const slug = `${slugify(athlete.name)}${athlete.gradYear ? `-${athlete.gradYear}` : ''}`;
-  const existing = db.prepare(`SELECT id FROM athletes WHERE slug = ?`).get(slug) as { id: number } | undefined;
+  const existing = await get(db, `SELECT id FROM athletes WHERE slug = ?`, [slug]);
   if (existing) {
     if (athlete.athleticNetId) {
-      db.prepare(`UPDATE athletes SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?`).run(
+      await run(db, `UPDATE athletes SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?`, [
         athlete.athleticNetId,
-        existing.id
-      );
+        existing.id,
+      ]);
     }
     return existing.id;
   }
-  const info = db
-    .prepare(`INSERT INTO athletes (name, slug, grad_year, gender, athletic_net_id) VALUES (?, ?, ?, ?, ?)`)
-    .run(athlete.name, slug, athlete.gradYear ?? null, athlete.gender, athlete.athleticNetId ?? null);
-  return info.lastInsertRowid as number;
+  const info = await run(
+    db,
+    `INSERT INTO athletes (name, slug, grad_year, gender, athletic_net_id) VALUES (?, ?, ?, ?, ?)`,
+    [athlete.name, slug, athlete.gradYear ?? null, athlete.gender, athlete.athleticNetId ?? null]
+  );
+  return info.lastInsertRowid;
 }
 
 // On each scraped result, records which school this athlete ran for this
 // season, flagging a transfer if it differs from their prior season's
 // enrollment. results.school_id remains the per-race source of truth (this
 // is a season-level summary for display, e.g. "transferred from X in Y").
-export function upsertAthleteEnrollment(
-  db: Database.Database,
+export async function upsertAthleteEnrollment(
+  db: Client,
   entry: { athleteId: number; seasonYear: number; schoolId: number }
-): void {
-  const existing = db
-    .prepare(`SELECT school_id FROM athlete_enrollments WHERE athlete_id = ? AND season_year = ?`)
-    .get(entry.athleteId, entry.seasonYear) as { school_id: number } | undefined;
+): Promise<void> {
+  const existing = await get(db, `SELECT school_id FROM athlete_enrollments WHERE athlete_id = ? AND season_year = ?`, [
+    entry.athleteId,
+    entry.seasonYear,
+  ]);
   if (existing) return; // first school seen this season wins; results.school_id has per-race truth
 
-  const prior = db
-    .prepare(
-      `SELECT school_id FROM athlete_enrollments
-       WHERE athlete_id = ? AND season_year < ?
-       ORDER BY season_year DESC LIMIT 1`
-    )
-    .get(entry.athleteId, entry.seasonYear) as { school_id: number } | undefined;
+  const prior = await get(
+    db,
+    `SELECT school_id FROM athlete_enrollments
+     WHERE athlete_id = ? AND season_year < ?
+     ORDER BY season_year DESC LIMIT 1`,
+    [entry.athleteId, entry.seasonYear]
+  );
   const isTransfer = prior != null && prior.school_id !== entry.schoolId;
 
-  db.prepare(
-    `INSERT INTO athlete_enrollments (athlete_id, school_id, season_year, is_transfer) VALUES (?, ?, ?, ?)`
-  ).run(entry.athleteId, entry.schoolId, entry.seasonYear, isTransfer ? 1 : 0);
+  await run(db, `INSERT INTO athlete_enrollments (athlete_id, school_id, season_year, is_transfer) VALUES (?, ?, ?, ?)`, [
+    entry.athleteId,
+    entry.schoolId,
+    entry.seasonYear,
+    isTransfer ? 1 : 0,
+  ]);
 }
 
-export function upsertMeet(
-  db: Database.Database,
+export async function upsertMeet(
+  db: Client,
   meet: {
     name: string;
     athleticNetMeetId?: string;
@@ -176,75 +203,95 @@ export function upsertMeet(
     athleticNetUrl?: string;
     seasonYear: number;
   }
-): number {
+): Promise<number> {
   if (meet.athleticNetMeetId) {
-    const byAnId = db
-      .prepare(`SELECT id FROM meets WHERE athletic_net_meet_id = ?`)
-      .get(meet.athleticNetMeetId) as { id: number } | undefined;
+    const byAnId = await get(db, `SELECT id FROM meets WHERE athletic_net_meet_id = ?`, [meet.athleticNetMeetId]);
     if (byAnId) {
-      db.prepare(
-        `UPDATE meets SET name=?, date=?, location=?, course_id=?, level=?, athletic_net_url=?, published=1 WHERE id=?`
-      ).run(meet.name, meet.date, meet.location ?? null, meet.courseId ?? null, meet.level ?? 'other', meet.athleticNetUrl ?? null, byAnId.id);
+      await run(
+        db,
+        `UPDATE meets SET name=?, date=?, location=?, course_id=?, level=?, athletic_net_url=?, published=1 WHERE id=?`,
+        [meet.name, meet.date, meet.location ?? null, meet.courseId ?? null, meet.level ?? 'other', meet.athleticNetUrl ?? null, byAnId.id]
+      );
       return byAnId.id;
     }
   }
 
   const slug = `${slugify(meet.name)}-${meet.seasonYear}`;
-  const existing = db.prepare(`SELECT id FROM meets WHERE slug = ?`).get(slug) as { id: number } | undefined;
+  const existing = await get(db, `SELECT id FROM meets WHERE slug = ?`, [slug]);
   if (existing) {
-    db.prepare(
-      `UPDATE meets SET name=?, date=?, location=?, course_id=?, level=?, athletic_net_url=?, athletic_net_meet_id=COALESCE(athletic_net_meet_id, ?), published=1 WHERE id=?`
-    ).run(meet.name, meet.date, meet.location ?? null, meet.courseId ?? null, meet.level ?? 'other', meet.athleticNetUrl ?? null, meet.athleticNetMeetId ?? null, existing.id);
+    await run(
+      db,
+      `UPDATE meets SET name=?, date=?, location=?, course_id=?, level=?, athletic_net_url=?, athletic_net_meet_id=COALESCE(athletic_net_meet_id, ?), published=1 WHERE id=?`,
+      [
+        meet.name,
+        meet.date,
+        meet.location ?? null,
+        meet.courseId ?? null,
+        meet.level ?? 'other',
+        meet.athleticNetUrl ?? null,
+        meet.athleticNetMeetId ?? null,
+        existing.id,
+      ]
+    );
     return existing.id;
   }
-  const info = db
-    .prepare(
-      `INSERT INTO meets (name, slug, athletic_net_meet_id, date, location, course_id, level, ranking_eligible, published, athletic_net_url, season_year)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?)`
-    )
-    .run(meet.name, slug, meet.athleticNetMeetId ?? null, meet.date, meet.location ?? null, meet.courseId ?? null, meet.level ?? 'other', meet.athleticNetUrl ?? null, meet.seasonYear);
-  return info.lastInsertRowid as number;
+  const info = await run(
+    db,
+    `INSERT INTO meets (name, slug, athletic_net_meet_id, date, location, course_id, level, ranking_eligible, published, athletic_net_url, season_year)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?)`,
+    [
+      meet.name,
+      slug,
+      meet.athleticNetMeetId ?? null,
+      meet.date,
+      meet.location ?? null,
+      meet.courseId ?? null,
+      meet.level ?? 'other',
+      meet.athleticNetUrl ?? null,
+      meet.seasonYear,
+    ]
+  );
+  return info.lastInsertRowid;
 }
 
 // One scored field within a meet. classification is set only for WIAA
 // classification-scored races (state/district); heatLabel always carries
 // whatever Athletic.net calls the race (also covers talent-seeded heats
 // at large invitationals, e.g. 'Varsity Boys Race 2').
-export function upsertRace(
-  db: Database.Database,
+export async function upsertRace(
+  db: Client,
   race: { meetId: number; athleticNetRaceId?: string; gender: 'M' | 'F'; classification?: string; heatLabel: string }
-): number {
+): Promise<number> {
   if (race.athleticNetRaceId) {
-    const byAnId = db
-      .prepare(`SELECT id FROM races WHERE athletic_net_race_id = ?`)
-      .get(race.athleticNetRaceId) as { id: number } | undefined;
+    const byAnId = await get(db, `SELECT id FROM races WHERE athletic_net_race_id = ?`, [race.athleticNetRaceId]);
     if (byAnId) return byAnId.id;
   }
 
-  const existing = db
-    .prepare(`SELECT id FROM races WHERE meet_id = ? AND gender = ? AND heat_label = ?`)
-    .get(race.meetId, race.gender, race.heatLabel) as { id: number } | undefined;
+  const existing = await get(db, `SELECT id FROM races WHERE meet_id = ? AND gender = ? AND heat_label = ?`, [
+    race.meetId,
+    race.gender,
+    race.heatLabel,
+  ]);
   if (existing) {
     if (race.athleticNetRaceId) {
-      db.prepare(`UPDATE races SET athletic_net_race_id = COALESCE(athletic_net_race_id, ?) WHERE id = ?`).run(
+      await run(db, `UPDATE races SET athletic_net_race_id = COALESCE(athletic_net_race_id, ?) WHERE id = ?`, [
         race.athleticNetRaceId,
-        existing.id
-      );
+        existing.id,
+      ]);
     }
     return existing.id;
   }
 
-  const info = db
-    .prepare(
-      `INSERT INTO races (meet_id, athletic_net_race_id, gender, classification, heat_label)
-       VALUES (?, ?, ?, ?, ?)`
-    )
-    .run(race.meetId, race.athleticNetRaceId ?? null, race.gender, race.classification ?? null, race.heatLabel);
-  return info.lastInsertRowid as number;
+  const info = await run(
+    db,
+    `INSERT INTO races (meet_id, athletic_net_race_id, gender, classification, heat_label) VALUES (?, ?, ?, ?, ?)`,
+    [race.meetId, race.athleticNetRaceId ?? null, race.gender, race.classification ?? null, race.heatLabel]
+  );
+  return info.lastInsertRowid;
 }
 
-export function upsertResult(
-  db: Database.Database,
+export async function upsertResult(
+  db: Client,
   result: {
     raceId: number;
     meetId: number;
@@ -255,12 +302,14 @@ export function upsertResult(
     timeSeconds: number;
     place: number;
   }
-): void {
-  db.prepare(
+): Promise<void> {
+  await run(
+    db,
     `INSERT INTO results (race_id, meet_id, athlete_id, school_id, gender, grade, time_seconds, place)
      VALUES (@raceId, @meetId, @athleteId, @schoolId, @gender, @grade, @timeSeconds, @place)
      ON CONFLICT (race_id, athlete_id) DO UPDATE SET
        school_id=excluded.school_id, gender=excluded.gender, grade=excluded.grade,
-       time_seconds=excluded.time_seconds, place=excluded.place`
-  ).run({ grade: result.grade ?? null, ...result });
+       time_seconds=excluded.time_seconds, place=excluded.place`,
+    { grade: result.grade ?? null, ...result }
+  );
 }
