@@ -1,0 +1,105 @@
+---
+// src/components/TeamScoreChart.astro
+// Horizontal bar chart of team scores for one gender's race at a meet.
+// XC scoring: sum of finish positions (among WA scoring teams) of a team's
+// top 5 runners — lowest total wins. Teams need 5+ WA finishers to score.
+
+interface Result {
+  place: number;
+  time_seconds: number;
+  schools: { name: string; is_wa_school: boolean };
+}
+
+interface Props {
+  results: Result[];
+  gender: 'M' | 'F';
+}
+
+const { results, gender } = Astro.props;
+
+const waResults = results
+  .filter((r) => r.schools.is_wa_school)
+  .sort((a, b) => a.time_seconds - b.time_seconds);
+
+const byTeam = new Map<string, number[]>();
+waResults.forEach((r, i) => {
+  const scoringPosition = i + 1; // place among WA scoring finishers
+  const list = byTeam.get(r.schools.name) ?? [];
+  list.push(scoringPosition);
+  byTeam.set(r.schools.name, list);
+});
+
+const teamScores = [...byTeam.entries()]
+  .filter(([, positions]) => positions.length >= 5)
+  .map(([team, positions]) => ({
+    team,
+    score: positions.slice(0, 5).reduce((a, b) => a + b, 0),
+  }))
+  .sort((a, b) => a.score - b.score);
+
+const chartId = `team-score-${gender}`;
+const genderLabel = gender === 'M' ? 'Boys' : 'Girls';
+---
+
+{teamScores.length > 0 ? (
+  <div class="tsc-wrap">
+    <div class="tsc-label">{genderLabel} Team Scores</div>
+    <div id={chartId} class="tsc-chart" data-scores={JSON.stringify(teamScores)}></div>
+  </div>
+) : (
+  <p class="tsc-empty">Not enough WA scoring teams (5+ finishers) to compute team scores.</p>
+)}
+
+<style>
+  .tsc-wrap { margin-top: 0.5rem; }
+  .tsc-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #6e6e78;
+    margin-bottom: 0.65rem;
+  }
+  .tsc-chart { width: 100%; height: 260px; }
+  .tsc-empty { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 1rem 0; }
+</style>
+
+<script>
+  // Lazily loaded per-chart so the homepage/meet page don't pay the ECharts
+  // cost unless a chart is actually on the page.
+  async function renderTeamScoreCharts() {
+    const nodes = document.querySelectorAll<HTMLElement>('.tsc-chart');
+    if (nodes.length === 0) return;
+    const echarts = await import('echarts');
+
+    nodes.forEach((el) => {
+      const scores: { team: string; score: number }[] = JSON.parse(el.dataset.scores ?? '[]');
+      const chart = echarts.init(el, null, { renderer: 'svg' });
+      const sorted = [...scores].reverse(); // best team at top of horizontal bar
+      chart.setOption({
+        backgroundColor: 'transparent',
+        grid: { left: 110, right: 30, top: 10, bottom: 10 },
+        xAxis: { type: 'value', axisLabel: { color: '#6e6e78', fontFamily: 'DM Mono, monospace', fontSize: 10 }, splitLine: { lineStyle: { color: '#272729' } } },
+        yAxis: {
+          type: 'category',
+          data: sorted.map((s) => s.team),
+          axisLabel: { color: '#f0ede8', fontFamily: 'Barlow, sans-serif', fontSize: 11 },
+          axisLine: { lineStyle: { color: '#272729' } },
+        },
+        series: [
+          {
+            type: 'bar',
+            data: sorted.map((s) => s.score),
+            itemStyle: { color: '#f4631e' },
+            label: { show: true, position: 'right', color: '#9a9aa8', fontFamily: 'DM Mono, monospace', fontSize: 10 },
+            barMaxWidth: 18,
+          },
+        ],
+      });
+      new ResizeObserver(() => chart.resize()).observe(el);
+    });
+  }
+
+  renderTeamScoreCharts();
+  document.addEventListener('astro:page-load', renderTeamScoreCharts);
+</script>

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+data/xcreport.db-wal
+data/xcreport.db-shm
+.env
+.DS_Store

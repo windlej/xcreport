@@ -1,0 +1,45 @@
+name: Scrape results
+
+on:
+  schedule:
+    # Sundays at 13:00 UTC (~6am Pacific), during the WA XC season (Aug-Nov)
+    - cron: '0 13 * * 0'
+  workflow_dispatch: {}
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+
+      - name: Install scraper dependencies
+        working-directory: scraper
+        run: npm install
+
+      - name: Install Playwright browser
+        working-directory: scraper
+        run: npx playwright install --with-deps chromium
+
+      - name: Run scraper
+        working-directory: scraper
+        run: npm run scrape:all
+
+      - name: Commit updated data
+        run: |
+          git config user.name "xcreport-bot"
+          git config user.email "actions@github.com"
+          git add data/xcreport.db
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            git commit -m "chore: update scraped results"
+            git push
+          fi

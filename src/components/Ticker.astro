@@ -1,10 +1,9 @@
 ---
 // src/components/Ticker.astro
-// Scrolling orange results ticker bar.
-// In production this pulls from Supabase; for now it renders a static placeholder
-// that you can replace with a real data fetch once your DB is populated.
+// Scrolling orange results ticker bar, fed from the latest meet in the DB.
+// Falls back to a placeholder string if the DB is empty (no meets seeded yet).
 
-import { getLatestMeet } from '../lib/supabase.js';
+import { getLatestMeet } from '../lib/db';
 
 // Fetch latest meet — gracefully falls back to placeholder if DB is empty
 let tickerItems: string[] = [];

@@ -1,0 +1,22 @@
+{
+  "name": "xcreport-scraper",
+  "type": "module",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "install-browsers": "playwright install --with-deps chromium",
+    "scrape:meet": "tsx src/scrapeMeet.ts",
+    "scrape:all": "tsx src/scrapeAll.ts",
+    "discover:meets": "tsx src/discoverMeets.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.3.0",
+    "playwright": "1.47.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.11",
+    "@types/node": "22.7.4",
+    "tsx": "4.19.1",
+    "typescript": "5.6.2"
+  }
+}

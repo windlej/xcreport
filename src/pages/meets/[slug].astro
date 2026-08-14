@@ -4,7 +4,8 @@
 
 import Base from '../../layouts/Base.astro';
 import ResultsTable from '../../components/ResultsTable.astro';
-import { getAllMeets, getMeetBySlug, getResultsForMeet } from '../../lib/supabase.js';
+import TeamScoreChart from '../../components/TeamScoreChart.astro';
+import { getAllMeets, getMeetBySlug, getResultsForMeet } from '../../lib/db';
 
 // getStaticPaths tells Astro which slugs to pre-render
 export async function getStaticPaths() {
@@ -74,6 +75,16 @@ function formatDate(str: string) {
         <ResultsTable results={girlsResults} gender="F" showSR={true} />
       </div>
     </div>
+
+    <div class="section-label"><span>—</span> Team Scores</div>
+    <div class="results-split">
+      <div>
+        <TeamScoreChart results={boysResults} gender="M" />
+      </div>
+      <div>
+        <TeamScoreChart results={girlsResults} gender="F" />
+      </div>
+    </div>
   </div>
 </Base>
 
@@ -97,6 +108,20 @@ function formatDate(str: string) {
   .vtab.active { background: #1a1a1d; color: #f0ede8; border-color: #333337; }
 
   .results-split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #6e6e78;
+    padding: 1.5rem 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .section-label span { color: #f4631e; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
 </style>
 
 <script>

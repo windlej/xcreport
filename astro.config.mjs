@@ -3,5 +3,5 @@ import tailwind from '@astrojs/tailwind';
 
 export default defineConfig({
   integrations: [tailwind()],
-  output: 'static', // Hostinger serves plain static files
+  output: 'static', // deployed to Cloudflare Pages as a static build
 });

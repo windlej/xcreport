@@ -1,7 +1,7 @@
 ---
 // src/pages/meets/index.astro  →  xcreport.com/meets/
 import Base from '../../layouts/Base.astro';
-import { getAllMeets } from '../../lib/supabase.js';
+import { getAllMeets } from '../../lib/db';
 
 const meets = await getAllMeets();
 

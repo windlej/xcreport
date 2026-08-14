@@ -12,10 +12,10 @@ import {
   getTopSpeedRatings,
   getBlogPosts,
   getCourseCorrections,
-} from '../lib/supabase.js';
+} from '../lib/db';
 
 // ── Data fetching (all runs at build time) ───────────────────────────────────
-const CURRENT_SEASON = 2024;
+const CURRENT_SEASON = 2026;
 
 const [latestMeet, upcomingMeets, blogPosts, corrections] = await Promise.all([
   getLatestMeet(),
