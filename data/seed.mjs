@@ -1,10 +1,17 @@
 // data/seed.mjs
-// Builds data/xcreport.db (a local libSQL file — no Turso account needed for
-// this) from data/schema.sql and loads it with realistic Spokane-region
-// fixture data, so the Astro site has something to render before the
-// scraper has run against real Athletic.net meets.
+// Loads realistic Spokane-region fixture data, so the Astro site has
+// something to render before the scraper has run against real Athletic.net
+// meets. Targets a local libSQL file by default (no Turso account needed) —
+// set TURSO_DATABASE_URL/TURSO_AUTH_TOKEN to seed a real Turso database
+// instead (e.g. to bootstrap a fresh one before any real scrape has run).
 //
 // Usage: npm run db:seed
+//        TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... npm run db:seed
+//
+// Assumes an empty database — inserts aren't idempotent (by design, so a
+// second accidental run fails loudly on a UNIQUE constraint instead of
+// silently duplicating rows). Re-running against local data/xcreport.db is
+// fine since the file is deleted first; re-running against Turso is not.
 
 import { createClient } from '@libsql/client';
 import { readFileSync, existsSync, unlinkSync } from 'node:fs';
@@ -13,12 +20,18 @@ import path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DB_PATH = path.join(__dirname, 'xcreport.db');
+const TURSO_URL = process.env.TURSO_DATABASE_URL;
 
-for (const suffix of ['', '-wal', '-shm']) {
-  if (existsSync(DB_PATH + suffix)) unlinkSync(DB_PATH + suffix);
+let db;
+if (TURSO_URL) {
+  console.log(`Seeding Turso database at ${TURSO_URL} ...`);
+  db = createClient({ url: TURSO_URL, authToken: process.env.TURSO_AUTH_TOKEN, intMode: 'number' });
+} else {
+  for (const suffix of ['', '-wal', '-shm']) {
+    if (existsSync(DB_PATH + suffix)) unlinkSync(DB_PATH + suffix);
+  }
+  db = createClient({ url: `file:${DB_PATH}`, intMode: 'number' });
 }
-
-const db = createClient({ url: `file:${DB_PATH}`, intMode: 'number' });
 await db.executeMultiple(readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8'));
 
 // Thin helpers around libSQL's execute() — args as an object matches the
@@ -299,4 +312,4 @@ await insBlog({
 });
 
 db.close();
-console.log(`Seeded ${DB_PATH}`);
+console.log(`Seeded ${TURSO_URL ?? DB_PATH}`);
