@@ -102,7 +102,14 @@ const schoolDefs = [
   { name: 'East Valley',     city: 'Spokane Valley',  district: 'GSL', classification: '2A', mascot: 'Knights' },
 ];
 async function insSchool(s) {
-  return run(`INSERT INTO schools (name, slug, city, district, mascot, state, is_wa_school) VALUES (@name, @slug, @city, @district, @mascot, 'WA', 1)`, s);
+  // Turso's remote endpoint (unlike the local libSQL file) errors if the
+  // args object has keys beyond what the SQL's named placeholders use —
+  // pick only what's needed so callers can pass extra fields (e.g. a
+  // schoolDefs entry's `classification`) without tripping that.
+  const { name, slug, city, district, mascot } = s;
+  return run(`INSERT INTO schools (name, slug, city, district, mascot, state, is_wa_school) VALUES (@name, @slug, @city, @district, @mascot, 'WA', 1)`, {
+    name, slug, city, district, mascot,
+  });
 }
 async function insClassification(c) {
   return run(

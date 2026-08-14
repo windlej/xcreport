@@ -8,5 +8,7 @@ dist/
 data/xcreport.db
 data/xcreport.db-wal
 data/xcreport.db-shm
+data/xcreport.db-client_wal_index
+data/xcreport.db-info
 .env
 .DS_Store

@@ -12,7 +12,7 @@
     "db:seed": "node data/seed.mjs"
   },
   "dependencies": {
-    "@libsql/client": "0.14.0",
+    "@libsql/client": "0.17.4",
     "astro": "4.0.0",
     "echarts": "5.5.1"
   },
