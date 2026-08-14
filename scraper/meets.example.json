@@ -4,6 +4,7 @@
     "meet": "Central Valley Invitational",
     "date": "2025-09-13",
     "gender": "M",
+    "heatLabel": "Varsity Boys",
     "course": "Plantes Ferry Sports Complex",
     "level": "invitational",
     "season": 2025
@@ -13,8 +14,20 @@
     "meet": "Central Valley Invitational",
     "date": "2025-09-13",
     "gender": "F",
+    "heatLabel": "Varsity Girls",
     "course": "Plantes Ferry Sports Complex",
     "level": "invitational",
+    "season": 2025
+  },
+  {
+    "url": "https://www.athletic.net/CrossCountry/meet/REPLACE/results/REPLACE",
+    "meet": "WIAA State Championships",
+    "date": "2025-11-08",
+    "gender": "M",
+    "heatLabel": "4A Boys",
+    "classification": "4A",
+    "course": "Sun Willows Golf Course",
+    "level": "state",
     "season": 2025
   }
 ]

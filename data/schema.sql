@@ -27,25 +27,42 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_reference_course ON courses (is_reference_
   WHERE is_reference_course = 1;
 
 -- ── SCHOOLS ────────────────────────────────────────────────────────
+-- Static identity only. Classification/division change every ~2 years
+-- (WIAA reclassification) so they live in school_classifications below,
+-- keyed per season — never treat a school's division as fixed.
 CREATE TABLE IF NOT EXISTS schools (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   name              TEXT NOT NULL,
   slug              TEXT UNIQUE NOT NULL,   -- e.g. 'central-valley', 'mead'
   city              TEXT,
   district          TEXT,                   -- e.g. 'GSL', 'District 8'
-  classification    TEXT,                   -- '4A','3A','2A','1A','MS'
-  division          TEXT,                   -- same as classification for WA
   mascot            TEXT,
   state             TEXT NOT NULL DEFAULT 'WA',
   is_wa_school      INTEGER NOT NULL DEFAULT 1,
   is_eligible       INTEGER NOT NULL DEFAULT 1,
-  athletic_net_id   TEXT UNIQUE,            -- Athletic.net school ID
+  athletic_net_id   TEXT UNIQUE,            -- Athletic.net school ID — primary dedup key
   created_at        TEXT DEFAULT (datetime('now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_schools_state    ON schools (state);
-CREATE INDEX IF NOT EXISTS idx_schools_division ON schools (division);
-CREATE INDEX IF NOT EXISTS idx_schools_is_wa    ON schools (is_wa_school);
+CREATE INDEX IF NOT EXISTS idx_schools_state ON schools (state);
+CREATE INDEX IF NOT EXISTS idx_schools_is_wa ON schools (is_wa_school);
+
+-- ── SCHOOL CLASSIFICATIONS ─────────────────────────────────────────
+-- A school's WIAA classification/division for one season. Populated
+-- as a byproduct of scraping classification-scored races (district/
+-- regional/state) — see races.classification. Some schools in sparse
+-- historical seasons will have no row here; treat as "unknown", not 0.
+CREATE TABLE IF NOT EXISTS school_classifications (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  school_id      INTEGER REFERENCES schools(id) ON DELETE CASCADE,
+  season_year    INTEGER NOT NULL,
+  classification TEXT NOT NULL,             -- '4A','3A','2A','1A','1B', etc.
+  division       TEXT,
+  district       TEXT,
+  UNIQUE (school_id, season_year)
+);
+
+CREATE INDEX IF NOT EXISTS idx_school_class_lookup ON school_classifications (school_id, season_year);
 
 -- ── ATHLETES ───────────────────────────────────────────────────────
 -- The person — school-agnostic. School tracked in athlete_enrollments.
@@ -79,10 +96,14 @@ CREATE TABLE IF NOT EXISTS athlete_enrollments (
 );
 
 -- ── MEETS ──────────────────────────────────────────────────────────
+-- The event/day/venue. A meet can host multiple scored races — see
+-- races below. athletic_net_meet_id is the primary dedup key (parsed
+-- from the results URL), not the name/season slug guess.
 CREATE TABLE IF NOT EXISTS meets (
   id                    INTEGER PRIMARY KEY AUTOINCREMENT,
   name                  TEXT NOT NULL,
   slug                  TEXT UNIQUE NOT NULL,
+  athletic_net_meet_id  TEXT UNIQUE,
   date                  TEXT NOT NULL,       -- ISO date
   location              TEXT,
   course_id             INTEGER REFERENCES courses(id),
@@ -101,25 +122,47 @@ CREATE INDEX IF NOT EXISTS idx_meets_season       ON meets (season_year);
 CREATE INDEX IF NOT EXISTS idx_meets_published    ON meets (published);
 CREATE INDEX IF NOT EXISTS idx_meets_ranking_elig ON meets (ranking_eligible);
 
+-- ── RACES ──────────────────────────────────────────────────────────
+-- One scored field within a meet. State/district races are
+-- classification-scored (classification set); large invitationals
+-- often split into talent/seed-based heats instead (classification
+-- NULL, heat_label carries whatever Athletic.net calls it, e.g.
+-- 'Varsity Boys Race 2'). athletic_net_race_id (parsed from the
+-- results URL) is the primary dedup key.
+CREATE TABLE IF NOT EXISTS races (
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  meet_id               INTEGER REFERENCES meets(id) ON DELETE CASCADE,
+  athletic_net_race_id  TEXT UNIQUE,
+  gender                TEXT CHECK (gender IN ('M','F')),
+  classification        TEXT,                -- NULL unless classification-scored
+  heat_label            TEXT NOT NULL,        -- e.g. 'Varsity Boys', '4A Girls'
+  created_at            TEXT DEFAULT (datetime('now')),
+  UNIQUE (meet_id, gender, heat_label)
+);
+
+CREATE INDEX IF NOT EXISTS idx_races_meet ON races (meet_id);
+
 -- ── RESULTS ────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS results (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  meet_id         INTEGER REFERENCES meets(id)    ON DELETE CASCADE,
+  race_id         INTEGER REFERENCES races(id)    ON DELETE CASCADE,
+  meet_id         INTEGER REFERENCES meets(id)    ON DELETE CASCADE,  -- denormalized for simple "all results at this meet" queries
   athlete_id      INTEGER REFERENCES athletes(id) ON DELETE CASCADE,
   school_id       INTEGER REFERENCES schools(id),
   gender          TEXT CHECK (gender IN ('M','F')),
   grade           INTEGER CHECK (grade BETWEEN 6 AND 12),
   time_seconds    INTEGER NOT NULL,          -- e.g. 15*60+2 = 902
-  place           INTEGER,                   -- overall finish
+  place           INTEGER,                   -- overall finish (within its race)
   team_place      INTEGER,                   -- place within their team's scoring
   is_pr           INTEGER NOT NULL DEFAULT 0,
   is_distance_pr  INTEGER NOT NULL DEFAULT 0,
-  speed_rating    REAL,                      -- computed by pipeline
+  speed_rating    REAL,                      -- computed by the ratings pipeline
   notes           TEXT,
   created_at      TEXT DEFAULT (datetime('now')),
-  UNIQUE (meet_id, athlete_id)
+  UNIQUE (race_id, athlete_id)
 );
 
+CREATE INDEX IF NOT EXISTS idx_results_race         ON results (race_id);
 CREATE INDEX IF NOT EXISTS idx_results_meet         ON results (meet_id);
 CREATE INDEX IF NOT EXISTS idx_results_athlete      ON results (athlete_id);
 CREATE INDEX IF NOT EXISTS idx_results_school       ON results (school_id);

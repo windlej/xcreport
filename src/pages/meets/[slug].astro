@@ -5,7 +5,7 @@
 import Base from '../../layouts/Base.astro';
 import ResultsTable from '../../components/ResultsTable.astro';
 import TeamScoreChart from '../../components/TeamScoreChart.astro';
-import { getAllMeets, getMeetBySlug, getResultsForMeet } from '../../lib/db';
+import { getAllMeets, getMeetBySlug, getRacesForMeet, getResultsForRace } from '../../lib/db';
 
 // getStaticPaths tells Astro which slugs to pre-render
 export async function getStaticPaths() {
@@ -22,8 +22,28 @@ if (!meet) {
   return Astro.redirect('/meets');
 }
 
-const boysResults  = await getResultsForMeet(meet.id, 'M', 50);
-const girlsResults = await getResultsForMeet(meet.id, 'F', 50);
+// Most meets host exactly one boys race + one girls race — keep the
+// familiar two-column layout for that common case. State/district meets
+// (classification-scored) and large invitationals (talent-seeded heats)
+// can host many more races per gender, so those fall through to a
+// per-race loop below instead of assuming a fixed boys/girls pair.
+const races = await getRacesForMeet(meet.id);
+const isSimplePair = races.length === 2 && races.some(r => r.gender === 'M') && races.some(r => r.gender === 'F');
+
+let boysResults: Awaited<ReturnType<typeof getResultsForRace>> = [];
+let girlsResults: Awaited<ReturnType<typeof getResultsForRace>> = [];
+let raceBlocks: Array<{ race: (typeof races)[number]; results: Awaited<ReturnType<typeof getResultsForRace>> }> = [];
+
+if (isSimplePair) {
+  const boysRace = races.find(r => r.gender === 'M')!;
+  const girlsRace = races.find(r => r.gender === 'F')!;
+  boysResults = await getResultsForRace(boysRace.id, 50);
+  girlsResults = await getResultsForRace(girlsRace.id, 50);
+} else {
+  raceBlocks = await Promise.all(
+    races.map(async (race) => ({ race, results: await getResultsForRace(race.id, 50) }))
+  );
+}
 
 function formatDate(str: string) {
   return new Date(str).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -67,24 +87,39 @@ function formatDate(str: string) {
       <button class="vtab"        data-view="all">All Finishers</button>
     </div>
 
-    <div class="results-split">
-      <div>
-        <ResultsTable results={boysResults}  gender="M" showSR={true} />
-      </div>
-      <div>
-        <ResultsTable results={girlsResults} gender="F" showSR={true} />
-      </div>
-    </div>
+    {isSimplePair ? (
+      <>
+        <div class="results-split">
+          <div>
+            <ResultsTable results={boysResults}  gender="M" showSR={true} />
+          </div>
+          <div>
+            <ResultsTable results={girlsResults} gender="F" showSR={true} />
+          </div>
+        </div>
 
-    <div class="section-label"><span>—</span> Team Scores</div>
-    <div class="results-split">
-      <div>
-        <TeamScoreChart results={boysResults} gender="M" />
-      </div>
-      <div>
-        <TeamScoreChart results={girlsResults} gender="F" />
-      </div>
-    </div>
+        <div class="section-label"><span>—</span> Team Scores</div>
+        <div class="results-split">
+          <div>
+            <TeamScoreChart results={boysResults} gender="M" />
+          </div>
+          <div>
+            <TeamScoreChart results={girlsResults} gender="F" />
+          </div>
+        </div>
+      </>
+    ) : raceBlocks.length > 0 ? (
+      raceBlocks.map(({ race, results }) => (
+        <div class="race-block">
+          <div class="section-label"><span>—</span> {race.heat_label}</div>
+          <ResultsTable results={results} gender={race.gender} showSR={true} />
+          <div class="section-label" style="margin-top:1rem"><span>—</span> Team Scores</div>
+          <TeamScoreChart results={results} gender={race.gender} />
+        </div>
+      ))
+    ) : (
+      <p class="empty-note">No races have been scraped for this meet yet.</p>
+    )}
   </div>
 </Base>
 
@@ -109,6 +144,9 @@ function formatDate(str: string) {
 
   .results-split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
 
+  .race-block { padding: 1.5rem 0; border-bottom: 1px solid #272729; }
+  .race-block:last-child { border-bottom: none; }
+
   .section-label {
     font-family: 'DM Mono', monospace;
     font-size: 0.6rem;
@@ -122,6 +160,8 @@ function formatDate(str: string) {
   }
   .section-label span { color: #f4631e; }
   .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+
+  .empty-note { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 2rem 0; }
 </style>
 
 <script>

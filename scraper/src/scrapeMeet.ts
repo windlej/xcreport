@@ -1,8 +1,9 @@
 // scraper/src/scrapeMeet.ts
 //
-// Scrapes one Athletic.net cross country results page (one gender/race at a
-// time — Athletic.net splits boys/girls into separate result pages) and
-// upserts schools/athletes/results into data/xcreport.db.
+// Scrapes one Athletic.net cross country results page (one race at a time —
+// Athletic.net splits each gender, and often each classification/heat, into
+// separate result pages/URLs) and upserts schools/athletes/races/results
+// into data/xcreport.db.
 //
 // Athletic.net's DOM is not versioned or documented, so the selectors below
 // (RESULT_ROW_SELECTOR etc.) are a best-effort starting point and WILL need
@@ -10,15 +11,34 @@
 // --dry-run first and diff the parsed output against the page before writing
 // to the DB. This is the expected first-run workflow, not a bug.
 //
+// The meet ID and race ID are parsed directly from the URL
+// (.../meet/<meetId>/results/<raceId>) and used as the primary dedup keys —
+// far more reliable than guessing from name+date. Athlete and school IDs are
+// parsed from each result row's link hrefs the same way.
+//
 // Usage:
 //   npm run scrape:meet -- \
 //     --url "https://www.athletic.net/CrossCountry/meet/12345/results/678901" \
 //     --meet "Central Valley Invitational" --date 2025-09-13 --gender M \
+//     --heat-label "Varsity Boys" \
 //     --course "Plantes Ferry Sports Complex" --level invitational --season 2025 \
-//     [--dry-run]
+//     [--classification 4A] [--dry-run]
 
 import { chromium } from 'playwright';
-import { openDb, upsertAthlete, upsertCourse, upsertMeet, upsertResult, upsertSchool, parseTimeToSeconds } from './db.js';
+import {
+  openDb,
+  upsertAthlete,
+  upsertAthleteEnrollment,
+  upsertCourse,
+  upsertMeet,
+  upsertRace,
+  upsertResult,
+  upsertSchool,
+  upsertSchoolClassification,
+  parseAthleticNetId,
+  parseMeetAndRaceId,
+  parseTimeToSeconds,
+} from './db.js';
 
 // ── CONFIG: adjust these after inspecting a live Athletic.net results page ──
 const RESULT_ROW_SELECTOR = 'table.list-table tbody tr, table.results tbody tr';
@@ -36,6 +56,8 @@ export interface Args {
   meet: string;
   date: string;
   gender: 'M' | 'F';
+  heatLabel?: string;
+  classification?: string;
   course?: string;
   level?: string;
   season: number;
@@ -60,6 +82,8 @@ function parseArgs(argv: string[]): Args {
     meet,
     date,
     gender,
+    heatLabel: get('heat-label'),
+    classification: get('classification'),
     course: get('course'),
     level: get('level') ?? 'invitational',
     season: Number(get('season') ?? new Date(date).getFullYear()),
@@ -70,7 +94,9 @@ function parseArgs(argv: string[]): Args {
 interface ParsedRow {
   place: number;
   name: string;
+  athleticNetAthleteId: string | null;
   school: string;
+  athleticNetSchoolId: string | null;
   grade: number | null;
   timeSeconds: number;
 }
@@ -89,10 +115,13 @@ async function scrapeRows(url: string): Promise<ParsedRow[]> {
         trs
           .map((tr) => {
             const text = (sel: string) => tr.querySelector(sel)?.textContent?.trim() ?? '';
+            const href = (sel: string) => tr.querySelector<HTMLAnchorElement>(sel)?.getAttribute('href') ?? null;
             return {
               place: text(cellSelectors.place),
               name: text(cellSelectors.name),
+              nameHref: href(cellSelectors.name),
               school: text(cellSelectors.school),
+              schoolHref: href(cellSelectors.school),
               grade: text(cellSelectors.grade),
               time: text(cellSelectors.time),
             };
@@ -107,7 +136,15 @@ async function scrapeRows(url: string): Promise<ParsedRow[]> {
         const place = parseInt(r.place.replace(/\D/g, ''), 10);
         if (!timeSeconds || !Number.isFinite(place)) return null;
         const grade = parseInt(r.grade, 10);
-        return { place, name: r.name, school: r.school, grade: Number.isFinite(grade) ? grade : null, timeSeconds };
+        return {
+          place,
+          name: r.name,
+          athleticNetAthleteId: parseAthleticNetId(r.nameHref, 'athlete'),
+          school: r.school,
+          athleticNetSchoolId: parseAthleticNetId(r.schoolHref, 'team'),
+          grade: Number.isFinite(grade) ? grade : null,
+          timeSeconds,
+        };
       })
       .filter((r): r is ParsedRow => r !== null);
   } finally {
@@ -122,6 +159,13 @@ export async function runScrapeMeet(args: Args) {
   console.log(`Parsed ${rows.length} results.`);
   console.table(rows.slice(0, 10));
 
+  const missingIds = rows.filter((r) => !r.athleticNetAthleteId).length;
+  if (missingIds > 0) {
+    console.warn(
+      `${missingIds}/${rows.length} rows had no parseable Athletic.net athlete ID — those athletes will fall back to name-based dedup, which risks merging same-named athletes from different schools. Check CELL.name's selector actually targets the athlete's profile link.`
+    );
+  }
+
   if (args.dryRun) {
     console.log('--dry-run set, not writing to database.');
     return;
@@ -131,23 +175,44 @@ export async function runScrapeMeet(args: Args) {
     process.exit(1);
   }
 
+  const { meetId: athleticNetMeetId, raceId: athleticNetRaceId } = parseMeetAndRaceId(args.url);
+  const heatLabel = args.heatLabel ?? `${args.gender === 'M' ? 'Boys' : 'Girls'}${args.classification ? ` ${args.classification}` : ''}`;
+
   const db = openDb();
   try {
     const courseId = args.course ? upsertCourse(db, { name: args.course }) : null;
     const meetId = upsertMeet(db, {
       name: args.meet,
+      athleticNetMeetId: athleticNetMeetId ?? undefined,
       date: args.date,
       courseId,
       level: args.level,
       athleticNetUrl: args.url,
       seasonYear: args.season,
     });
+    const raceId = upsertRace(db, {
+      meetId,
+      athleticNetRaceId: athleticNetRaceId ?? undefined,
+      gender: args.gender,
+      classification: args.classification,
+      heatLabel,
+    });
 
     const insertAll = db.transaction((parsed: ParsedRow[]) => {
       for (const r of parsed) {
-        const schoolId = upsertSchool(db, { name: r.school });
-        const athleteId = upsertAthlete(db, { name: r.name, gender: args.gender, gradYear: r.grade ? args.season + (12 - r.grade) : undefined });
+        const schoolId = upsertSchool(db, { name: r.school, athleticNetId: r.athleticNetSchoolId ?? undefined });
+        if (args.classification) {
+          upsertSchoolClassification(db, { schoolId, seasonYear: args.season, classification: args.classification });
+        }
+        const athleteId = upsertAthlete(db, {
+          name: r.name,
+          gender: args.gender,
+          gradYear: r.grade ? args.season + (12 - r.grade) : undefined,
+          athleticNetId: r.athleticNetAthleteId ?? undefined,
+        });
+        upsertAthleteEnrollment(db, { athleteId, seasonYear: args.season, schoolId });
         upsertResult(db, {
+          raceId,
           meetId,
           athleteId,
           schoolId,
@@ -159,7 +224,7 @@ export async function runScrapeMeet(args: Args) {
       }
     });
     insertAll(rows);
-    console.log(`Wrote ${rows.length} results to meet #${meetId}.`);
+    console.log(`Wrote ${rows.length} results to race #${raceId} ("${heatLabel}") at meet #${meetId}.`);
   } finally {
     db.close();
   }
