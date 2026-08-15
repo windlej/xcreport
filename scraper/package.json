@@ -7,7 +7,8 @@
     "install-browsers": "playwright install --with-deps chromium",
     "scrape:meet": "tsx src/scrapeMeet.ts",
     "scrape:all": "tsx src/scrapeAll.ts",
-    "discover:meets": "tsx src/discoverMeets.ts"
+    "discover:meets": "tsx src/discoverMeets.ts",
+    "compute:ratings": "tsx src/ratings/computeSpeedRatings.ts"
   },
   "dependencies": {
     "@libsql/client": "0.17.4",

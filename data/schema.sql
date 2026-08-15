@@ -184,6 +184,43 @@ CREATE TABLE IF NOT EXISTS course_corrections (
   UNIQUE (course_id, reference_course_id, season_year)
 );
 
+-- ── RACE RATINGS ───────────────────────────────────────────────────
+-- course_corrections above is the slow-moving "this course/season runs N
+-- seconds off the reference" prior. This table is the fast-moving per-race
+-- deviation from that prior (weather, field quality, a muddy Saturday) —
+-- computed by scraper/src/ratings/. method_a is a common-runner comparison
+-- against earlier-rated races; method_b is derived from each runner's own
+-- rating history. effective correction = manual_override if set, else
+-- final_correction — manual_override is how a human overrides/corrects the
+-- pipeline's number (never overwritten by a recompute).
+CREATE TABLE IF NOT EXISTS race_ratings (
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  race_id               INTEGER REFERENCES races(id) ON DELETE CASCADE,
+  method_a_correction   REAL,
+  method_a_sample_size  INTEGER,
+  method_b_correction   REAL,
+  method_b_sample_size  INTEGER,
+  final_correction      REAL NOT NULL,
+  manual_override       REAL,
+  confidence            TEXT CHECK (confidence IN ('low','medium','high')),
+  notes                 TEXT,
+  computed_at           TEXT DEFAULT (datetime('now')),
+  UNIQUE (race_id)
+);
+
+-- Audit trail: which earlier races fed a given race's method_a correction,
+-- and how (shared runners, average time delta, weight in the blend).
+CREATE TABLE IF NOT EXISTS race_comparisons (
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  race_id               INTEGER REFERENCES races(id) ON DELETE CASCADE,
+  comparison_race_id    INTEGER REFERENCES races(id),
+  shared_athlete_count  INTEGER,
+  avg_delta_seconds     REAL,
+  weight                REAL
+);
+
+CREATE INDEX IF NOT EXISTS idx_race_comparisons_race ON race_comparisons (race_id);
+
 -- ── SEASON RANKINGS ────────────────────────────────────────────────
 -- Materialized cache — recomputed by the scraper pipeline after each new meet.
 CREATE TABLE IF NOT EXISTS rankings (

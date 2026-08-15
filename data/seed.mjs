@@ -216,6 +216,29 @@ async function insEnrollment(e) {
 const boysNames = ['Jake Reinholt','Owen Marsh','Caleb Voss','Dominic Reyes','Elias Thorne','Nolan Prescott','Micah Sawyer','Beckett Larue','Wyatt Chandler','Rowan Ashby','Silas Duncan','Grant Whitfield','Theo Bramblett','Finn Castellan','Judah Merritt','Asher Kowalski','Bryce Halloran','Colt Meservey','Desmond Yates','Ezra Talbot'];
 const girlsNames = ['Ava Chen','Sophie Marchetti','Ella Nakamura','Ruby Sandoval','Nora Whitfield','Claire Delacroix','Maya Osei','Lucy Berglund','Piper Aldrich','Iris Kowalczyk','Sadie Trumbull','June Falconer','Wren Ostrander','Vivian Roque','Freya Lindqvist','Talia Brandvold','Josie Pemberton','Cora Vandermeer','Nadia Ostrom','Willa Kirchner'];
 
+// Stable per-name grade/school, computed once from the FULL name lists —
+// several meets below pass a *slice* of these names (e.g. River City's
+// split boys heats). Deriving grade/school from a slice-local index would
+// silently assign the same fake runner a different grade (and therefore a
+// different slug/identity) depending on which slice they appear in, which
+// breaks cross-meet athlete matching. Keying by name instead keeps one
+// runner one identity everywhere, same as it would be scraped from a real
+// Athletic.net athlete ID.
+const scoringSchools = schoolDefs.slice(0, 4).map((s) => s.name);
+const nonScoringSchool = schoolDefs[4].name;
+function buildProfiles(names) {
+  const profiles = new Map();
+  names.forEach((name, i) => {
+    let school;
+    if (i === names.length - 1) school = "Coeur d'Alene";
+    else if (i >= names.length - 3) school = nonScoringSchool;
+    else school = scoringSchools[i % scoringSchools.length];
+    profiles.set(name, { school, grade: 9 + (i % 4) });
+  });
+  return profiles;
+}
+const athleteProfiles = new Map([...buildProfiles(boysNames), ...buildProfiles(girlsNames)]);
+
 // correction from Plantes Ferry -> Sun Willows reference is -8.5s (course runs fast),
 // speed rating formula per site copy: (1560 - time_seconds - course_correction) / 3
 function speedRating(timeSeconds, correction) {
@@ -227,15 +250,9 @@ function speedRating(timeSeconds, correction) {
 async function seedRaceResults(raceId, meetId, courseCorrection, gender, names, base) {
   let place = 1;
   const teamPlaceCounters = {};
-  const scoringSchools = schoolDefs.slice(0, 4).map((s) => s.name);
-  const nonScoringSchool = schoolDefs[4].name;
   const entries = names.map((name, i) => {
-    let school;
-    if (i === names.length - 1) school = "Coeur d'Alene";
-    else if (i >= names.length - 3) school = nonScoringSchool;
-    else school = scoringSchools[i % scoringSchools.length];
+    const { school, grade } = athleteProfiles.get(name);
     const timeSeconds = base + i * 4 + (i % 3 === 0 ? 2 : 0);
-    const grade = 9 + (i % 4);
     return { name, school, timeSeconds, grade };
   }).sort((a, b) => a.timeSeconds - b.timeSeconds);
 

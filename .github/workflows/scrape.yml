@@ -33,6 +33,17 @@ jobs:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
 
+      # --season (not --all): the weekly cron only ever adds to the current
+      # season, so a full historical rebuild isn't needed here. After a
+      # manual historical backfill of an older season, run
+      # `npm run compute:ratings -- --all` by hand once instead.
+      - name: Recompute speed ratings for the current season
+        working-directory: scraper
+        run: npm run compute:ratings -- --season $(date +%Y)
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+
       # Data now lives in Turso (not a committed file), so a scrape run
       # doesn't produce a git commit — Cloudflare's git-triggered build
       # never fires on its own. A deploy hook (Cloudflare Pages project →
