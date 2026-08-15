@@ -1,0 +1,57 @@
+---
+// src/pages/teams/index.astro  →  xcreport.com/teams/
+import Base from '../../layouts/Base.astro';
+import { getAllTeams, latestSeasonYear } from '../../lib/db';
+
+const season = await latestSeasonYear();
+const teams = await getAllTeams(null, season);
+
+const byDivision = new Map<string, typeof teams>();
+for (const t of teams) {
+  const key = t.classification ?? 'Unclassified';
+  if (!byDivision.has(key)) byDivision.set(key, []);
+  byDivision.get(key)!.push(t);
+}
+const groups = [...byDivision.entries()].sort(([a], [b]) => a.localeCompare(b));
+---
+
+<Base title="Teams" description="Directory of Washington State cross country teams — XCReport.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// School Directory</div>
+      <h1 class="page-title">Teams</h1>
+    </div>
+
+    {groups.map(([division, divisionTeams]) => (
+      <div class="division-block">
+        <div class="section-label"><span>{division}</span></div>
+        <div class="team-grid">
+          {divisionTeams.map((t) => (
+            <a href={`/teams/${t.slug}`} class="team-card">
+              <div class="team-name">{t.name}</div>
+              <div class="team-meta">{t.city}{t.mascot ? ` · ${t.mascot}` : ''}{t.district ? ` · ${t.district}` : ''}</div>
+            </a>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+  .page-hd { margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.04em; line-height: 1; }
+
+  .division-block { margin-bottom: 1.5rem; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: #6e6e78; padding: 0.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.75rem; }
+  .section-label span { color: #f4631e; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+
+  .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.5rem; }
+  .team-card { display: block; background: #131315; border: 1px solid #272729; padding: 0.85rem 1rem; text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s; }
+  .team-card:hover { border-color: rgba(244,99,30,0.3); background: #1a1a1d; }
+  .team-name { font-weight: 600; font-size: 0.85rem; }
+  .team-meta { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; margin-top: 3px; }
+</style>

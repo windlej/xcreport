@@ -1,0 +1,26 @@
+---
+// src/pages/track.astro  →  xcreport.com/track/
+// Deliberate placeholder: unlike every other page on the site, this one
+// has no backing data model (XCReport only tracks cross country today), so
+// there's nothing real to render yet. Static copy is the honest option.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Track & Field" description="Track & field coverage is planned for XCReport.">
+  <div class="page-wrap">
+    <div class="eyebrow">// Coming Soon</div>
+    <h1 class="page-title">Track & Field</h1>
+    <p class="page-desc">
+      XCReport currently covers cross country only. Track & field coverage is planned
+      for a future season — check back, or watch <a href="/blog">the blog</a> for updates.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 3rem 2rem; max-width: 600px; margin: 0 auto; text-align: center; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 1rem; }
+  .page-desc { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; line-height: 1.8; }
+  .page-desc a { color: #f4631e; text-decoration: none; }
+</style>

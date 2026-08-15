@@ -1,0 +1,46 @@
+---
+// src/pages/blog/[slug].astro  →  xcreport.com/blog/central-valley-invite-recap/
+import Base from '../../layouts/Base.astro';
+import { getBlogPosts, getBlogPostBySlug } from '../../lib/db';
+import { marked } from 'marked';
+
+export async function getStaticPaths() {
+  const posts = await getBlogPosts(200);
+  return posts.map((post) => ({ params: { slug: post.slug } }));
+}
+
+const { slug } = Astro.params;
+const post = await getBlogPostBySlug(slug);
+if (!post) {
+  return Astro.redirect('/blog');
+}
+
+const bodyHtml = marked.parse(post.body_md ?? '');
+
+function formatDate(str: string) {
+  return new Date(str).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+}
+---
+
+<Base title={post.title} description={post.excerpt ?? `${post.title} — XCReport`}>
+  <div class="page-wrap">
+    <a href="/blog" class="back-link">← Blog</a>
+    <div class="post-tag">{post.tags?.[0] ?? 'Article'}</div>
+    <h1 class="post-title">{post.title}</h1>
+    <div class="post-meta">{formatDate(post.published_at)}</div>
+    <div class="post-body" set:html={bodyHtml} />
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 700px; margin: 0 auto; }
+  .back-link { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; text-decoration: none; letter-spacing: 0.08em; display: block; margin-bottom: 1rem; transition: color 0.15s; }
+  .back-link:hover { color: #f4631e; }
+  .post-tag { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f4631e; margin-bottom: 0.5rem; }
+  .post-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 0.03em; line-height: 1.05; margin-bottom: 0.5rem; }
+  .post-meta { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #272729; }
+  .post-body { font-size: 0.95rem; line-height: 1.75; color: #d8d5d0; }
+  .post-body :global(h1), .post-body :global(h2) { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.03em; margin: 1.5rem 0 0.5rem; color: #f0ede8; }
+  .post-body :global(p) { margin-bottom: 1rem; }
+  .post-body :global(a) { color: #f4631e; }
+</style>

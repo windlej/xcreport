@@ -1,0 +1,119 @@
+---
+// src/pages/compare.astro  →  xcreport.com/compare/
+// Interactive head-to-head team compare. Stays a static page — team data is
+// baked into /compare-data.json at build time (see compare-data.json.ts)
+// and picked client-side, so no server/API is needed.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Compare Teams" description="Head-to-head comparison of any two Washington State cross country teams — XCReport.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// Head-to-Head</div>
+      <h1 class="page-title">Compare Teams</h1>
+      <p class="page-desc">Pick any two WA teams to compare their current-season standing.</p>
+    </div>
+
+    <div class="picker-row">
+      <select id="team-a" class="team-select"><option value="">Select a team…</option></select>
+      <div class="vs">VS</div>
+      <select id="team-b" class="team-select"><option value="">Select a team…</option></select>
+    </div>
+
+    <div id="compare-output" class="compare-output"></div>
+    <p id="compare-empty" class="empty">Pick two teams above to compare.</p>
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 700px; margin: 0 auto; }
+  .page-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 0.5rem; }
+  .page-desc { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; }
+
+  .picker-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .team-select { flex: 1; background: #131315; border: 1px solid #272729; color: #f0ede8; padding: 0.6rem 0.75rem; font-family: 'Barlow', sans-serif; font-size: 0.85rem; }
+  .vs { font-family: 'Bebas Neue', sans-serif; color: #f4631e; font-size: 1.1rem; }
+
+  .compare-output { display: none; grid-template-columns: 1fr 1fr; gap: 1px; background: #272729; border: 1px solid #272729; }
+  .compare-output.active { display: grid; }
+  .compare-col { background: #131315; padding: 1.25rem; }
+  .compare-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; margin-bottom: 0.25rem; }
+  .compare-sub { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; margin-bottom: 1rem; }
+  .stat-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid rgba(39,39,41,0.6); font-size: 0.8rem; }
+  .stat-row .val { font-family: 'DM Mono', monospace; }
+  .stat-group-label { font-family: 'DM Mono', monospace; font-size: 0.55rem; color: #f4631e; letter-spacing: 0.1em; text-transform: uppercase; margin: 0.85rem 0 0.35rem; }
+
+  .empty { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; padding: 1.5rem 0; }
+</style>
+
+<script>
+  type TeamGenderStats = { top5AvgSeconds: number | null; avgSpeedRating: number | null; meetCount: number | null } | null;
+  type Team = { slug: string; name: string; city: string | null; classification: string | null; boys: TeamGenderStats; girls: TeamGenderStats };
+
+  function formatTime(seconds: number | null) {
+    if (seconds == null) return '—';
+    const m = Math.floor(seconds / 60);
+    const s = String(Math.round(seconds % 60)).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  async function init() {
+    const res = await fetch('/compare-data.json');
+    const { teams }: { teams: Team[] } = await res.json();
+
+    const selectA = document.getElementById('team-a') as HTMLSelectElement;
+    const selectB = document.getElementById('team-b') as HTMLSelectElement;
+    const output = document.getElementById('compare-output')!;
+    const empty = document.getElementById('compare-empty')!;
+
+    const sorted = [...teams].sort((a, b) => a.name.localeCompare(b.name));
+    for (const select of [selectA, selectB]) {
+      for (const t of sorted) {
+        const opt = document.createElement('option');
+        opt.value = t.slug;
+        opt.textContent = t.name;
+        select.appendChild(opt);
+      }
+    }
+
+    function teamColumn(team: Team) {
+      const col = document.createElement('div');
+      col.className = 'compare-col';
+      col.innerHTML = `
+        <div class="compare-name">${team.name}</div>
+        <div class="compare-sub">${team.city ?? ''}${team.classification ? ` · ${team.classification}` : ''}</div>
+        <div class="stat-group-label">Boys</div>
+        <div class="stat-row"><span>Top-5 Avg</span><span class="val">${formatTime(team.boys?.top5AvgSeconds ?? null)}</span></div>
+        <div class="stat-row"><span>Avg Speed Rating</span><span class="val">${team.boys?.avgSpeedRating?.toFixed(1) ?? '—'}</span></div>
+        <div class="stat-row"><span>Meets Run</span><span class="val">${team.boys?.meetCount ?? '—'}</span></div>
+        <div class="stat-group-label">Girls</div>
+        <div class="stat-row"><span>Top-5 Avg</span><span class="val">${formatTime(team.girls?.top5AvgSeconds ?? null)}</span></div>
+        <div class="stat-row"><span>Avg Speed Rating</span><span class="val">${team.girls?.avgSpeedRating?.toFixed(1) ?? '—'}</span></div>
+        <div class="stat-row"><span>Meets Run</span><span class="val">${team.girls?.meetCount ?? '—'}</span></div>
+      `;
+      return col;
+    }
+
+    function render() {
+      const a = sorted.find((t) => t.slug === selectA.value);
+      const b = sorted.find((t) => t.slug === selectB.value);
+      output.innerHTML = '';
+      if (a && b) {
+        output.appendChild(teamColumn(a));
+        output.appendChild(teamColumn(b));
+        output.classList.add('active');
+        empty.style.display = 'none';
+      } else {
+        output.classList.remove('active');
+        empty.style.display = '';
+      }
+    }
+
+    selectA.addEventListener('change', render);
+    selectB.addEventListener('change', render);
+  }
+
+  init();
+</script>

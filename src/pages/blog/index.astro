@@ -1,0 +1,51 @@
+---
+// src/pages/blog/index.astro  →  xcreport.com/blog/
+import Base from '../../layouts/Base.astro';
+import { getBlogPosts } from '../../lib/db';
+
+const posts = await getBlogPosts(50);
+
+function formatDate(str: string) {
+  return new Date(str).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+---
+
+<Base title="Blog" description="Meet recaps, analysis, and season previews — XCReport.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// Recaps & Analysis</div>
+      <h1 class="page-title">Blog</h1>
+    </div>
+
+    {posts.length > 0 ? (
+      <div class="post-list">
+        {posts.map((post) => (
+          <a href={`/blog/${post.slug}`} class="post-card">
+            <div class="post-tag">{post.tags?.[0] ?? 'Article'}</div>
+            <div class="post-title">{post.title}</div>
+            {post.excerpt && <div class="post-excerpt">{post.excerpt}</div>}
+            <div class="post-meta">{formatDate(post.published_at)}</div>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <p class="empty">No posts yet — check back after the first meet of the season.</p>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 800px; margin: 0 auto; }
+  .page-hd { margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.04em; line-height: 1; }
+
+  .post-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .post-card { display: block; background: #131315; border: 1px solid #272729; padding: 1.25rem; text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s; }
+  .post-card:hover { border-color: rgba(244,99,30,0.3); background: #1a1a1d; }
+  .post-tag { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f4631e; margin-bottom: 0.4rem; }
+  .post-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.03em; line-height: 1.15; margin-bottom: 0.4rem; }
+  .post-excerpt { font-size: 0.85rem; color: #9a9aa8; line-height: 1.55; margin-bottom: 0.6rem; }
+  .post-meta { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; }
+  .empty { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; padding: 2rem 0; }
+</style>

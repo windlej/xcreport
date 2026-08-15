@@ -9,7 +9,7 @@ interface Result {
   is_pr:        boolean;
   is_distance_pr: boolean;
   speed_rating: number | null;
-  athletes:     { name: string };
+  athletes:     { name: string; slug?: string };
   schools:      { name: string; classification: string; is_wa_school: boolean; state: string };
   grade:        number;
 }
@@ -56,7 +56,11 @@ const genderColor = gender === 'M' ? '#3498db' : '#9b59b6';
             </span>
           </td>
           <td>
-            <div class="rname">{r.athletes.name}</div>
+            <div class="rname">
+              {r.athletes.slug ? (
+                <a href={`/athletes/${r.athletes.slug}`}>{r.athletes.name}</a>
+              ) : r.athletes.name}
+            </div>
             <div class="rschool">
               {r.schools.name} · {r.grade}th · {r.schools.classification}
               {!r.schools.is_wa_school && (
@@ -131,6 +135,8 @@ const genderColor = gender === 'M' ? '#3498db' : '#9b59b6';
   .place-3 { color: #cd7f32; font-weight: 500; }
 
   .rname { font-weight: 600; font-size: 0.83rem; color: #f0ede8; }
+  .rname a { color: inherit; text-decoration: none; }
+  .rname a:hover { color: #f4631e; }
   .rschool {
     font-family: 'DM Mono', monospace;
     font-size: 0.6rem;

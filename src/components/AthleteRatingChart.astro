@@ -1,0 +1,78 @@
+---
+// src/components/AthleteRatingChart.astro
+// Line chart of an athlete's speed rating over time (career progression).
+
+interface Props {
+  points: Array<{ date: string; speed_rating: number | null; meetName: string }>;
+}
+
+const { points } = Astro.props;
+
+const rated = points
+  .filter((p) => p.speed_rating != null)
+  .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+---
+
+{rated.length >= 2 ? (
+  <div class="arc-wrap">
+    <div id="athlete-rating-chart" class="arc-chart" data-points={JSON.stringify(rated)}></div>
+  </div>
+) : (
+  <p class="arc-empty">Not enough rated races yet to chart a trend.</p>
+)}
+
+<style>
+  .arc-wrap { margin-top: 0.5rem; }
+  .arc-chart { width: 100%; height: 220px; }
+  .arc-empty { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 1rem 0; }
+</style>
+
+<script>
+  async function renderAthleteRatingChart() {
+    const el = document.getElementById('athlete-rating-chart');
+    if (!el) return;
+    const points: { date: string; speed_rating: number; meetName: string }[] = JSON.parse(el.dataset.points ?? '[]');
+    const echarts = await import('echarts');
+    const chart = echarts.init(el, null, { renderer: 'svg' });
+    chart.setOption({
+      backgroundColor: 'transparent',
+      grid: { left: 40, right: 20, top: 16, bottom: 28 },
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#1a1a1d',
+        borderColor: '#272729',
+        textStyle: { color: '#f0ede8', fontFamily: 'DM Mono, monospace', fontSize: 11 },
+        formatter: (params: any) => {
+          const p = points[params[0].dataIndex];
+          return `${p.meetName}<br/>${p.date}<br/>SR ${p.speed_rating}`;
+        },
+      },
+      xAxis: {
+        type: 'category',
+        data: points.map((p) => p.date),
+        axisLabel: { color: '#6e6e78', fontFamily: 'DM Mono, monospace', fontSize: 9, show: false },
+        axisLine: { lineStyle: { color: '#272729' } },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: { color: '#6e6e78', fontFamily: 'DM Mono, monospace', fontSize: 10 },
+        splitLine: { lineStyle: { color: '#272729' } },
+      },
+      series: [
+        {
+          type: 'line',
+          data: points.map((p) => p.speed_rating),
+          smooth: true,
+          symbolSize: 6,
+          lineStyle: { color: '#f4631e', width: 2 },
+          itemStyle: { color: '#f4631e' },
+          areaStyle: { color: 'rgba(244,99,30,0.08)' },
+        },
+      ],
+    });
+    new ResizeObserver(() => chart.resize()).observe(el);
+  }
+
+  renderAthleteRatingChart();
+  document.addEventListener('astro:page-load', renderAthleteRatingChart);
+</script>

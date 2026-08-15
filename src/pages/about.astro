@@ -1,0 +1,93 @@
+---
+// src/pages/about.astro  →  xcreport.com/about/
+import Base from '../layouts/Base.astro';
+import { getCourseCorrections } from '../lib/db';
+
+const corrections = await getCourseCorrections();
+
+function correctionLabel(sec: number) {
+  if (sec === 0) return { text: 'Reference', color: '#2ecc71' };
+  if (sec < 0) return { text: `${sec}s (faster)`, color: '#f0ede8' };
+  return { text: `+${sec}s (slower)`, color: '#e74c3c' };
+}
+---
+
+<Base title="About & Methods" description="What XCReport is, where its data comes from, and how corrections work.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// About</div>
+      <h1 class="page-title">About & Methods</h1>
+    </div>
+
+    <section class="prose">
+      <p>
+        XCReport covers Washington State high school cross country, starting with the
+        Spokane region and expanding season by season. It's an independent project,
+        not affiliated with WIAA, the GSL, or any school district.
+      </p>
+
+      <h2>Data sources</h2>
+      <p>
+        Results are sourced from meet postings on <a href="https://www.athletic.net" target="_blank" rel="noopener">Athletic.net</a>,
+        which is itself sourced from meet officials and coaches. Every meet page on this
+        site links back to the original Athletic.net results as its source.
+      </p>
+
+      <h2>Speed ratings</h2>
+      <p>
+        Course conditions and race-day weather make raw times hard to compare across
+        meets. Speed Ratings adjust for that: each race gets a correction (how much
+        faster or slower it ran than a standard race), and Speed Rating = (1560 −
+        time in seconds − that correction) ÷ 3. The correction itself is estimated two
+        independent ways — comparing runners a race shares with earlier races, and
+        each runner's own established rating — and blended. It's an estimate, not a
+        certified result, and it firms up as more races and more history accumulate.
+      </p>
+
+      <h2>Corrections</h2>
+      <p>
+        Found an error — a wrong time, the wrong school, a misspelled name, a course
+        correction that looks off? Email <a href="mailto:corrections@xcreport.com">corrections@xcreport.com</a> with
+        the meet and what's wrong, and it'll get fixed.
+      </p>
+    </section>
+
+    {corrections.length > 0 && (
+      <>
+        <div class="section-label"><span>—</span> Current Course Corrections</div>
+        <div class="corr-list">
+          {corrections.map((c) => {
+            const { text, color } = correctionLabel(c.correction_seconds);
+            return (
+              <div class="corr-row">
+                <span class="corr-name">{c.courses.name}</span>
+                <span class="corr-val" style={`color:${color}`}>{text}</span>
+              </div>
+            );
+          })}
+        </div>
+      </>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 700px; margin: 0 auto; }
+  .page-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; }
+
+  .prose { font-size: 0.9rem; line-height: 1.75; color: #d8d5d0; }
+  .prose h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 0.03em; color: #f0ede8; margin: 1.5rem 0 0.5rem; }
+  .prose p { margin-bottom: 0.75rem; }
+  .prose a { color: #f4631e; text-decoration: none; }
+  .prose a:hover { text-decoration: underline; }
+
+  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: #6e6e78; padding: 1.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.75rem; }
+  .section-label span { color: #f4631e; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+
+  .corr-list { display: flex; flex-direction: column; gap: 0.25rem; }
+  .corr-row { display: flex; justify-content: space-between; padding: 0.5rem 0.75rem; background: #131315; border: 1px solid #272729; font-family: 'DM Mono', monospace; font-size: 0.68rem; }
+  .corr-name { color: #9a9aa8; }
+</style>

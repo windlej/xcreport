@@ -146,7 +146,7 @@ function correctionLabel(sec: number) {
                 <tr>
                   <td><span class={`place place-${Math.min(i+1,4)}`}>{i + 1}</span></td>
                   <td>
-                    <div class="rname">{r.athletes.name}</div>
+                    <div class="rname"><a href={`/athletes/${r.athletes.slug}`}>{r.athletes.name}</a></div>
                     <div class="rschool">{r.schools.name} · {r.schools.classification} · {r.gender === 'M' ? 'Boys' : 'Girls'}</div>
                   </td>
                   <td>
@@ -407,6 +407,8 @@ function correctionLabel(sec: number) {
   .place { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: #6e6e78; }
   .place-1 { color: #f1c40f; } .place-2 { color: #bdc3c7; } .place-3 { color: #cd7f32; }
   .rname { font-weight: 600; font-size: 0.83rem; color: #f0ede8; }
+  .rname a { color: inherit; text-decoration: none; }
+  .rname a:hover { color: #f4631e; }
   .rschool { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #6e6e78; margin-top: 1px; }
   .course-name { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #9a9aa8; }
   .sr-big { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: #f4631e; line-height: 1; }

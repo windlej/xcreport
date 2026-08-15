@@ -1,0 +1,68 @@
+---
+// src/pages/courses/index.astro  →  xcreport.com/courses/
+import Base from '../../layouts/Base.astro';
+import { getAllCourses } from '../../lib/db';
+
+const courses = await getAllCourses();
+
+function correctionLabel(sec: number | null) {
+  if (sec == null) return { text: 'Not yet calibrated', color: '#6e6e78' };
+  if (sec === 0) return { text: 'Reference', color: '#2ecc71' };
+  if (sec < 0) return { text: `${sec}s (faster)`, color: '#f0ede8' };
+  return { text: `+${sec}s (slower)`, color: '#e74c3c' };
+}
+---
+
+<Base title="Course Directory" description="Every cross country course XCReport tracks, with course corrections vs the reference course.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// Course Directory</div>
+      <h1 class="page-title">Courses</h1>
+      <p class="page-desc">
+        Corrections are relative to the reference course (Sun Willows GC, the WIAA
+        State venue) and are what the speed rating pipeline uses as a starting
+        prior for each course. <a href="/about">How corrections work →</a>
+      </p>
+    </div>
+
+    <div class="course-list">
+      {courses.map((c) => {
+        const { text, color } = correctionLabel(c.correction_seconds);
+        return (
+          <div class="course-row">
+            <div class="course-info">
+              <div class="course-name">
+                {c.name}
+                {c.is_reference_course && <span class="ref-badge">Reference</span>}
+              </div>
+              <div class="course-meta">
+                {c.location ?? c.city}
+                {c.terrain_type && ` · ${c.terrain_type}`}
+                {c.distance_meters && ` · ${(c.distance_meters / 1000).toFixed(1)}k`}
+              </div>
+              {c.notes && <div class="course-notes">{c.notes}</div>}
+            </div>
+            <div class="course-correction" style={`color:${color}`}>{text}</div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 800px; margin: 0 auto; }
+  .page-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 0.5rem; }
+  .page-desc { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; line-height: 1.7; max-width: 560px; }
+  .page-desc a { color: #f4631e; text-decoration: none; }
+
+  .course-list { display: flex; flex-direction: column; gap: 0.4rem; }
+  .course-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1rem 1.25rem; background: #131315; border: 1px solid #272729; }
+  .course-name { font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem; }
+  .ref-badge { font-family: 'DM Mono', monospace; font-size: 0.5rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 6px; background: rgba(46,204,113,0.1); color: #2ecc71; border: 1px solid rgba(46,204,113,0.3); }
+  .course-meta { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; margin-top: 3px; }
+  .course-notes { font-size: 0.75rem; color: #9a9aa8; margin-top: 6px; max-width: 500px; line-height: 1.5; }
+  .course-correction { font-family: 'DM Mono', monospace; font-size: 0.75rem; white-space: nowrap; }
+</style>

@@ -1,0 +1,60 @@
+---
+// src/pages/state.astro  →  xcreport.com/state/
+import Base from '../layouts/Base.astro';
+import { getSiteStats, getDistrictBreakdown } from '../lib/db';
+
+const stats = await getSiteStats();
+const districts = await getDistrictBreakdown();
+---
+
+<Base title="State Coverage" description="XCReport's Washington State cross country coverage, by the numbers.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// {stats.season} Season</div>
+      <h1 class="page-title">State Coverage</h1>
+      <p class="page-desc">
+        XCReport started in the Spokane region and is expanding coverage across
+        Washington State season by season.
+      </p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-n">{stats.schoolsCovered}</div><div class="stat-l">Schools tracked</div></div>
+      <div class="stat"><div class="stat-n">{stats.meetsThisSeason}</div><div class="stat-l">Meets this season</div></div>
+      <div class="stat"><div class="stat-n">{stats.athletesTracked}</div><div class="stat-l">Athletes tracked</div></div>
+      <div class="stat"><div class="stat-n">{stats.divisionsRanked}</div><div class="stat-l">Divisions ranked</div></div>
+    </div>
+
+    <div class="section-label"><span>—</span> Coverage by District</div>
+    <div class="district-list">
+      {districts.map((d) => (
+        <div class="district-row">
+          <span class="district-name">{d.district}</span>
+          <span class="district-count">{d.school_count} school{d.school_count === 1 ? '' : 's'}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 700px; margin: 0 auto; }
+  .page-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 0.5rem; }
+  .page-desc { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; line-height: 1.7; max-width: 480px; }
+
+  .stats-row { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 1.5rem; }
+  .stat { padding: 0.75rem 1.5rem; border: 1px solid #272729; margin-right: -1px; margin-bottom: -1px; }
+  .stat:first-child { padding-left: 0; border-left: none; }
+  .stat-n { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; line-height: 1; }
+  .stat-l { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+
+  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: #6e6e78; padding: 1.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.75rem; }
+  .section-label span { color: #f4631e; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+
+  .district-list { display: flex; flex-direction: column; gap: 0.35rem; }
+  .district-row { display: flex; justify-content: space-between; padding: 0.55rem 0.75rem; background: #131315; border: 1px solid #272729; font-size: 0.82rem; }
+  .district-count { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; }
+</style>

@@ -52,7 +52,7 @@ async function get(sql: string, args: unknown[] = []): Promise<any | undefined> 
   return rows[0];
 }
 
-async function latestSeasonYear(): Promise<number> {
+export async function latestSeasonYear(): Promise<number> {
   const row = await get(`SELECT MAX(season_year) AS y FROM meets`);
   return (row?.y as number | null) ?? new Date().getFullYear();
 }
@@ -235,6 +235,36 @@ export async function getRankings(division: string, gender: 'M' | 'F', season: n
   }));
 }
 
+// Every WA team's current-season summary (both genders' rankings merged) —
+// baked into a static JSON asset at build time for the /compare page's
+// client-side team picker (see src/pages/compare-data.json.ts).
+export async function getTeamSummaries(seasonYear: number) {
+  const rows = await all(
+    `
+    SELECT s.slug, s.name, s.city, sc.classification,
+           rk.gender, rk.top5_avg_seconds, rk.avg_speed_rating, rk.meet_count
+    FROM schools s
+    LEFT JOIN school_classifications sc ON sc.school_id = s.id AND sc.season_year = ?
+    LEFT JOIN rankings rk ON rk.school_id = s.id AND rk.season_year = ?
+    WHERE s.is_wa_school = 1
+    ORDER BY s.name ASC
+    `,
+    [seasonYear, seasonYear]
+  );
+
+  const bySlug = new Map<string, any>();
+  for (const row of rows as any[]) {
+    if (!bySlug.has(row.slug)) {
+      bySlug.set(row.slug, { slug: row.slug, name: row.name, city: row.city, classification: row.classification, boys: null, girls: null });
+    }
+    if (row.gender) {
+      const entry = { top5AvgSeconds: row.top5_avg_seconds, avgSpeedRating: row.avg_speed_rating, meetCount: row.meet_count };
+      bySlug.get(row.slug)[row.gender === 'M' ? 'boys' : 'girls'] = entry;
+    }
+  }
+  return [...bySlug.values()];
+}
+
 // ─── Speed ratings ────────────────────────────────────────────────────────
 
 export async function getTopSpeedRatings(
@@ -287,6 +317,14 @@ export async function getTopSpeedRatings(
 
 // ─── Teams ──────────────────────────────────────────────────────────────────
 
+// Distinct classifications with a ranking for the given season, e.g.
+// ['1A','2A','3A','4A'] — drives /rankings' division tabs/links.
+export async function getDivisions(seasonYear?: number) {
+  const season = seasonYear ?? (await latestSeasonYear());
+  const rows = await all(`SELECT DISTINCT division FROM rankings WHERE season_year = ? ORDER BY division ASC`, [season]);
+  return rows.map((row: any) => row.division as string);
+}
+
 // `seasonYear` defaults to the most recent season in the DB — pass one
 // explicitly for a historical view. Classification comes back null for a
 // school with no recorded classification that season (sparse pre-2015
@@ -324,10 +362,60 @@ export async function getTeamBySlug(slug: string) {
   };
 }
 
+// Full classification-by-season history for a team page — oldest schools'
+// worth of reclassifications first, since that's how the page presents it.
+export async function getSchoolClassificationHistory(schoolId: number) {
+  return all(
+    `SELECT season_year, classification, division, district FROM school_classifications
+     WHERE school_id = ? ORDER BY season_year DESC`,
+    [schoolId]
+  );
+}
+
+// This team's rankings across every season on record — for a "how has this
+// program trended over the years" chart/list on the team page.
+export async function getTeamRankingHistory(schoolId: number) {
+  return all(
+    `SELECT season_year, gender, division, top5_avg_seconds, avg_speed_rating, meet_count
+     FROM rankings WHERE school_id = ? ORDER BY season_year DESC, gender ASC`,
+    [schoolId]
+  );
+}
+
+// A team's individual results for one season — the "top runners" list on a
+// team page. WA teams only makes sense here (this is always a WA school).
+export async function getTeamResults(schoolId: number, seasonYear: number, limit = 20) {
+  const rows = await all(
+    `
+    SELECT r.*, a.name AS athlete_name, a.slug AS athlete_slug, m.name AS meet_name, m.date AS meet_date
+    FROM results r
+    JOIN athletes a ON r.athlete_id = a.id
+    JOIN meets m ON r.meet_id = m.id
+    WHERE r.school_id = ? AND m.season_year = ?
+    ORDER BY r.time_seconds ASC LIMIT ?
+    `,
+    [schoolId, seasonYear, limit]
+  );
+  return rows.map((row: any) => ({
+    ...mapResultBase(row),
+    athletes: { name: row.athlete_name, slug: row.athlete_slug },
+    meets: { name: row.meet_name, date: row.meet_date },
+  }));
+}
+
 // ─── Athletes ───────────────────────────────────────────────────────────────
 
 export async function getAthleteBySlug(slug: string) {
   return (await get(`SELECT * FROM athletes WHERE slug = ?`, [slug])) ?? null;
+}
+
+// Only athletes with at least one result get a page — avoids generating
+// dead pages for any stray athlete row without race history.
+export async function getAllAthleteSlugs() {
+  const rows = await all(
+    `SELECT DISTINCT a.slug FROM athletes a JOIN results r ON r.athlete_id = a.id`
+  );
+  return rows.map((row: any) => row.slug as string);
 }
 
 export async function getAthleteResults(athleteId: number) {
@@ -399,6 +487,38 @@ export async function getBlogPosts(limit = 20) {
 export async function getBlogPostBySlug(slug: string) {
   const row = await get(`SELECT * FROM blog_posts WHERE slug = ?`, [slug]);
   return mapBlogPost(row);
+}
+
+// ─── Site-wide stats ────────────────────────────────────────────────────
+
+// Powers /state's overview counts — same shape of numbers as the homepage
+// hero stat row, but with a district-level breakdown alongside them.
+export async function getSiteStats(seasonYear?: number) {
+  const season = seasonYear ?? (await latestSeasonYear());
+  const [schools, meets, athletes, divisions] = await Promise.all([
+    get(`SELECT COUNT(*) AS n FROM schools WHERE is_wa_school = 1`),
+    get(`SELECT COUNT(*) AS n FROM meets WHERE season_year = ? AND published = 1`, [season]),
+    get(
+      `SELECT COUNT(DISTINCT r.athlete_id) AS n FROM results r JOIN meets m ON r.meet_id = m.id WHERE m.season_year = ?`,
+      [season]
+    ),
+    get(`SELECT COUNT(DISTINCT division) AS n FROM rankings WHERE season_year = ?`, [season]),
+  ]);
+  return {
+    season,
+    schoolsCovered: schools?.n ?? 0,
+    meetsThisSeason: meets?.n ?? 0,
+    athletesTracked: athletes?.n ?? 0,
+    divisionsRanked: divisions?.n ?? 0,
+  };
+}
+
+export async function getDistrictBreakdown() {
+  const rows = await all(
+    `SELECT COALESCE(district, 'Unknown') AS district, COUNT(*) AS school_count
+     FROM schools WHERE is_wa_school = 1 GROUP BY district ORDER BY school_count DESC`
+  );
+  return rows as Array<{ district: string; school_count: number }>;
 }
 
 // ─── Courses ──────────────────────────────────────────────────────────────

@@ -1,0 +1,114 @@
+---
+// src/pages/speed-ratings.astro  →  xcreport.com/speed-ratings/
+import Base from '../layouts/Base.astro';
+import { getTopSpeedRatings } from '../lib/db';
+
+const boys = await getTopSpeedRatings('M', null, 50);
+const girls = await getTopSpeedRatings('F', null, 50);
+
+function formatTime(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function renderRows(rows: typeof boys) {
+  return rows;
+}
+---
+
+<Base title="Speed Ratings" description="Course-adjusted speed rating leaderboard — XCReport.">
+  <div class="page-wrap">
+    <div class="page-hd">
+      <div class="eyebrow">// Season Leaderboard</div>
+      <h1 class="page-title">Speed Ratings</h1>
+      <p class="page-desc">
+        Speed Ratings adjust each runner's time for course and race-day conditions, so
+        performances across different meets and courses can be compared directly.
+        Formula: (1560 − time_seconds − race_correction) ÷ 3. <a href="/about">Learn more →</a>
+      </p>
+    </div>
+
+    <div class="gender-toggle" id="gender-toggle">
+      <button class="gtab active" data-gender="M">Boys</button>
+      <button class="gtab" data-gender="F">Girls</button>
+    </div>
+
+    {[{ gender: 'M', rows: boys }, { gender: 'F', rows: girls }].map(({ gender, rows }) => (
+      <div data-gender-panel={gender} style={gender === 'F' ? 'display:none' : ''}>
+        {rows.length > 0 ? (
+          <table class="sr-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Athlete</th>
+                <th>Course</th>
+                <th class="num">Time</th>
+                <th class="num">SR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr>
+                  <td><span class={`place place-${Math.min(i + 1, 4)}`}>{i + 1}</span></td>
+                  <td>
+                    <div class="rname"><a href={`/athletes/${r.athletes.slug}`}>{r.athletes.name}</a></div>
+                    <div class="rschool">{r.schools.name} · {r.schools.classification ?? '—'}</div>
+                  </td>
+                  <td><div class="course-name">{r.meets?.courses?.name ?? '—'}</div></td>
+                  <td class="num time-col">{formatTime(r.time_seconds)}</td>
+                  <td class="num"><div class="sr-big">{r.speed_rating}</div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p class="empty">No rated races yet this season.</p>
+        )}
+      </div>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .page-wrap { padding: 2rem; max-width: 800px; margin: 0 auto; }
+  .page-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 0.6rem; }
+  .page-desc { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; line-height: 1.7; letter-spacing: 0.02em; max-width: 560px; }
+  .page-desc a { color: #f4631e; text-decoration: none; }
+
+  .gender-toggle { display: flex; gap: 0.25rem; margin-bottom: 1.25rem; }
+  .gtab { font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 14px; border: 1px solid #333337; background: transparent; color: #6e6e78; cursor: pointer; transition: all 0.15s; }
+  .gtab.active { background: #1a1a1d; color: #f0ede8; border-color: #333337; }
+
+  .sr-table { width: 100%; border-collapse: collapse; }
+  .sr-table th { font-family: 'DM Mono', monospace; font-size: 0.57rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; text-align: left; padding: 0 0.5rem 0.5rem 0; border-bottom: 1px solid #272729; }
+  .sr-table th.num { text-align: right; }
+  .sr-table td { padding: 0.55rem 0.5rem 0.55rem 0; font-size: 0.83rem; border-bottom: 1px solid rgba(39,39,41,0.6); vertical-align: middle; }
+  .sr-table td.num { text-align: right; }
+  .sr-table tr:hover td { background: #1a1a1d; }
+  .place { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: #6e6e78; }
+  .place-1 { color: #f1c40f; } .place-2 { color: #bdc3c7; } .place-3 { color: #cd7f32; }
+  .rname a { font-weight: 600; font-size: 0.83rem; color: #f0ede8; text-decoration: none; }
+  .rname a:hover { color: #f4631e; }
+  .rschool { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #6e6e78; margin-top: 1px; }
+  .course-name { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #9a9aa8; }
+  .time-col { font-family: 'DM Mono', monospace; }
+  .sr-big { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: #f4631e; line-height: 1; }
+  .empty { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; padding: 1.5rem 0; }
+</style>
+
+<script>
+  const tabs = document.querySelectorAll('#gender-toggle .gtab');
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', function () {
+      tabs.forEach((t) => t.classList.remove('active'));
+      this.classList.add('active');
+      const gender = (this as HTMLElement).dataset.gender;
+      document.querySelectorAll<HTMLElement>('[data-gender-panel]').forEach((panel) => {
+        panel.style.display = panel.dataset.genderPanel === gender ? '' : 'none';
+      });
+    });
+  });
+</script>
