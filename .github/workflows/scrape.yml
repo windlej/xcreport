@@ -28,7 +28,7 @@ jobs:
 
       - name: Run scraper
         working-directory: scraper
-        run: npm run scrape:all
+        run: npm run scrape:all -- --season $(date +%Y)
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
