@@ -15,12 +15,10 @@ import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runScrapeMeet, type Args } from './scrapeMeet.js';
+import { sleep, POLITE_DELAY_MS } from './browser.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SEASONS_DIR = path.join(__dirname, '../seasons');
-const DELAY_MS = 3000;
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function parseSeason(argv: string[]): number {
   const i = argv.indexOf('--season');
@@ -49,7 +47,10 @@ async function main() {
   console.log(`Scraping ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} for ${season}...`);
   for (const [i, entry] of entries.entries()) {
     await runScrapeMeet({ ...entry, dryRun: false });
-    if (i < entries.length - 1) await sleep(DELAY_MS);
+    if (i < entries.length - 1) {
+      console.log(`Waiting ${Math.round(POLITE_DELAY_MS / 1000)}s before the next meet...`);
+      await sleep(POLITE_DELAY_MS);
+    }
   }
 }
 

@@ -20,6 +20,7 @@ ratings, and team/athlete history going back multiple seasons.
 src/            Astro site (pages, components, data access layer)
 data/           schema + a local seed script for development
 scraper/        result importer (separate package, own dependencies)
+importer/       CSV-based results import (Python, standalone)
 .github/        scheduled scraping + CI
 ```
 

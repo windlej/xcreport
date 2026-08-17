@@ -8,6 +8,10 @@
     "scrape:meet": "tsx src/scrapeMeet.ts",
     "scrape:all": "tsx src/scrapeAll.ts",
     "discover:meets": "tsx src/discoverMeets.ts",
+    "discover:season-meets": "tsx src/discoverSeasonMeets.ts",
+    "discover:meet-races": "tsx src/discoverMeetRaces.ts",
+    "seed:teams": "tsx src/seedTeams.ts",
+    "parse:pasted": "tsx src/parsePastedResults.ts",
     "compute:ratings": "tsx src/ratings/computeSpeedRatings.ts"
   },
   "dependencies": {

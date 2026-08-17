@@ -1,8 +1,11 @@
 ---
 // src/components/Nav.astro
 // Sticky top navigation. Active link is highlighted based on current path.
+import { latestSeasonYear } from '../lib/db';
 
 const currentPath = Astro.url.pathname;
+const seasonYear = await latestSeasonYear();
+const seasonLabel = `${seasonYear}–${String((seasonYear + 1) % 100).padStart(2, '0')}`;
 
 const links = [
   { href: '/',              label: 'Home' },
@@ -38,7 +41,7 @@ function isActive(href: string) {
     ))}
   </ul>
 
-  <div class="season-badge">● 2024–25 Live</div>
+  <div class="season-badge">● {seasonLabel} Live</div>
 </nav>
 
 <style>

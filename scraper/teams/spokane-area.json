@@ -1,0 +1,43 @@
+[
+  { "athleticNetId": "621", "name": "Valley Christian", "classification": "1B", "league": "Northeast 1B" },
+  { "athleticNetId": "631", "name": "Republic", "classification": "1B", "league": "Northeast 1B" },
+  { "athleticNetId": "629", "name": "Northport", "classification": "1B", "league": "Northeast 1B" },
+  { "athleticNetId": "80483", "name": "Chesterton Academy of Notre Dame", "classification": "1B", "league": "Northeast 1B" },
+
+  { "athleticNetId": "387", "name": "Chewelah", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "341", "name": "Freeman", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "630", "name": "NW Christian (Colbert)", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "640", "name": "Asotin", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "340", "name": "Colfax", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "615", "name": "Davenport", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "624", "name": "Liberty (Spangle)", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "618", "name": "Reardan", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "342", "name": "Kettle Falls", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "339", "name": "Newport", "classification": "2B", "league": "Northeast 2B" },
+  { "athleticNetId": "619", "name": "Lind-Ritzville", "classification": "2B", "league": "Northeast 2B" },
+
+  { "athleticNetId": "391", "name": "Medical Lake", "classification": "1A", "league": "Northeast A" },
+  { "athleticNetId": "388", "name": "Colville", "classification": "1A", "league": "Northeast A" },
+  { "athleticNetId": "390", "name": "Lakeside (Nine Mile Falls)", "classification": "1A", "league": "Northeast A" },
+  { "athleticNetId": "393", "name": "Riverside", "classification": "1A", "league": "Northeast A" },
+
+  { "athleticNetId": "471", "name": "West Valley (Spokane)", "classification": "2A", "league": "GSL" },
+  { "athleticNetId": "392", "name": "Pullman", "classification": "2A", "league": "GSL" },
+  { "athleticNetId": "559", "name": "Rogers (Spokane)", "classification": "2A", "league": "GSL" },
+  { "athleticNetId": "389", "name": "Deer Park", "classification": "2A", "league": "GSL" },
+  { "athleticNetId": "468", "name": "Clarkston", "classification": "2A", "league": "GSL" },
+  { "athleticNetId": "469", "name": "East Valley (Spokane)", "classification": "2A", "league": "GSL" },
+
+  { "athleticNetId": "558", "name": "Mt. Spokane", "classification": "3A", "league": "GSL" },
+  { "athleticNetId": "467", "name": "Cheney", "classification": "3A", "league": "GSL" },
+  { "athleticNetId": "470", "name": "North Central", "classification": "3A", "league": "GSL" },
+  { "athleticNetId": "560", "name": "Shadle Park", "classification": "3A", "league": "GSL" },
+  { "athleticNetId": "553", "name": "Central Valley", "classification": "3A", "league": "GSL" },
+  { "athleticNetId": "81142", "name": "Ridgeline", "classification": "3A", "league": "GSL" },
+  { "athleticNetId": "561", "name": "University", "classification": "3A", "league": "GSL" },
+
+  { "athleticNetId": "557", "name": "Mead", "classification": "4A", "league": "GSL" },
+  { "athleticNetId": "556", "name": "Lewis and Clark", "classification": "4A", "league": "GSL" },
+  { "athleticNetId": "555", "name": "Gonzaga Prep", "classification": "4A", "league": "GSL" },
+  { "athleticNetId": "554", "name": "Ferris", "classification": "4A", "league": "GSL" }
+]

@@ -7,9 +7,33 @@
 //
 // Athletic.net's DOM is not versioned or documented, so the selectors below
 // (RESULT_ROW_SELECTOR etc.) are a best-effort starting point and WILL need
-// adjusting after inspecting a real results page in a browser — run with
-// --dry-run first and diff the parsed output against the page before writing
-// to the DB. This is the expected first-run workflow, not a bug.
+// adjusting if the markup changes — run with --dry-run first and diff the
+// parsed output against the page before writing to the DB. Verified against
+// a real rendered results row (meet 265668, "GSL #1 G-Prep & Mead @ CV",
+// 2025-09-24): it IS a real <tr>, one per Angular-rendered result, e.g.:
+//   <tr class="ng-star-inserted">
+//     <td id="63482475"> 1. </td>                          <!-- place -->
+//     <td class="small text-muted ..."> 9 </td>             <!-- grade -->
+//     <td class="athlete-name">
+//       <a href="/athlete/21340404/cross-country">Miro Parr-Coffin</a>
+//     </td>
+//     <td class="media-icon ...">...</td>                   <!-- unused -->
+//     <td><a href="https://www.athletic.net/result/...">15:25.85</a></td>
+//     <td class="text-nowrap"></td>                          <!-- unused -->
+//     <td class="td-truncate">
+//       <a href="/team/555/cross-country">Gonzaga Prep</a>
+//     </td>
+//     ...
+//   </tr>
+// td.athlete-name and td.td-truncate are the stable anchors (place/grade/
+// time have no distinguishing class, hence the nth-child selectors below).
+// The athlete/team href shapes (/athlete/<id>/..., /team/<id>/...) already
+// match parseAthleticNetId in db.ts — confirmed against real IDs (555 =
+// Gonzaga Prep, matching scraper/teams/spokane-area.json).
+//
+// Also runs through a real, headed Chrome (see browser.ts) rather than
+// headless Chromium — Athletic.net's Cloudflare bot-management responded
+// very differently to the two during testing.
 //
 // The meet ID and race ID are parsed directly from the URL
 // (.../meet/<meetId>/results/<raceId>) and used as the primary dedup keys —
@@ -24,7 +48,7 @@
 //     --course "Plantes Ferry Sports Complex" --level invitational --season 2025 \
 //     [--classification 4A] [--dry-run]
 
-import { chromium } from 'playwright';
+import { launchContext, gotoWithRetry, sleep } from './browser.js';
 import {
   openDb,
   upsertAthlete,
@@ -40,14 +64,14 @@ import {
   parseTimeToSeconds,
 } from './db.js';
 
-// ── CONFIG: adjust these after inspecting a live Athletic.net results page ──
-const RESULT_ROW_SELECTOR = 'table.list-table tbody tr, table.results tbody tr';
+// ── CONFIG: verified against a real results page, see header comment ──
+const RESULT_ROW_SELECTOR = 'tr:has(td.athlete-name)';
 const CELL = {
-  place: '.place, td:nth-child(1)',
-  name: '.athlete-name, .name a, td:nth-child(2) a',
-  school: '.team-name, .school a, td:nth-child(3) a',
-  grade: '.grade, td:nth-child(4)',
-  time: '.time, .result-time, td:last-child',
+  place: 'td:nth-child(1)',
+  grade: 'td:nth-child(2)',
+  name: 'td.athlete-name a',
+  time: 'td:nth-child(5)',
+  school: 'td.td-truncate a',
 };
 // ──────────────────────────────────────────────────────────────────────────
 
@@ -91,7 +115,7 @@ function parseArgs(argv: string[]): Args {
   };
 }
 
-interface ParsedRow {
+export interface ParsedRow {
   place: number;
   name: string;
   athleticNetAthleteId: string | null;
@@ -102,12 +126,19 @@ interface ParsedRow {
 }
 
 async function scrapeRows(url: string): Promise<ParsedRow[]> {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ userAgent: 'XCReportBot/1.0 (+https://xcreport.com/about)' });
+  const context = await launchContext();
+  const page = await context.newPage();
 
   try {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
-    await page.waitForSelector(RESULT_ROW_SELECTOR, { timeout: 15_000 });
+    await gotoWithRetry(page, url);
+    await sleep(5000); // Angular SPA content renders client-side after navigation
+
+    const rowCount = await page.locator(RESULT_ROW_SELECTOR).count();
+    if (rowCount === 0) {
+      console.warn(
+        `RESULT_ROW_SELECTOR ("${RESULT_ROW_SELECTOR}") matched 0 rows — inspect the live page (visible in the Chrome window that opened) and update the selectors at the top of this file before relying on this.`
+      );
+    }
 
     const rows = await page.$$eval(
       RESULT_ROW_SELECTOR,
@@ -148,34 +179,29 @@ async function scrapeRows(url: string): Promise<ParsedRow[]> {
       })
       .filter((r): r is ParsedRow => r !== null);
   } finally {
-    await browser.close();
+    await context.close();
   }
 }
 
-export async function runScrapeMeet(args: Args) {
-  console.log(`Scraping ${args.gender === 'M' ? 'boys' : 'girls'} results from ${args.url}`);
-
-  const rows = await scrapeRows(args.url);
-  console.log(`Parsed ${rows.length} results.`);
-  console.table(rows.slice(0, 10));
-
+// Shared by scrapeMeet.ts (live-scraped rows) and parsePastedResults.ts
+// (rows parsed from copy-pasted text) — both produce the same ParsedRow[]
+// shape and write it the same way. args.url is still used even for pasted
+// results when supplied: it's what parseMeetAndRaceId reads to get the
+// real Athletic.net meet/race IDs for dedup, since a human copying visible
+// results text still has the page URL in their address bar.
+export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>) {
   const missingIds = rows.filter((r) => !r.athleticNetAthleteId).length;
   if (missingIds > 0) {
     console.warn(
-      `${missingIds}/${rows.length} rows had no parseable Athletic.net athlete ID — those athletes will fall back to name-based dedup, which risks merging same-named athletes from different schools. Check CELL.name's selector actually targets the athlete's profile link.`
+      `${missingIds}/${rows.length} rows had no parseable Athletic.net athlete ID — those athletes will fall back to name-based dedup, which risks merging same-named athletes from different schools.`
     );
   }
-
-  if (args.dryRun) {
-    console.log('--dry-run set, not writing to database.');
-    return;
-  }
   if (rows.length === 0) {
-    console.error('No rows parsed — check RESULT_ROW_SELECTOR/CELL selectors against the live page before re-running.');
+    console.error('No rows to write.');
     process.exit(1);
   }
 
-  const { meetId: athleticNetMeetId, raceId: athleticNetRaceId } = parseMeetAndRaceId(args.url);
+  const { meetId: athleticNetMeetId, raceId: athleticNetRaceId } = parseMeetAndRaceId(args.url ?? '');
   const heatLabel = args.heatLabel ?? `${args.gender === 'M' ? 'Boys' : 'Girls'}${args.classification ? ` ${args.classification}` : ''}`;
 
   const db = await openDb();
@@ -228,6 +254,25 @@ export async function runScrapeMeet(args: Args) {
   } finally {
     db.close();
   }
+}
+
+export async function runScrapeMeet(args: Args) {
+  console.log(`Scraping ${args.gender === 'M' ? 'boys' : 'girls'} results from ${args.url}`);
+
+  const rows = await scrapeRows(args.url);
+  console.log(`Parsed ${rows.length} results.`);
+  console.table(rows.slice(0, 10));
+
+  if (args.dryRun) {
+    console.log('--dry-run set, not writing to database.');
+    return;
+  }
+  if (rows.length === 0) {
+    console.error('No rows parsed — check RESULT_ROW_SELECTOR/CELL selectors against the live page before re-running.');
+    process.exit(1);
+  }
+
+  await writeResults(rows, args);
 }
 
 async function main() {

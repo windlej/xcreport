@@ -7,10 +7,18 @@ first (see `scraper/src/scrapeMeet.ts`'s header), then add entries here.
 
 ## Import order
 
-Start with the current season and work backward — that's the actual
-workflow this is built for, not a script that pulls all history in one
-shot. Athletic.net has no bulk historical API; each season needs its own
-discovery pass.
+Start with the most recently **completed** season and work backward —
+that's the actual workflow this is built for, not a script that pulls all
+history in one shot. Athletic.net has no bulk historical API; each season
+needs its own discovery pass.
+
+Note `<year>.json` is keyed by the calendar year the races happened in
+(XC is a fall sport, entirely within one calendar year), not the
+"YYYY-YYYY school year" label people use in conversation — the 2025-26
+school year's XC season is `2025.json`. The current/in-progress season's
+file (e.g. `2026.json` once fall 2026 meets start) will usually be empty
+or sparse until meets actually happen; don't expect it to be the most
+complete file.
 
 ## Reliability convention
 

@@ -1,0 +1,242 @@
+// scraper/src/parsePastedResults.ts
+//
+// Tier-2 fallback for when a results page won't render for the automated
+// scraper: a human copies the visible results text straight out of their
+// own browser and pastes it into a plain text file; this parses that text
+// into the same ParsedRow[] shape scrapeMeet.ts produces from live DOM
+// scraping, then writes it through the exact same upsert pipeline
+// (writeResults, in scrapeMeet.ts) — zero bot-protection risk, since
+// nothing here touches Athletic.net at all.
+//
+// Verified against a real "/results/all" copy-paste (GSL #1 G-Prep & Mead
+// @ CV, meet 265668) — that view dumps every race in the meet as one blob,
+// e.g.:
+//   5,000 Meters Boys Varsity
+//   Official Team Scores
+//   1.	Mead	28
+//   2.	Gonzaga Prep	37
+//   1.	9	Miro Parr-Coffin		15:25.85		Gonzaga Prep
+//   2.	12	Zach Frazier		15:50.98		Gonzaga Prep
+//   ...
+//   5,000 Meters Boys Junior Varsity
+//   ...
+// Rows are tab-separated (place, grade, name, [blank], time, [blank],
+// school, [blank]) — the blank tab-separated slots are just empty columns
+// on the real page and get filtered out. This parser splits on the
+// distance-prefixed race header lines ("5,000 Meters Boys Varsity") to
+// handle a whole meet's worth of races in one paste, deriving gender +
+// heat label from each header; "Official Team Scores" lines and the team
+// total rows above each individual-result section have no time field and
+// are ignored automatically.
+//
+// IMPORTANT LIMITATION: copy-pasted text has no href attributes, so every
+// row from this path has athleticNetAthleteId/athleticNetSchoolId = null.
+// upsertSchool/upsertAthlete fall back to name/slug matching for these
+// rows — for the 36 schools already pre-seeded via seedTeams.ts this still
+// resolves correctly (they already exist with a real athletic_net_id, and
+// slugify(name) matches the existing row), but athletes have no such
+// pre-seeded registry, so every pasted-in athlete is matched by name only.
+// That's exactly the transfer/reclassification ambiguity the ID-based
+// design was meant to avoid — use this as a fallback for pages that won't
+// load any other way, not a routine primary import path.
+//
+// Also: a "/results/all" URL has no per-race ID in it (parseMeetAndRaceId
+// only extracts the meet ID from that URL shape), so races parsed here
+// dedupe via upsertRace's (meet_id, gender, heat_label) fallback instead
+// of a race-specific Athletic.net ID — which is fine, and exactly what
+// that fallback path is for.
+//
+// Usage:
+//   npm run parse:pasted -- --file results.txt \
+//     --url "https://www.athletic.net/CrossCountry/meet/265668/results/all" \
+//     --meet "GSL #1 G-Prep & Mead @ CV" --date 2025-09-24 \
+//     --course "Plantes Ferry Sports Complex" --level league --season 2025 \
+//     [--classification 4A] [--dry-run]
+//
+// --gender/--heat-label are optional overrides, only used as a fallback
+// when no race header line is found anywhere in the file (e.g. someone
+// pastes a single race's rows without Athletic.net's own header text) —
+// normally gender + heat label come from each race's header line.
+
+import { readFileSync } from 'node:fs';
+import { writeResults, type Args as WriteArgs, type ParsedRow } from './scrapeMeet.js';
+import { parseTimeToSeconds } from './db.js';
+
+interface Args extends Omit<WriteArgs, 'gender' | 'heatLabel'> {
+  file: string;
+  gender?: 'M' | 'F';
+  heatLabel?: string;
+}
+
+function parseArgs(argv: string[]): Args {
+  const get = (flag: string) => {
+    const i = argv.indexOf(`--${flag}`);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
+  const file = get('file');
+  const url = get('url');
+  const meet = get('meet');
+  const date = get('date');
+  if (!file || !url || !meet || !date) {
+    console.error('Required: --file <path> --url <url> --meet "<name>" --date YYYY-MM-DD');
+    process.exit(1);
+  }
+  return {
+    file,
+    url,
+    meet,
+    date,
+    gender: get('gender') as 'M' | 'F' | undefined,
+    heatLabel: get('heat-label'),
+    classification: get('classification'),
+    course: get('course'),
+    level: get('level') ?? 'invitational',
+    season: Number(get('season') ?? new Date(date).getFullYear()),
+    dryRun: argv.includes('--dry-run'),
+  };
+}
+
+const TIME_PATTERN = /^\d{1,2}:\d{2}(?:\.\d{1,2})?$/;
+const GRADE_PATTERN = /^(6|7|8|9|10|11|12)$/;
+const PLACE_PATTERN = /^\d{1,4}(?:st|nd|rd|th)?\.?$/;
+// e.g. "5,000 Meters Boys Varsity", "3 Miles Girls Junior Varsity"
+const RACE_HEADER_PATTERN = /^[\d,.]+\s*(?:Meters?|Miles?|K|km)\s+(.+)$/i;
+
+function splitFields(line: string): string[] {
+  return line
+    .split(/\t| {2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+// Best-effort: finds the time field (unambiguous pattern), then the place
+// and grade fields (small, distinctively-shaped numbers), and treats
+// whatever's left as [name, ...school words] in that order — Athletic.net's
+// usual column order. Doesn't try to be clever beyond that; a line that
+// doesn't fit (team-score rows, section headers, blank lines) is skipped
+// rather than guessed at.
+function parseRow(fields: string[]): ParsedRow | null {
+  if (fields.length < 3) return null;
+
+  const timeIdx = fields.findIndex((f) => TIME_PATTERN.test(f));
+  if (timeIdx === -1) return null;
+  const timeSeconds = parseTimeToSeconds(fields[timeIdx]);
+  if (!timeSeconds) return null;
+
+  const remaining = fields.filter((_, i) => i !== timeIdx);
+
+  const placeIdx = remaining.findIndex((f) => PLACE_PATTERN.test(f));
+  if (placeIdx === -1) return null;
+  const place = parseInt(remaining[placeIdx], 10);
+  remaining.splice(placeIdx, 1);
+
+  const gradeIdx = remaining.findIndex((f) => GRADE_PATTERN.test(f));
+  const grade = gradeIdx >= 0 ? parseInt(remaining[gradeIdx], 10) : null;
+  if (gradeIdx >= 0) remaining.splice(gradeIdx, 1);
+
+  if (remaining.length < 2) return null;
+  const [name, ...schoolParts] = remaining;
+  const school = schoolParts.join(' ');
+  if (!name || !school) return null;
+
+  return {
+    place,
+    name,
+    athleticNetAthleteId: null,
+    school,
+    athleticNetSchoolId: null,
+    grade,
+    timeSeconds,
+  };
+}
+
+interface RaceBlock {
+  gender: 'M' | 'F';
+  heatLabel: string;
+  rows: ParsedRow[];
+}
+
+function genderFromHeaderPhrase(phrase: string): 'M' | 'F' | null {
+  if (/^(Boys|Men)\b/i.test(phrase)) return 'M';
+  if (/^(Girls|Women)\b/i.test(phrase)) return 'F';
+  return null;
+}
+
+// Splits a pasted multi-race dump (e.g. a "/results/all" page) into one
+// block per race, using Athletic.net's own distance-prefixed header lines
+// to detect race boundaries and derive gender/heat label. Falls back to
+// treating the whole file as a single block (using --gender/--heat-label)
+// when no header line is recognized.
+function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatLabel?: string }): RaceBlock[] {
+  const lines = text.split('\n');
+  const blocks: RaceBlock[] = [];
+  let current: RaceBlock | null = null;
+  let usedFallback = false;
+
+  for (const line of lines) {
+    const headerMatch = line.trim().match(RACE_HEADER_PATTERN);
+    if (headerMatch) {
+      const phrase = headerMatch[1].trim();
+      const gender = genderFromHeaderPhrase(phrase);
+      if (gender) {
+        current = { gender, heatLabel: phrase, rows: [] };
+        blocks.push(current);
+        continue;
+      }
+    }
+
+    const row = parseRow(splitFields(line));
+    if (!row) continue;
+
+    // No header seen yet (or ever) but we already have a data row — bucket
+    // it into one fallback block using the CLI-supplied gender/heat label,
+    // created once on first use.
+    if (!current && fallback.gender && !usedFallback) {
+      current = { gender: fallback.gender, heatLabel: fallback.heatLabel ?? 'Unlabeled', rows: [] };
+      blocks.push(current);
+      usedFallback = true;
+    }
+    current?.rows.push(row);
+  }
+
+  return blocks.filter((b) => b.rows.length > 0);
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const text = readFileSync(args.file, 'utf-8');
+  const blocks = splitIntoRaceBlocks(text, { gender: args.gender, heatLabel: args.heatLabel });
+
+  if (blocks.length === 0) {
+    console.error(
+      `No race data recognized in ${args.file}. If it doesn't contain an Athletic.net-style race header line (e.g. "5,000 Meters Boys Varsity"), pass --gender M|F (and optionally --heat-label) so every row is treated as one race.`
+    );
+    process.exit(1);
+  }
+
+  console.log(`Found ${blocks.length} race(s) in ${args.file}:`);
+  console.table(blocks.map((b) => ({ gender: b.gender, heatLabel: b.heatLabel, rows: b.rows.length })));
+  console.warn(
+    'Pasted rows carry no Athletic.net athlete/school IDs — athletes are matched by name only for this import, which risks merging same-named athletes from different schools. Prefer the live scraper when it works; use this as a fallback.'
+  );
+
+  for (const block of blocks) {
+    console.log(`\n${block.heatLabel} (${block.gender}) — ${block.rows.length} row(s):`);
+    console.table(block.rows.slice(0, 5));
+
+    if (args.dryRun) {
+      console.log('--dry-run set, not writing to database.');
+      continue;
+    }
+    await writeResults(block.rows, {
+      ...args,
+      gender: block.gender,
+      heatLabel: block.heatLabel,
+    });
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
