@@ -8,30 +8,100 @@ the simplest path for an agent (human or AI) to run repeatably.
 
 ## Workflow
 
+> For the full end-to-end flow (season discovery → per-meet import →
+> speed ratings → verification against Turso), see
+> **`docs/manual-import-runbook.md`**. This README is the tool reference;
+> the runbook is the procedure.
+
 1. Open a meet's results page on Athletic.net (ideally the `/results/all`
    view, which shows every race in the meet on one page).
 2. Select and copy the visible results text.
-3. Paste into a spreadsheet app (Excel, Numbers, Google Sheets) — pasting
-   splits it into columns automatically, since the source is tab-delimited.
-4. Export that sheet as a CSV file.
-5. Run `import_csv.py` against it (see Usage below).
+3. Paste into Google Sheets — pasting splits it into columns automatically
+   (the source is tab-delimited) and the **hyperlinks survive** on the
+   athlete name, time, and school cells.
+4. Add three ID-extraction columns at the far right of the sheet and pull
+   the Athletic.net IDs straight out of the hyperlink formulas (see
+   [Enriched CSV format](#enriched-csv-format) below).
+5. Add the meet metadata at the top: a header row starting with
+   `meet_name`, then a value row with the meet's name, date, and course id.
+6. Copy the three formula columns → **Paste special → Values only** (CSV
+   export drops formulas), then export the sheet as a CSV file.
+7. Run `import_csv.py` against it (see Usage below).
 
-Athletic.net's own race header rows (e.g. `5,000 Meters Boys Varsity`)
-stay in the pasted data and are used to split a multi-race CSV into
-separate races automatically — gender and heat label both come from that
-header text, not from a flag you have to set per race.
+Athletic.net's own race header rows (e.g. `5,000 Meters Boys Varsity`,
+`"5,000 Meters 1B Boys"`, `"5,000 Meters 1B/2B Girls"`) stay in the pasted
+data and are used to split a multi-race CSV into separate races
+automatically — gender and heat label both come from that header text, not
+from a flag you have to set per race. Verified against a real **WIAA State
+Championships** export (`examples/2025-WIAA-XC.csv`): all 11
+classification-prefixed races (1B→4A) parse into correct blocks.
+
+### Why the extra columns (and the "values" step)
+
+A spreadsheet paste preserves the hyperlinks as `HYPERLINK()` formulas, but
+**CSV export only writes the display text** — the URLs (and thus the
+Athletic.net IDs) are lost. Extracting the IDs in the sheet first, then
+freezing the formula results as plain values, is what lets the importer do
+**ID-based** dedup for athletes and schools (same as the live scraper)
+instead of the old name-only matching. It also records each result's
+Athletic.net result ID for a link back to the source row. Rows without IDs
+still work — they fall back to name-based matching, and unknown schools are
+still prompted for.
 
 ### ⚠️ Known risk: spreadsheet time auto-formatting
 
 Spreadsheet apps sometimes "helpfully" reinterpret a cell that looks like
 `15:25.85` as an actual time/duration value, which can come back out of a
-CSV export looking different (an extra hours component, a decimal
-fraction of a day, etc.) instead of the plain `MM:SS.ff` text. This
-hasn't been hit yet in testing (verified against a real Central
-Valley/Mead/Gonzaga Prep meet export), but if a real run comes back with
-zero rows parsed, check the raw CSV text for the time column first — the
-usual fix is setting that column's format to Plain Text/Number *before*
-pasting.
+CSV export looking different (an extra hours component, a decimal fraction
+of a day, etc.) instead of the plain `MM:SS.ff` text. This hasn't been hit
+yet on a real export, but if a run comes back with zero rows parsed, check
+the raw CSV text for the time column first — the usual fix is setting that
+column's format to Plain Text/Number *before* pasting.
+
+## Enriched CSV format
+
+After the metadata and ID columns are in place, the exported CSV looks like
+this (see `examples/2025-WIAA-XC.csv` for a full real example):
+
+```csv
+meet_name,meet_date,course_id,,,,,athlete_id,result_id,school_id
+2025 WIAA State XC Championships,"Sat, Nov 8, 2025",1,,,,,,,
+
+"5,000 Meters 1B Boys",,,,,,,,,
+Official Team Scores,,,,,,,,,
+1,Pope John Paul II,33,,,,,,,
+...
+1,11,Kevin Hu,,16:38.7,,Pope John Paul II,27705688,LnFqqLmimrAB3,80483
+```
+
+**Metadata rows** (top of file):
+- Header row whose first cell is `meet_name` followed by `meet_date` and
+  `course_id` (then the paste's column headers, then `athlete_id`,
+  `result_id`, `school_id`).
+- A value row with the meet's actual data in those same columns.
+  `meet_date` is any human-readable date (e.g. `"Sat, Nov 8, 2025"`); the
+  importer normalizes it to ISO. `course_id` is the `courses` table row's
+  id (it's `1` = Sun Willows for the WIAA state meet); leave blank to
+  fall back to `--course`.
+- Then a blank separator row.
+
+**Result rows** — the original paste columns followed by the three
+ID columns:
+`place, grade, name, (empty), time, (empty), school, athlete_id, result_id, school_id`
+
+**The ID-extraction formulas** (column G/H/I in a sheet where A=place,
+B=grade, C=name, D=(empty), E=time, F=(empty), G=school):
+
+```
+G2: =IFERROR(REGEXEXTRACT(FORMULATEXT(C2), "/athlete/(\d+)/"), "")
+H2: =IFERROR(REGEXEXTRACT(FORMULATEXT(E2), "/result/([^/]+)/"), "")
+I2: =IFERROR(REGEXEXTRACT(FORMULATEXT(G2), "/team/(\d+)/"), "")
+```
+
+`FORMULATEXT()` returns the cell's full `=HYPERLINK("https://…/athlete/1234/…", "Name")`
+formula, and `REGEXEXTRACT` pulls the ID out of the URL path. After the
+columns fill, **select G:I → Copy → Paste special → Values only** so the
+IDs survive the CSV export.
 
 ## Setup
 
@@ -48,6 +118,24 @@ build error, use a slightly older Python, e.g. `python3.13 -m venv .venv`.)
 
 ## Usage
 
+Enriched CSV (meet metadata in the header rows — the recommended path):
+
+```bash
+python import_csv.py --file "examples/2025-WIAA-XC.csv" \
+  [--url "https://www.athletic.net/CrossCountry/meet/12345/results/all"] \
+  [--meet "Overrides the CSV's meet_name"] [--date 2025-09-24] \
+  [--course "Plantes Ferry Sports Complex"] \
+  [--level state] [--season 2025] [--classification 4A] [--dry-run]
+```
+
+Meet name/date/course come from the CSV's metadata rows, so the flags are
+only needed to override them. `--url` is optional but recommended — it
+supplies the real Athletic.net meet ID for dedup when given; without it
+the meet is matched by its name+season slug.
+
+Plain display-text CSV (no metadata rows, no ID columns) — exactly as
+before:
+
 ```bash
 python import_csv.py --file results.csv \
   --url "https://www.athletic.net/CrossCountry/meet/265668/results/all" \
@@ -56,23 +144,19 @@ python import_csv.py --file results.csv \
   [--classification 4A] [--dry-run]
 ```
 
-`--url` is still required even though nothing here touches the network —
-it's what supplies the real Athletic.net meet ID for dedup (races within
-that meet dedupe by (meet, gender, heat label) instead, since a
-`/results/all` URL has no per-race ID in it).
-
 Always run with `--dry-run` first and check the parsed rows before
 writing anything.
 
 ### New schools
 
-Any school not already in the database gets prompted for interactively —
-same-named schools from different states/regions are a real risk
-otherwise, especially at big invitationals with schools from outside the
-tracked area. Press Enter to skip and create it without an Athletic.net
-ID. The 36 tracked Spokane-area schools (`scraper/teams/spokane-area.json`)
-won't prompt if they've already been pre-seeded via
-`npm run seed:teams` in `scraper/`.
+Any school not already in the database gets created automatically when the
+CSV carries a `school_id` column, or prompted for interactively otherwise —
+same-named schools from different states/regions are a real risk,
+especially at big invitationals with schools from outside the tracked area.
+Press Enter to skip and create it without an Athletic.net ID. The 36
+tracked Spokane-area schools (`scraper/teams/spokane-area.json`) won't
+prompt if they've already been pre-seeded via `npm run seed:teams` in
+`scraper/`.
 
 ### Turso
 
@@ -82,15 +166,15 @@ this writes to the local dev file at `../data/xcreport.db`.
 
 ## Known limitations
 
-- **Athletes are always matched by name only** — a plain copy-paste has
-  no per-athlete ID the way a live DOM scrape does, and prompting per
-  athlete (there can be dozens per race) isn't practical the way
-  per-school prompting is. Same accepted gap as
-  `scraper/src/parsePastedResults.ts`, the TypeScript equivalent.
+- **ID columns are trusted as-is** — the athlete/school IDs (and the 
+  school/slug fallback) come straight from the spreadsheet. At the tail of
+  each race the source's last few rows sometimes carry a *repeated* ID
+  (a copied formula that didn't recalc per-row); since a runner can only
+  have one result per race, those duplicate-ID rows collapse into one in
+  the DB (the last one wins). Check `--dry-run` output against the page if
+  a race's row count comes up short.
+- Rows without athlete/school IDs still fall back to **name-only matching**
+  (the old accepted gap — same as `scraper/src/parsePastedResults.ts`).
 - Speed ratings are **not** computed here — run
   `npm run compute:ratings -- --season <year>` in `scraper/` afterward,
   same as after any other import.
-- A school created here via the interactive prompt gets no
-  `school_classifications` row unless `--classification` was passed for
-  this meet — same "unknown for this season" gap documented in
-  `data/schema.sql`.

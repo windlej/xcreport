@@ -1,0 +1,55 @@
+name: Import meet results CSV
+
+# Runs importer/import_csv.py (the enriched Google Sheets export — see
+# importer/README.md) against the Turso database using the same secret env
+# vars as scrape.yml. Triggered manually; the CSV must live in the repo.
+#
+#   gh workflow run import-csv.yml -f file="importer/examples/2025-WIAA-XC.csv"
+#   # or, from the GitHub UI: Actions → "Import meet results CSV" → Run workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: CSV path relative to repo root (importer/examples/…)
+        required: true
+        default: importer/examples/2025-WIAA-XC.csv
+      url:
+        description: Optional Athletic.net meet URL (seeds meet ID for dedup)
+        required: false
+      level:
+        description: Meet level (league/invitational/district/regional/state/other)
+        required: false
+        default: invitational
+      season:
+        description: Season year (defaults to the meet date's year)
+        required: false
+      classification:
+        description: WIAA classification for classification-scored races (e.g. 4A)
+        required: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install importer dependencies
+        working-directory: importer
+        run: pip install -r requirements.txt
+
+      - name: Import CSV into Turso
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          ARGS=(--file "${{ inputs.file }}")
+          if [ -n "${{ inputs.url }}" ]; then ARGS+=(--url "${{ inputs.url }}"); fi
+          if [ -n "${{ inputs.level }}" ]; then ARGS+=(--level "${{ inputs.level }}"); fi
+          if [ -n "${{ inputs.season }}" ]; then ARGS+=(--season "${{ inputs.season }}"); fi
+          if [ -n "${{ inputs.classification }}" ]; then ARGS+=(--classification "${{ inputs.classification }}"); fi
+          python importer/import_csv.py "${ARGS[@]}"

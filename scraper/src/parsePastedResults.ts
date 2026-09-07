@@ -157,8 +157,16 @@ interface RaceBlock {
 }
 
 function genderFromHeaderPhrase(phrase: string): 'M' | 'F' | null {
-  if (/^(Boys|Men)\b/i.test(phrase)) return 'M';
-  if (/^(Girls|Women)\b/i.test(phrase)) return 'F';
+  // Real race headers don't always START with the gender — state/district
+  // races prefix it with a classification, e.g. "5,000 Meters 1B Boys",
+  // "5,000 Meters 1B/2B Girls". Scan for a gender token anywhere (the
+  // classification digit/letter groups never contain one). "2.1 Miles
+  // Unified Exhibition - Coed" has no gender token and returns null.
+  const tokens = phrase.split(/[^A-Za-z]+/);
+  for (const t of tokens) {
+    if (/^(Boys|Men)$/i.test(t)) return 'M';
+    if (/^(Girls|Women)$/i.test(t)) return 'F';
+  }
   return null;
 }
 

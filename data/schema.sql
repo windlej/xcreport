@@ -144,23 +144,27 @@ CREATE INDEX IF NOT EXISTS idx_races_meet ON races (meet_id);
 
 -- ── RESULTS ────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS results (
-  id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  race_id         INTEGER REFERENCES races(id)    ON DELETE CASCADE,
-  meet_id         INTEGER REFERENCES meets(id)    ON DELETE CASCADE,  -- denormalized for simple "all results at this meet" queries
-  athlete_id      INTEGER REFERENCES athletes(id) ON DELETE CASCADE,
-  school_id       INTEGER REFERENCES schools(id),
-  gender          TEXT CHECK (gender IN ('M','F')),
-  grade           INTEGER CHECK (grade BETWEEN 6 AND 12),
-  time_seconds    INTEGER NOT NULL,          -- e.g. 15*60+2 = 902
-  place           INTEGER,                   -- overall finish (within its race)
-  team_place      INTEGER,                   -- place within their team's scoring
-  is_pr           INTEGER NOT NULL DEFAULT 0,
-  is_distance_pr  INTEGER NOT NULL DEFAULT 0,
-  speed_rating    REAL,                      -- computed by the ratings pipeline
-  notes           TEXT,
-  created_at      TEXT DEFAULT (datetime('now')),
+  id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+  race_id                 INTEGER REFERENCES races(id)    ON DELETE CASCADE,
+  meet_id                 INTEGER REFERENCES meets(id)    ON DELETE CASCADE,  -- denormalized for simple "all results at this meet" queries
+  athlete_id              INTEGER REFERENCES athletes(id) ON DELETE CASCADE,
+  school_id               INTEGER REFERENCES schools(id),
+  gender                  TEXT CHECK (gender IN ('M','F')),
+  grade                   INTEGER CHECK (grade BETWEEN 6 AND 12),
+  time_seconds            INTEGER NOT NULL,          -- e.g. 15*60+2 = 902
+  place                   INTEGER,                   -- overall finish (within its race)
+  team_place              INTEGER,                   -- place within their team's scoring
+  is_pr                   INTEGER NOT NULL DEFAULT 0,
+  is_distance_pr          INTEGER NOT NULL DEFAULT 0,
+  speed_rating            REAL,                      -- computed by the ratings pipeline
+  athletic_net_result_id  TEXT,                      -- Athletic.net result ID (the /result/<id>/ link)
+  notes                   TEXT,
+  created_at              TEXT DEFAULT (datetime('now')),
   UNIQUE (race_id, athlete_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_results_an_result ON results (athletic_net_result_id)
+  WHERE athletic_net_result_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_results_race         ON results (race_id);
 CREATE INDEX IF NOT EXISTS idx_results_meet         ON results (meet_id);

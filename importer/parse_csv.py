@@ -8,18 +8,51 @@ results page into a spreadsheet app (Excel/Numbers/Sheets) — pasting
 splits it into columns reliably, since the source is tab-delimited — then
 export as CSV. A "/results/all"-style page dumps every race in the meet
 as one sheet, with each race's own header row (e.g. "5,000 Meters Boys
-Varsity") and "Official Team Scores"/team-total rows mixed in above its
-individual results; this splits on those header rows the same way the
-TypeScript paste importer does.
+Varsity", "5,000 Meters 1B Boys", "5,000 Meters 1B/2B Girls") and
+"Official Team Scores"/team-total rows mixed in above its individual
+results; this splits on those header rows the same way the TypeScript
+paste importer does. Verified against a real WIAA State Championships
+export (2025): 12 classification-prefixed races parse correctly.
 
-Column ORDER isn't assumed fixed: each row's cells are matched by content
-pattern (an unambiguous time-like cell, a place-like cell, a grade-like
-cell), with whatever's left treated as [name, ...school words] — the same
-heuristic already verified against a real Athletic.net copy-paste.
+## Enriched sheet (Google Sheets) format
 
-KNOWN RISK, not yet verified against a real export: spreadsheet apps
-sometimes auto-reformat text that looks like a time (e.g. "15:25.85") into
-an actual time/duration value, which can come back out of a CSV export
+The recommended workflow (see importer/README.md) keeps the three
+Athletic.net IDs that the raw *display-text* paste drops. In a Google
+Sheet, add three columns at the far right and extract the IDs straight
+from the HYPERLINK() formulas that survive the paste, e.g.:
+
+    athlete_id:  =IFERROR(REGEXEXTRACT(FORMULATEXT(<name cell>), "/athlete/(\\d+)/"), "")
+    result_id:   =IFERROR(REGEXEXTRACT(FORMULATEXT(<time cell>), "/result/([^/]+)/"), "")
+    school_id:   =IFERROR(REGEXEXTRACT(FORMULATEXT(<school cell>), "/team/(\\d+)/"), "")
+
+Then copy the three formula columns → Paste special → Values only, and
+export the sheet as CSV. The exported CSV then has one header row here:
+
+    meet_name,meet_date,course_id,,,,,athlete_id,result_id,school_id
+    2025 WIAA State XC Championships,"Sat, Nov 8, 2025",1,,,,,,,
+
+followed by a blank separator row, then the race blocks. meet_date is in
+whatever human-readable format the sheet's cell held; it's parsed to ISO
+(YYYY-MM-DD) here. course_id is the existing `courses` table row's id
+(leave blank to fall back to --course, or let upsert_course find/create).
+
+Result-row columns:
+    place, grade, name, (empty), time, (empty), school,
+    athlete_id, result_id, school_id
+
+Athlete and school IDs enable ID-based dedup (like the live scraper)
+instead of the old name-only matching; result_id is stored on the results
+row for a link back to the Athletic.net result URL.
+
+## Fallback (plain display-text paste, no ID columns)
+
+Without the enriched columns (or before this update), the same parser
+works on a plain paste of display text only, where athletes are matched
+by name (the old accepted gap). See RACE_HEADER_RE and _parse_row below.
+
+KNOWN RISK, not yet hit on a real file: spreadsheet apps sometimes
+auto-reformat text that looks like a time (e.g. "15:25.85") into an
+actual time/duration value, which can come back out of a CSV export
 looking different (extra ":00" hours component, a decimal fraction, etc.)
 and fail to match TIME_RE below. If rows come back empty on a real file,
 check the CSV's raw text first — the fix is usually to set that column's
@@ -27,7 +60,9 @@ format to Plain Text/Number in the spreadsheet before pasting.
 """
 
 import csv
+import datetime as _dt
 import re
+import warnings
 
 from db import parse_time_to_seconds
 
@@ -37,16 +72,100 @@ PLACE_RE = re.compile(r"^\d{1,4}(?:st|nd|rd|th)?\.?$")
 # e.g. "5,000 Meters Boys Varsity", "3 Miles Girls Junior Varsity"
 RACE_HEADER_RE = re.compile(r"^[\d,.]+\s*(?:Meters?|Miles?|K|km)\s+(.+)$", re.IGNORECASE)
 
+# Values seen for the enriched columns. athlete/school IDs are integers;
+# result IDs are the base64-ish strings in /result/<id>/.
+ATHLETE_ID_RE = re.compile(r"^\d{4,}$")
+SCHOOL_ID_RE = re.compile(r"^\d{1,6}$")
+RESULT_ID_RE = re.compile(r"^[A-Za-z0-9]{10,}$")
+
+# Column layout of an enriched result row:
+#   place, grade, name, (empty), time, (empty), school, athlete_id, result_id, school_id
+# The 3 trailing cells (indexes 7, 8, 9) are the ID columns.
+ID_COL_ATHLETE, ID_COL_RESULT, ID_COL_SCHOOL = 7, 8, 9
+
+MEET_META_COLS = {"meet_name": 0, "meet_date": 1, "course_id": 2}
+
+
+def _is_meta_row(raw_row):
+    """True if this row carries the meet-level metadata header/value pair."""
+    return len(raw_row) > 0 and str(raw_row[0]).strip() in MEET_META_COLS
+
+
+def parse_meet_meta(csv_path):
+    """Reads the meet_name / meet_date / course_id header+value rows at the
+    top of an enriched CSV. Returns a dict (keys may be absent) or {} if the
+    file isn't in the enriched format.
+
+    Layout: a header row whose first cell is "meet_name" (the other cells are
+    the spreadsheet export's column headers), followed by one value row with
+    the meet's actual metadata in the matching columns:
+        meet_name,meet_date,course_id,...
+        <name>,"Sat, Nov 8, 2025",1,...
+    """
+    meta = {}
+    try:
+        with open(csv_path, newline="", encoding="utf-8-sig") as f:
+            reader = csv.reader(f)
+            header = next((r for r in reader if any(c.strip() for c in r)), None)
+            if not header or str(header[0]).strip() != "meet_name":
+                return meta
+            cols = {name: i for i, name in enumerate(header) if name.strip() in MEET_META_COLS}
+            for raw_row in reader:
+                value = next((raw_row[i].strip() for i in cols.values() if i < len(raw_row) and raw_row[i].strip()), None)
+                if value is None:
+                    continue  # blank separator row
+                for name, i in cols.items():
+                    if i < len(raw_row) and raw_row[i].strip():
+                        meta[name] = raw_row[i].strip()
+                break  # the first non-blank row after the header is the value row
+    except FileNotFoundError:
+        pass
+    return meta
+
 
 def _gender_from_header_phrase(phrase):
-    if re.match(r"^(Boys|Men)\b", phrase, re.IGNORECASE):
-        return "M"
-    if re.match(r"^(Girls|Women)\b", phrase, re.IGNORECASE):
-        return "F"
+    # Real race headers don't always START with the gender — state/district
+    # races prefix it with a classification, e.g. "5,000 Meters 1B Boys",
+    # "5,000 Meters 1B/2B Girls". Scan for a gender token anywhere (the
+    # classification digit/letter groups never contain one). "2.1 Miles
+    # Unified Exhibition - Coed" has no gender token and returns None.
+    tokens = re.split(r"[^A-Za-z]+", phrase)
+    for t in tokens:
+        if re.match(r"^(Boys|Men)$", t, re.IGNORECASE):
+            return "M"
+        if re.match(r"^(Girls|Women)$", t, re.IGNORECASE):
+            return "F"
     return None
 
 
+def _extract_ids(raw_fields):
+    """Pulls athlete_id / result_id / school_id from the trailing ID columns
+    of an enriched result row (indexes 7/8/9). Returns a dict with None for
+    any column that isn't present / doesn't look like an ID, so callers can
+    fall back to name-only matching."""
+    def _cell(i):
+        if i < len(raw_fields):
+            return raw_fields[i].strip()
+        return ""
+
+    athlete = _cell(ID_COL_ATHLETE)
+    result = _cell(ID_COL_RESULT)
+    school = _cell(ID_COL_SCHOOL)
+
+    return {
+        "athlete_id": athlete if ATHLETE_ID_RE.match(athlete) else None,
+        "result_id": result if RESULT_ID_RE.match(result) else None,
+        "school_id": school if SCHOOL_ID_RE.match(school) else None,
+    }
+
+
 def _parse_row(raw_fields):
+    ids = _extract_ids(raw_fields)
+    # Drop the (now-consumed) trailing ID columns before content matching, so
+    # they don't get mistaken for school-name words in a fallback parse.
+    if any(v is not None for v in ids.values()):
+        raw_fields = raw_fields[:ID_COL_ATHLETE]
+
     fields = [f.strip() for f in raw_fields if f and f.strip()]
     if len(fields) < 3:
         return None
@@ -75,7 +194,16 @@ def _parse_row(raw_fields):
     if not name or not school:
         return None
 
-    return {"place": place, "name": name, "school": school, "grade": grade, "time_seconds": time_seconds}
+    return {
+        "place": place,
+        "name": name,
+        "school": school,
+        "grade": grade,
+        "time_seconds": time_seconds,
+        "athlete_id": ids["athlete_id"],
+        "result_id": ids["result_id"],
+        "school_id": ids["school_id"],
+    }
 
 
 def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
@@ -87,6 +215,8 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
 
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         for raw_row in csv.reader(f):
+            if _is_meta_row(raw_row):
+                continue  # meet_name/meet_date/course_id header+value rows
             joined = " ".join(c.strip() for c in raw_row if c.strip())
             header_match = RACE_HEADER_RE.match(joined)
             if header_match:
@@ -96,6 +226,17 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                     current = {"gender": gender, "heat_label": phrase, "rows": []}
                     blocks.append(current)
                     continue
+                # A real race header but no Boys/Girls/Men/Women token (e.g.
+                # "2.1 Miles Unified Exhibition - Coed") — can't assign the
+                # required M/F gender, so it's skipped. Warn so it isn't
+                # silently dropped, and don't reset `current` (rows after it
+                # still belong to the previous gender-specific race).
+                warnings.warn(
+                    f"No gender recognized in race header ({joined!r}) — race skipped. "
+                    f"Pass --gender/--heat-label only if the WHOLE file is one race.",
+                    RuntimeWarning,
+                )
+                continue
 
             row = _parse_row(raw_row)
             if not row:

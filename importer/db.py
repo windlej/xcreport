@@ -37,6 +37,10 @@ def connect():
 
 def _apply_schema(conn):
     sql = SCHEMA_PATH.read_text()
+    # Migrations first — schema.sql's CREATE TABLE IF NOT EXISTS won't alter
+    # an existing table, but some statements (e.g. the partial index on
+    # results.athletic_net_result_id) reference columns those migrations add.
+    _migrate(conn)
     # Strip "-- ..." line comments before splitting on ";" -- schema.sql's
     # prose comments use semicolons grammatically (e.g. "...no row here;
     # treat as..."), which would otherwise split a statement mid-comment.
@@ -46,6 +50,18 @@ def _apply_schema(conn):
         if statement:
             conn.execute(statement)
     conn.commit()
+
+
+def _column_names(conn, table):
+    return [row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+
+
+def _migrate(conn):
+    """Idempotent migrations for databases created before a column was
+    added to schema.sql (CREATE TABLE IF NOT EXISTS won't alter an existing
+    table) — e.g. results.athletic_net_result_id."""
+    if "athletic_net_result_id" not in _column_names(conn, "results"):
+        conn.execute("ALTER TABLE results ADD COLUMN athletic_net_result_id TEXT")
 
 
 def slugify(name: str) -> str:
@@ -238,13 +254,14 @@ def upsert_school_classification(conn, school_id, season_year, classification, d
     conn.commit()
 
 
-def upsert_result(conn, race_id, meet_id, athlete_id, school_id, gender, grade, time_seconds, place):
+def upsert_result(conn, race_id, meet_id, athlete_id, school_id, gender, grade, time_seconds, place, athletic_net_result_id=None):
     conn.execute(
-        """INSERT INTO results (race_id, meet_id, athlete_id, school_id, gender, grade, time_seconds, place)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """INSERT INTO results (race_id, meet_id, athlete_id, school_id, gender, grade, time_seconds, place, athletic_net_result_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (race_id, athlete_id) DO UPDATE SET
              school_id=excluded.school_id, gender=excluded.gender, grade=excluded.grade,
-             time_seconds=excluded.time_seconds, place=excluded.place""",
-        (race_id, meet_id, athlete_id, school_id, gender, grade, time_seconds, place),
+             time_seconds=excluded.time_seconds, place=excluded.place,
+             athletic_net_result_id=COALESCE(excluded.athletic_net_result_id, results.athletic_net_result_id)""",
+        (race_id, meet_id, athlete_id, school_id, gender, grade, time_seconds, place, athletic_net_result_id),
     )
     conn.commit()

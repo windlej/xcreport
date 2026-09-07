@@ -13,37 +13,39 @@ Usage:
     --course "Plantes Ferry Sports Complex" --level league --season 2025 \
     [--classification 4A] [--dry-run]
 
+Meet metadata (name/date/course_id) is normally read from the enriched CSV's
+header rows (see parse_csv.py) — the --meet/--date/--course flags are then
+optional overrides. A meet with no header rows in the file falls back to the
+flags exactly as before.
+
 Gender/heat label are normally read straight from each race's header row
 in the CSV (e.g. "5,000 Meters Boys Varsity"); pass --gender/--heat-label
 only as a fallback for a CSV with no header row at all (see parse_csv.py).
 
-New schools not already in the database get prompted for interactively —
-same-named schools from different states/regions are a real risk
-otherwise (a meet CSV can include far more than the tracked Spokane-area
-schools), so every unrecognized school is asked about, not just tracked
-ones. Press Enter to skip and create it without an Athletic.net ID.
-
-Athletes are always matched by name only — there's no per-athlete ID in a
-plain copy-paste, and prompting per-athlete (there can be dozens per race)
-isn't practical the way per-school prompting is. This is a known,
-accepted gap in the paste-based import path (also true of
-scraper/src/parsePastedResults.ts, the TypeScript equivalent).
+ID columns: an enriched sheet carries athlete_id / result_id / school_id
+per row (extracted in the sheet from the Athletic.net hyperlinks — see
+parse_csv.py / README.md for the formulas). These give ID-based dedup for
+athletes and schools (like the live scraper) and stash the Athletic.net
+result ID on each row instead of the old name-only matching. Rows without
+IDs fall back to name-based dedup; unrecognized schools are still prompted
+for if they have no school_id.
 """
 
 import argparse
+import datetime
 import re
 import sys
 
 import db
-from parse_csv import parse_race_blocks
+from parse_csv import parse_race_blocks, parse_meet_meta
 
 
 def parse_args():
     p = argparse.ArgumentParser(description="Import one meet's results from a CSV export.")
     p.add_argument("--file", required=True)
-    p.add_argument("--url", required=True, help="Athletic.net meet URL (for meet/race ID dedup)")
-    p.add_argument("--meet", required=True)
-    p.add_argument("--date", required=True, help="YYYY-MM-DD")
+    p.add_argument("--url", help="Athletic.net meet URL (for meet/race ID dedup)")
+    p.add_argument("--meet", default=None, help="Override the meet name from the CSV's metadata row")
+    p.add_argument("--date", default=None, help="YYYY-MM-DD (override the CSV's meet_date row)")
     p.add_argument("--course")
     p.add_argument("--level", default="invitational")
     p.add_argument("--season", type=int)
@@ -52,9 +54,37 @@ def parse_args():
     p.add_argument("--heat-label")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
+
+    meta = parse_meet_meta(args.file)
+    args.meet = args.meet or meta.get("meet_name")
+    csv_date = meta.get("meet_date")
+    if args.date:
+        pass
+    elif csv_date:
+        # CSV dates come back as human-readable strings ("Sat, Nov 8, 2025");
+        # normalize to ISO.
+        args.date = _iso_date(csv_date)
+    args.course_id = meta.get("course_id") or None
+
+    if not args.meet:
+        p.error("--meet is required when the CSV has no meet_name metadata row")
+    if not args.date:
+        p.error("--date is required when the CSV has no meet_date metadata row")
     if not args.season:
         args.season = int(args.date[:4])
     return args
+
+
+def _iso_date(raw):
+    parsed = None
+    s = raw.strip()
+    for fmt in ("%a, %b %d, %Y", "%b %d, %Y", "%m/%d/%Y", "%m-%d-%Y", "%m/%d/%y"):
+        try:
+            parsed = datetime.datetime.strptime(s, fmt).date().isoformat()
+            break
+        except ValueError:
+            continue
+    return parsed or raw
 
 
 def parse_meet_id(url):
@@ -65,30 +95,39 @@ def parse_meet_id(url):
 _school_cache = {}
 
 
-def resolve_school_id(conn, name):
-    """Looks up an existing school; if none exists, prompts for its
-    Athletic.net ID (same-named schools in different states/regions are a
-    real collision risk otherwise) before creating it."""
-    if name in _school_cache:
-        return _school_cache[name]
+def resolve_school_id(conn, name, athletic_net_id=None):
+    """Looks up an existing school (by Athletic.net ID first when given);
+    if none exists, prompts for its Athletic.net ID (same-named schools in
+    different states/regions are a real collision risk otherwise) before
+    creating it. Pass the CSV's school_id column as athletic_net_id to skip
+    the prompt when the sheet carried it."""
+    key = (name, athletic_net_id)
+    if key in _school_cache:
+        return _school_cache[key]
 
-    existing = db.find_school_id(conn, name)
+    existing = db.find_school_id(conn, name, athletic_net_id=athletic_net_id)
     if existing:
-        _school_cache[name] = existing
+        _school_cache[key] = existing
         return existing
 
     print(f"  New school: '{name}' isn't in the database yet.")
-    athletic_net_id = input(
-        f"    Athletic.net team ID for '{name}'? (from its /team/<ID>/cross-country URL — Enter to skip): "
-    ).strip()
-    school_id = db.upsert_school(conn, name, athletic_net_id=athletic_net_id or None)
-    _school_cache[name] = school_id
+    if athletic_net_id:
+        print(f"    Using Athletic.net team ID from spreadsheet: {athletic_net_id}")
+        prompt = None
+    else:
+        prompt = input(
+            f"    Athletic.net team ID for '{name}'? (from its /team/<ID>/cross-country URL — Enter to skip): "
+        ).strip()
+    school_id = db.upsert_school(conn, name, athletic_net_id=athletic_net_id or prompt or None)
+    _school_cache[key] = school_id
     return school_id
 
 
 def main():
     args = parse_args()
-    athletic_net_meet_id = parse_meet_id(args.url)
+    athletic_net_meet_id = parse_meet_id(args.url) if args.url else None
+    if args.url is None:
+        print("  Warning: no --url given; the meet will be matched by name/season slug only.", file=sys.stderr)
 
     blocks = parse_race_blocks(args.file, fallback_gender=args.gender, fallback_heat_label=args.heat_label)
     if not blocks:
@@ -99,6 +138,7 @@ def main():
         )
         sys.exit(1)
 
+    print(f"Meet: {args.meet} ({args.date})")
     print(f"Found {len(blocks)} race(s) in {args.file}:")
     for b in blocks:
         print(f"  {b['heat_label']} ({b['gender']}) — {len(b['rows'])} row(s)")
@@ -112,7 +152,7 @@ def main():
         return
 
     conn = db.connect()
-    course_id = db.upsert_course(conn, args.course) if args.course else None
+    course_id = args.course_id or (db.upsert_course(conn, args.course) if args.course else None)
     meet_id = db.upsert_meet(
         conn,
         name=args.meet,
@@ -139,12 +179,18 @@ def main():
         print(f"\n{block['heat_label']} ({block['gender']}) → race #{race_id}")
 
         for row in block["rows"]:
-            school_id = resolve_school_id(conn, row["school"])
+            school_id = resolve_school_id(conn, row["school"], athletic_net_id=row.get("school_id"))
             if args.classification:
                 db.upsert_school_classification(conn, school_id, args.season, args.classification)
 
             grad_year = args.season + (12 - row["grade"]) if row["grade"] else None
-            athlete_id = db.upsert_athlete(conn, row["name"], block["gender"], grad_year=grad_year)
+            athlete_id = db.upsert_athlete(
+                conn,
+                row["name"],
+                block["gender"],
+                grad_year=grad_year,
+                athletic_net_id=row.get("athlete_id"),
+            )
             db.upsert_athlete_enrollment(conn, athlete_id, args.season, school_id)
             db.upsert_result(
                 conn,
@@ -156,6 +202,7 @@ def main():
                 grade=row["grade"],
                 time_seconds=row["time_seconds"],
                 place=row["place"],
+                athletic_net_result_id=row.get("result_id"),
             )
         print(f"  wrote {len(block['rows'])} result(s)")
 

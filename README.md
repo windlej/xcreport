@@ -21,6 +21,7 @@ src/            Astro site (pages, components, data access layer)
 data/           schema + a local seed script for development
 scraper/        result importer (separate package, own dependencies)
 importer/       CSV-based results import (Python, standalone)
+docs/           runbooks (see docs/manual-import-runbook.md for importing results)
 .github/        scheduled scraping + CI
 ```
 

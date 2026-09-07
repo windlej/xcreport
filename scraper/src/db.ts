@@ -30,8 +30,21 @@ export async function openDb(): Promise<Client> {
         intMode: 'number',
       })
     : createClient({ url: `file:${LOCAL_DB_PATH}`, intMode: 'number' });
+  await migrate(db);
   await db.executeMultiple(readFileSync(SCHEMA_PATH, 'utf-8'));
   return db;
+}
+
+// Idempotent migrations for databases created before a column was added to
+// schema.sql (CREATE TABLE IF NOT EXISTS won't alter an existing table) —
+// must run BEFORE schema.sql, since some statements reference the columns
+// (e.g. the partial index on results.athletic_net_result_id).
+async function migrate(db: Client): Promise<void> {
+  const r = await db.execute(`PRAGMA table_info(results)`);
+  const cols = new Set(r.rows.map((x: any) => x.name));
+  if (!cols.has('athletic_net_result_id')) {
+    await db.execute(`ALTER TABLE results ADD COLUMN athletic_net_result_id TEXT`);
+  }
 }
 
 async function run(db: Client, sql: string, args: unknown[] | Record<string, unknown> = []) {
