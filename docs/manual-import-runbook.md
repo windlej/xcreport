@@ -154,12 +154,16 @@ python import_csv.py \
   --file examples/2025-WIAA-XC.csv \
   [--url "https://www.athletic.net/CrossCountry/meet/999999/results/all"] \
   --level state \
-  [--classification 4A] \
   --dry-run
 ```
 
 The meet name/date/course come from the CSV's metadata rows; `--url` is
-optional and just seeds the meet's Athletic.net meet ID for dedup. A full
+optional and just seeds the meet's Athletic.net meet ID for dedup. **No
+`--classification` flag needed on a multi-division meet** — each race's
+division is read from its own header (`1B Boys` → 1B, `4A Girls` → 4A), and
+combined fields (`1B/2B Girls`) set the race classification without guessing
+a school-level division. `--classification` only serves as a fallback for
+invitational heats whose header has no division. A full
 real **WIAA State Championships** export in this format is at
 `importer/examples/2025-WIAA-XC.csv` (11 classification-prefixed races —
 the parser was verified against it).

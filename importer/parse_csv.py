@@ -123,6 +123,28 @@ def parse_meet_meta(csv_path):
     return meta
 
 
+# WIAA classifications that appear in race headers, as per-class tokens or
+# a combined pair (state combines 1B+2B into one girls field): "1B", "4A",
+# "1B/2B". Matches a single group like "2A" or a combined pair like "1B/2B".
+CLASSIFICATION_RE = re.compile(r"^\d[AB](?:/\d[AB])?$")
+
+
+def _classification_from_header_phrase(phrase):
+    """Returns the WIAA classification from a race-header phrase, or None.
+
+    Classification-prefixed headers ("5,000 Meters 1B Boys",
+    "1B/2B Girls") carry the division as a token before the gender word;
+    plain invitational headers ("Boys Varsity", "Junior Varsity") have no
+    classification. Returns None for those (classification stays NULL —
+    talent-seeded heats at invitationals aren't classification-scored).
+    """
+    tokens = re.split(r"[^A-Za-z0-9/]+", phrase)
+    for t in tokens:
+        if CLASSIFICATION_RE.match(t):
+            return t
+    return None
+
+
 def _gender_from_header_phrase(phrase):
     # Real race headers don't always START with the gender — state/district
     # races prefix it with a classification, e.g. "5,000 Meters 1B Boys",
@@ -223,7 +245,12 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                 phrase = header_match.group(1).strip()
                 gender = _gender_from_header_phrase(phrase)
                 if gender:
-                    current = {"gender": gender, "heat_label": phrase, "rows": []}
+                    current = {
+                        "gender": gender,
+                        "heat_label": phrase,
+                        "classification": _classification_from_header_phrase(phrase),
+                        "rows": [],
+                    }
                     blocks.append(current)
                     continue
                 # A real race header but no Boys/Girls/Men/Women token (e.g.
@@ -243,7 +270,12 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                 continue
 
             if current is None and fallback_gender and not used_fallback:
-                current = {"gender": fallback_gender, "heat_label": fallback_heat_label or "Unlabeled", "rows": []}
+                current = {
+                    "gender": fallback_gender,
+                    "heat_label": fallback_heat_label or "Unlabeled",
+                    "classification": None,
+                    "rows": [],
+                }
                 blocks.append(current)
                 used_fallback = True
             if current is not None:

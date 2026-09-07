@@ -49,7 +49,7 @@ def parse_args():
     p.add_argument("--course")
     p.add_argument("--level", default="invitational")
     p.add_argument("--season", type=int)
-    p.add_argument("--classification")
+    p.add_argument("--classification", help="Fallback WIAA classification only for races whose header has none (e.g. invitational heats); multi-division meets get each race's division from its own header")
     p.add_argument("--gender", choices=["M", "F"])
     p.add_argument("--heat-label")
     p.add_argument("--dry-run", action="store_true")
@@ -145,7 +145,7 @@ def main():
 
     if args.dry_run:
         for b in blocks:
-            print(f"\n{b['heat_label']} ({b['gender']}):")
+            print(f"\n{b['heat_label']} ({b['gender']})" + (f" [{b['classification']}]" if b.get("classification") else ""))
             for row in b["rows"][:5]:
                 print(f"    {row}")
         print("\n--dry-run set, not writing to database.")
@@ -165,6 +165,17 @@ def main():
     )
 
     for block in blocks:
+        # Classification comes from each race's header when the header has
+        # one (state/district: "5,000 Meters 4A Boys" -> 4A) — a single
+        # --classification flag only fills in races without a header
+        # classification (plain invitational heats). This keeps a
+        # multi-division meet's per-race divisions correct.
+        classification = block.get("classification") or args.classification
+        # A combined "1B/2B" header tells us the schools raced together but
+        # not which 1B which 2B — don't record an ambiguous school-level
+        # classification; it stays "unknown" for that season.
+        combined = "/" in (block.get("classification") or "")
+
         # A "/results/all"-style CSV has no per-race ID (only the meet URL
         # does) — upsert_race's (meet_id, gender, heat_label) fallback
         # dedupes races within this meet instead.
@@ -174,14 +185,14 @@ def main():
             athletic_net_race_id=None,
             gender=block["gender"],
             heat_label=block["heat_label"],
-            classification=args.classification,
+            classification=classification,
         )
         print(f"\n{block['heat_label']} ({block['gender']}) → race #{race_id}")
 
         for row in block["rows"]:
             school_id = resolve_school_id(conn, row["school"], athletic_net_id=row.get("school_id"))
-            if args.classification:
-                db.upsert_school_classification(conn, school_id, args.season, args.classification)
+            if classification and not combined:
+                db.upsert_school_classification(conn, school_id, args.season, classification)
 
             grad_year = args.season + (12 - row["grade"]) if row["grade"] else None
             athlete_id = db.upsert_athlete(

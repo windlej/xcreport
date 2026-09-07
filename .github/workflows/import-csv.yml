@@ -25,7 +25,7 @@ on:
         description: Season year (defaults to the meet date's year)
         required: false
       classification:
-        description: WIAA classification for classification-scored races (e.g. 4A)
+        description: Fallback WIAA classification for races whose header has none — leave empty on multi-division meets (each race's division comes from its own header, e.g. "5,000 Meters 4A Boys")
         required: false
 
 jobs:

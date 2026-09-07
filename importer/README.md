@@ -125,13 +125,23 @@ python import_csv.py --file "examples/2025-WIAA-XC.csv" \
   [--url "https://www.athletic.net/CrossCountry/meet/12345/results/all"] \
   [--meet "Overrides the CSV's meet_name"] [--date 2025-09-24] \
   [--course "Plantes Ferry Sports Complex"] \
-  [--level state] [--season 2025] [--classification 4A] [--dry-run]
+  [--level state] [--season 2025] [--dry-run]
 ```
 
 Meet name/date/course come from the CSV's metadata rows, so the flags are
 only needed to override them. `--url` is optional but recommended — it
 supplies the real Athletic.net meet ID for dedup when given; without it
 the meet is matched by its name+season slug.
+
+**Classification comes from each race's header**, not from a flag. For a
+state/district meet the headers carry the division (`"5,000 Meters 4A
+Boys"` → `races.classification = '4A'`), and every school in a
+single-division race gets a `school_classifications` row for the season.
+Combined fields (e.g. `"5,000 Meters 1B/2B Girls"`) set the race's
+classification but don't guess a school-level division (schools stay
+"unknown" for that season). `--classification 4A` is a fallback that only
+stamps races whose header has *no* division — e.g. invitational heats like
+`"Boys Varsity"` where you know the whole meet is one division.
 
 Plain display-text CSV (no metadata rows, no ID columns) — exactly as
 before:
