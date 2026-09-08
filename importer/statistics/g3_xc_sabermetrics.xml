@@ -1,0 +1,374 @@
+<?xml version="1.0" ?>
+<XC_Sabermetrics_Compilation>
+  <Metadata>
+    <BatchName>Batch 3: 2018 NXN and Washington 4A Championship Analysis</BatchName>
+    <SourceNote>Based on regular season XC_Sabermetrics by Eric Hill (@eric13hill)</SourceNote>
+  </Metadata>
+  <Championship_Projections event="Nike Cross Nationals (NXN) 2018">
+    <Gender_Division gender="Boys">
+      <Team projected_rank="1" school="Loudoun Valley">
+        <ProjectedPoints>91</ProjectedPoints>
+        <ActualPoints>77</ActualPoints>
+        <ActualRank>1</ActualRank>
+      </Team>
+      <Team projected_rank="3" school="Fayetteville-Manlius">
+        <ProjectedPoints>109</ProjectedPoints>
+        <ActualPoints>209</ActualPoints>
+        <ActualRank>5</ActualRank>
+      </Team>
+      <Team projected_rank="4" school="Great Oak">
+        <ProjectedPoints>116</ProjectedPoints>
+        <ActualPoints>114</ActualPoints>
+        <ActualRank>2</ActualRank>
+      </Team>
+      <Team projected_rank="17" school="Hersey">
+        <ProjectedPoints>162</ProjectedPoints>
+        <ActualPoints>387</ActualPoints>
+        <ActualRank>19</ActualRank>
+      </Team>
+      <Team projected_rank="2" school="Bishop Hendricken">
+        <ProjectedPoints>165</ProjectedPoints>
+        <ActualPoints>206</ActualPoints>
+        <ActualRank>4</ActualRank>
+      </Team>
+      <Team projected_rank="3" school="The Bolles School">
+        <ProjectedPoints>166</ProjectedPoints>
+        <ActualPoints>287</ActualPoints>
+        <ActualRank>9</ActualRank>
+      </Team>
+      <Team projected_rank="15" school="Wheaton Warrenville South">
+        <ProjectedPoints>183</ProjectedPoints>
+        <ActualPoints>307</ActualPoints>
+        <ActualRank>13</ActualRank>
+      </Team>
+      <Team projected_rank="9" school="La Costa Canyon">
+        <ProjectedPoints>185</ProjectedPoints>
+        <ActualPoints>289</ActualPoints>
+        <ActualRank>11</ActualRank>
+      </Team>
+      <Team projected_rank="5" school="Christian Brothers Academy">
+        <ProjectedPoints>193</ProjectedPoints>
+        <ActualPoints>371</ActualPoints>
+        <ActualRank>18</ActualRank>
+      </Team>
+      <Team projected_rank="3" school="Burnt Hills-Ballston Lake">
+        <ProjectedPoints>196</ProjectedPoints>
+        <ActualPoints>323</ActualPoints>
+        <ActualRank>14</ActualRank>
+      </Team>
+      <Team projected_rank="11" school="West Ranch">
+        <ProjectedPoints>199</ProjectedPoints>
+        <ActualPoints>283</ActualPoints>
+        <ActualRank>8</ActualRank>
+      </Team>
+      <Team projected_rank="3" school="Dakota Ridge">
+        <ProjectedPoints>199</ProjectedPoints>
+        <ActualPoints>115</ActualPoints>
+        <ActualRank>3</ActualRank>
+      </Team>
+      <Team projected_rank="11" school="Mounds View">
+        <ProjectedPoints>203</ProjectedPoints>
+        <ActualPoints>366</ActualPoints>
+        <ActualRank>17</ActualRank>
+      </Team>
+      <Team projected_rank="2" school="Kamiakin">
+        <ProjectedPoints>214</ProjectedPoints>
+        <ActualPoints>330</ActualPoints>
+        <ActualRank>15</ActualRank>
+      </Team>
+      <Team projected_rank="13" school="Newbury Park">
+        <ProjectedPoints>231</ProjectedPoints>
+        <ActualPoints>236</ActualPoints>
+        <ActualRank>6</ActualRank>
+      </Team>
+      <Team projected_rank="16" school="El Paso Eastwood">
+        <ProjectedPoints>244</ProjectedPoints>
+        <ActualPoints>477</ActualPoints>
+        <ActualRank>22</ActualRank>
+      </Team>
+      <Team projected_rank="6" school="American Fork">
+        <ProjectedPoints>249</ProjectedPoints>
+        <ActualPoints>247</ActualPoints>
+        <ActualRank>7</ActualRank>
+      </Team>
+      <Team projected_rank="16" school="Middleton">
+        <ProjectedPoints>269</ProjectedPoints>
+        <ActualPoints>474</ActualPoints>
+        <ActualRank>21</ActualRank>
+      </Team>
+      <Team projected_rank="3" school="Central Valley">
+        <ProjectedPoints>298</ProjectedPoints>
+        <ActualPoints>346</ActualPoints>
+        <ActualRank>16</ActualRank>
+      </Team>
+      <Team projected_rank="5" school="Mountain Vista">
+        <ProjectedPoints>315</ProjectedPoints>
+        <ActualPoints>296</ActualPoints>
+        <ActualRank>12</ActualRank>
+      </Team>
+      <Team projected_rank="13" school="Southlake Carroll">
+        <ProjectedPoints>360</ProjectedPoints>
+        <ActualPoints>410</ActualPoints>
+        <ActualRank>20</ActualRank>
+      </Team>
+      <Team projected_rank="3" school="Lewis and Clark">
+        <ProjectedPoints>373</ProjectedPoints>
+        <ActualPoints>288</ActualPoints>
+        <ActualRank>10</ActualRank>
+      </Team>
+    </Gender_Division>
+  </Championship_Projections>
+  <Championship_Projections event="Nike Cross Nationals (NXN) 2019">
+    <Gender_Division gender="Boys">
+      <Team projected_rank="1" school="Loudoun Valley">
+        <ProjectedPoints>94</ProjectedPoints>
+      </Team>
+      <Team projected_rank="2" school="Great Oak">
+        <ProjectedPoints>113</ProjectedPoints>
+      </Team>
+      <Team projected_rank="3" school="Newbury Park">
+        <ProjectedPoints>125</ProjectedPoints>
+      </Team>
+      <Team projected_rank="4" school="LaSalle Academy">
+        <ProjectedPoints>152</ProjectedPoints>
+      </Team>
+      <Team projected_rank="5" school="St. Charles (East)">
+        <ProjectedPoints>154</ProjectedPoints>
+      </Team>
+      <Team projected_rank="6" school="Kamiakin">
+        <ProjectedPoints>168</ProjectedPoints>
+      </Team>
+      <Team projected_rank="7" school="Fayetteville-Manlius">
+        <ProjectedPoints>183</ProjectedPoints>
+      </Team>
+      <Team projected_rank="8" school="Stevens Point">
+        <ProjectedPoints>219</ProjectedPoints>
+      </Team>
+      <Team projected_rank="9" school="Corner Canyon">
+        <ProjectedPoints>227</ProjectedPoints>
+      </Team>
+      <Team projected_rank="10" school="Jesuit (CA)">
+        <ProjectedPoints>233</ProjectedPoints>
+      </Team>
+      <Team projected_rank="11" school="Christian Brothers Academy">
+        <ProjectedPoints>238</ProjectedPoints>
+      </Team>
+      <Team projected_rank="12" school="Southlake Carroll">
+        <ProjectedPoints>247</ProjectedPoints>
+      </Team>
+      <Team projected_rank="13" school="Wheaton Warrenville South">
+        <ProjectedPoints>254</ProjectedPoints>
+      </Team>
+      <Team projected_rank="14" school="Dana Hills">
+        <ProjectedPoints>258</ProjectedPoints>
+      </Team>
+      <Team projected_rank="15" school="Mounds View">
+        <ProjectedPoints>260</ProjectedPoints>
+      </Team>
+      <Team projected_rank="16" school="Mountain Vista">
+        <ProjectedPoints>261</ProjectedPoints>
+      </Team>
+      <Team projected_rank="17" school="Elmhurst (York)">
+        <ProjectedPoints>268</ProjectedPoints>
+      </Team>
+      <Team projected_rank="18" school="Conroe The Woodlands">
+        <ProjectedPoints>272</ProjectedPoints>
+      </Team>
+      <Team projected_rank="19" school="Dakota Ridge">
+        <ProjectedPoints>278</ProjectedPoints>
+      </Team>
+      <Team projected_rank="20" school="El Paso Eastwood">
+        <ProjectedPoints>300</ProjectedPoints>
+      </Team>
+      <Team projected_rank="21" school="Western Albemarle">
+        <ProjectedPoints>302</ProjectedPoints>
+      </Team>
+      <Team projected_rank="22" school="Burnt Hills-Ballston Lake">
+        <ProjectedPoints>306</ProjectedPoints>
+      </Team>
+      <Team projected_rank="23" school="Jesuit (Oregon)">
+        <ProjectedPoints>312</ProjectedPoints>
+      </Team>
+    </Gender_Division>
+    <Gender_Division gender="Girls">
+      <Team projected_rank="1" school="Fayetteville-Manlius">
+        <ProjectedPoints>122</ProjectedPoints>
+      </Team>
+      <Team projected_rank="2" school="Summit">
+        <ProjectedPoints>127</ProjectedPoints>
+      </Team>
+      <Team projected_rank="3" school="Beavercreek">
+        <ProjectedPoints>128</ProjectedPoints>
+      </Team>
+      <Team projected_rank="4" school="Buchanan">
+        <ProjectedPoints>160</ProjectedPoints>
+      </Team>
+      <Team projected_rank="5" school="North Central">
+        <ProjectedPoints>167</ProjectedPoints>
+      </Team>
+      <Team projected_rank="6" school="Newbury Park">
+        <ProjectedPoints>181</ProjectedPoints>
+      </Team>
+      <Team projected_rank="7" school="Saratoga Springs">
+        <ProjectedPoints>189</ProjectedPoints>
+      </Team>
+      <Team projected_rank="8" school="Naperville (North)">
+        <ProjectedPoints>196</ProjectedPoints>
+      </Team>
+      <Team projected_rank="9" school="Loudoun Valley">
+        <ProjectedPoints>219</ProjectedPoints>
+      </Team>
+      <Team projected_rank="10" school="Pine Crest">
+        <ProjectedPoints>222</ProjectedPoints>
+      </Team>
+      <Team projected_rank="11" school="Niwot">
+        <ProjectedPoints>222</ProjectedPoints>
+      </Team>
+      <Team projected_rank="12" school="North Hunterdon">
+        <ProjectedPoints>231</ProjectedPoints>
+      </Team>
+      <Team projected_rank="13" school="Great Oak">
+        <ProjectedPoints>240</ProjectedPoints>
+      </Team>
+      <Team projected_rank="14" school="Southlake Carroll">
+        <ProjectedPoints>245</ProjectedPoints>
+      </Team>
+      <Team projected_rank="15" school="Jesuit">
+        <ProjectedPoints>246</ProjectedPoints>
+      </Team>
+      <Team projected_rank="16" school="Muskego">
+        <ProjectedPoints>261</ProjectedPoints>
+      </Team>
+      <Team projected_rank="17" school="Valor Christian">
+        <ProjectedPoints>267</ProjectedPoints>
+      </Team>
+      <Team projected_rank="18" school="Edina">
+        <ProjectedPoints>269</ProjectedPoints>
+      </Team>
+      <Team projected_rank="19" school="Lone Peak">
+        <ProjectedPoints>270</ProjectedPoints>
+      </Team>
+      <Team projected_rank="20" school="Ridgewood">
+        <ProjectedPoints>282</ProjectedPoints>
+      </Team>
+      <Team projected_rank="21" school="Lincoln">
+        <ProjectedPoints>311</ProjectedPoints>
+      </Team>
+      <Team projected_rank="22" school="Prosper">
+        <ProjectedPoints>399</ProjectedPoints>
+      </Team>
+    </Gender_Division>
+  </Championship_Projections>
+  <Historical_Team_Depth_Development>
+    <HistoricalProfile teamName="Loudoun Valley" years="2018">
+      Superb depth with a season average range starting from 14:55 (Runner 1) to 15:20 (Runner 5), representing an incredibly tight 25-second compression. On race day, the top 4 runners performed exceptionally within seconds of each other (14:51 to 15:05), confirming their outstanding elite pack strength.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Great Oak" years="2018">
+      Elite pack-running team. Shows extreme compression from Runner 1 (14:53) to Runner 5 (15:11), which is a mere 18 seconds. Even including Runner 6 (15:21), the spread is only 28 seconds, demonstrating world-class depth and consistent grouping.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Dakota Ridge" years="2018">
+      Led by an incredibly strong front-running duo of Austin Vancil (14:47 avg) and Connor Ohlson (14:58 avg). The remaining pack runs in a tight cluster around 15:30 to 15:35 (Ben Piegat, Riley Abrashoff, Jacob White), creating a 1-to-5 spread of 48 seconds that compressed even further during NXN to secure their podium finish.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Bishop Hendricken" years="2018">
+      A very tight top 5 roster with a 1-to-5 season average spread of only 31 seconds (15:01 to 15:32). This balanced pack structure allowed them to outperform several more top-heavy teams despite lacking a sub-14:50 front runner.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Fayetteville-Manlius" years="2018">
+      Features strong front runners Geoff Howles (14:53 avg) and Sam Otis (15:07 avg), followed by a dense three-runner pack at 15:18 (Brennan, Geehrer, Tripp). This gave them a stellar 25-second season average spread for their top 5, though an unexpected race day drop-off from key runners inflated their actual NXN team score.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Newbury Park" years="2018">
+      A historical inflection point for this program. Led by superstar Nico Young (15:00 avg, 14:24 actual) and Jace Aschbrenner (15:11 avg), backed by Ethan Ronk (15:20 avg). A moderate 1-to-5 season average spread of 48 seconds. The young team outperformed projections on race day, foreshadowing their future dominance.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="American Fork" years="2018">
+      Top-heavy structure featuring three strong front runners (Luke Grundvig 14:59, Carson Clinger 15:08, Dalton Brems 15:20) but followed by a significant 40-second gap to Runner 4 (Ethan Kelley 16:00) and Runner 5 (Ashton Hysell 16:05). This results in a wide 1-to-5 season average spread of 1 minute and 6 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="West Ranch" years="2018">
+      Features a formidable and compact top 4 of Isaiah Seidman (15:02 avg), Evan Bates (15:07 avg), Dylan Gatua (15:20 avg), and Hunter Romine (15:28 avg) with a 26-second spread. However, a major 34-second gap exists to their 5th and 6th runners (16:02 avg), making them vulnerable if any of the top 4 falter.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="The Bolles School" years="2018">
+      Led by national-caliber front runner Charles Hicks (14:43 avg, 14:35 actual). Supported well by Chase Rivera (15:11 avg) and Benjamin Foltz (15:15 avg), but shows a widening gap to Alexander Hastings (15:30 avg) and William Brady (15:55 avg), leading to a 1-to-5 spread of 1 minute 12 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Lewis and Clark" years="2018">
+      An extremely front-runner-dependent profile. Wil Smith leads with an elite 15:15 average (15:02 actual), but a massive gap of 27 seconds exists to Runner 2 Patrick North (15:42 avg) and further drop-offs to Runner 5 Danny Maxwell (16:35 avg), creating a wide 1-to-5 season spread of 1 minute 20 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="La Costa Canyon" years="2018">
+      Highly top-heavy squad with elite front-end power: Jacob Stanford (14:56 avg), Caleb Niednagel (15:04 avg), and Garrett Stanford (15:14 avg) form a superb trio. However, a massive 48-second gap separates Runner 3 from Runner 4 (James Miramontes 16:02 avg), and Runner 5 (Asher Savage) is at 16:45, leading to a 1-to-5 spread of 1 minute 49 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Mountain Vista" years="2018">
+      The most extreme front-runner profile in the field. Easton Allred is spectacular (14:30 avg, 14:24 actual), but there is an enormous 1-minute-and-14-second gap to the rest of the pack, which clusters tightly between 15:44 and 15:52 (Rouse, O'Sullivan, Dempsey, Helmerich, Montano).
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Wheaton Warrenville South" years="2018">
+      Balanced squad with a solid top-end pack. William Hauenstein (15:06 avg) and Scott Maison (15:15 avg) lead a group that finishes with Jared Peaslee (15:42 avg). The 1-to-5 spread of 36 seconds represents good overall depth but lacks a low-stick front runner.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Burnt Hills-Ballston Lake" years="2018">
+      Led by elite front runner Tyler Berg (14:50 avg, 14:53 actual) and Evan Brennan (15:06 avg). A gap of 36 seconds leads to the lower pack of Nick Hunziker (15:42 avg) and David Metacarpa (15:55 avg), resulting in a 1-to-5 season spread of 1 minute 5 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Kamiakin" years="2018">
+      Solid pack depth. Ryan Child (15:02 avg) and Stanford Smith (15:19 avg) lead a highly consistent group that finishes with Jax Weide (15:51 avg). Their 1-to-5 season spread is 49 seconds, which compressed significantly to 36 seconds at NXN to secure 2nd place in average-based scoring projections.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Central Valley" years="2018">
+      Profiled without their #1 runner Ryan Kline (15:10 avg). Led by Evan Peters (15:28 avg), with Joseph Nicholls (15:51 avg), Sheamus Mahoney (15:53 avg), and Tyler Hunter (15:55 avg) forming a tight pack. A 5th-runner drop-off to Damon Sheneman (16:20 avg) creates a 1-to-5 spread of 52 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Mounds View" years="2018">
+      Very consistent and evenly spaced progression. Austin Streit (15:02 avg) and Lukas Hessini (15:15 avg) lead Finn Sokolowski (15:19 avg), Will Sacay (15:29 avg), and Alec Nelson (15:48 avg). A solid 1-to-5 season average spread of 46 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Christian Brothers Academy" years="2018">
+      Strong top 3 with Tim McInerney (14:59 avg), Shaw Powell (15:04 avg), and Luke Reid (15:09 avg) in a tight 10-second cluster. However, a major 36-second gap to Tristan Amell (15:45 avg) and Mike Morris (15:49 avg) creates a 1-to-5 spread of 50 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Hersey" years="2018">
+      Josh Methner is an elite low-stick leader (14:42 avg, 14:36 actual). A massive gap of 33 seconds separates him from Max Svienty (15:15 avg) and Colin Safford (15:45 avg), with the 4th and 5th runners (Luis Vasquez and Josh Harden) back at 16:24-16:26, resulting in a wide 1-to-5 spread of 1 minute 44 seconds.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Southlake Carroll" years="2018">
+      Nate Lannen is the clear leader at 15:14 average. He is followed by an incredibly compressed 6-runner pack from Jack Myers (15:45 avg) to Antonio Florcruz (15:54 avg) with an astonishing 9-second spread from Runner 2 to Runner 7. This represents excellent team depth, though separated from their front runner.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="Middleton" years="2018">
+      Caleb Easton leads at 15:05 average. The pack follows with Roman Ystenes (15:38 avg), Zachary Leffel (15:44 avg), Egan Johnson (15:50 avg), and Peter Hoferle (15:50 avg). The team has a solid 45-second 1-to-5 season spread, but Hoferle's race day DNF severely impacted their actual score.
+    </HistoricalProfile>
+    <HistoricalProfile teamName="El Paso Eastwood" years="2018">
+      Incredibly compact top 4 of Elias Perez (15:23 avg), Kayn Quinones (15:23 avg), Sergio Leon Cuartas (15:24 avg), and Juan Olmos (15:26 avg) with only a 3-second spread. However, their 5th runner Eddie Gallegos is at 15:42 (19-second gap) and 6th Nathan Hernandez is at 15:51 avg, making their score highly sensitive to 5th-man performance.
+    </HistoricalProfile>
+  </Historical_Team_Depth_Development>
+  <Runner_Profiles>
+    <Runner name="NICO YOUNG" school="Newbury Park (CA)" gender="Boys">
+      <SeasBest>14:48</SeasBest>
+      <SeasAve>15:00</SeasAve>
+      <Seas25Pct>14:54</Seas25Pct>
+      <Consistency_Profile>Moderate variance during the regular season, with a standard deviation spanning from 14:45 to 15:15, but showed an extraordinary ceiling by exploding to a 14:24 actual time at NXN.</Consistency_Profile>
+    </Runner>
+    <Runner name="JOSH METHNER" school="Hersey (IL)" gender="Boys">
+      <SeasBest>14:30</SeasBest>
+      <SeasAve>14:42</SeasAve>
+      <Seas25Pct>14:36</Seas25Pct>
+      <Consistency_Profile>Extremely consistent and tightly clustered range with narrow regular season standard deviation (14:35 to 14:50), which was validated by a superb 14:36 race at NXN.</Consistency_Profile>
+    </Runner>
+    <Runner name="AUSTIN VANCIL" school="Dakota Ridge (CO)" gender="Boys">
+      <SeasBest>14:35</SeasBest>
+      <SeasAve>14:47</SeasAve>
+      <Seas25Pct>14:41</Seas25Pct>
+      <Consistency_Profile>Superb consistency with very narrow error bars (14:42 to 14:52). Performed at his absolute peak at NXN, running an outstanding 14:28.</Consistency_Profile>
+    </Runner>
+    <Runner name="CHARLES HICKS" school="The Bolles School (FL)" gender="Boys">
+      <SeasBest>14:35</SeasBest>
+      <SeasAve>14:43</SeasAve>
+      <Seas25Pct>14:39</Seas25Pct>
+      <Consistency_Profile>Highly consistent elite runner with tight Whisker spreads. Delivered an exceptional 14:35 performance at NXN, matching his season-best expectations.</Consistency_Profile>
+    </Runner>
+    <Runner name="EASTON ALLRED" school="Mountain Vista (CO)" gender="Boys">
+      <SeasBest>14:20</SeasBest>
+      <SeasAve>14:30</SeasAve>
+      <Seas25Pct>14:25</Seas25Pct>
+      <Consistency_Profile>Incredibly consistent and reliable elite front runner. Standard deviation is remarkably narrow (14:25 to 14:35), proving his world-class consistency which was capped with a 14:24 at NXN.</Consistency_Profile>
+    </Runner>
+    <Runner name="TYLER BERG" school="Burnt Hills-Ballston Lake (NY)" gender="Boys">
+      <SeasBest>14:40</SeasBest>
+      <SeasAve>14:50</SeasAve>
+      <Seas25Pct>14:45</Seas25Pct>
+      <Consistency_Profile>Very consistent front-running performance with a tight standard deviation range (14:40 to 15:00). Finished right on expectation at NXN with a 14:53.</Consistency_Profile>
+    </Runner>
+    <Runner name="WIL SMITH" school="Lewis and Clark (WA)" gender="Boys">
+      <SeasBest>14:55</SeasBest>
+      <SeasAve>15:15</SeasAve>
+      <Seas25Pct>15:05</Seas25Pct>
+      <Consistency_Profile>Excellent consistency as a front runner, with a tight season average profile that allowed him to drop a brilliant 15:02 on the challenging NXN course.</Consistency_Profile>
+    </Runner>
+  </Runner_Profiles>
+</XC_Sabermetrics_Compilation>

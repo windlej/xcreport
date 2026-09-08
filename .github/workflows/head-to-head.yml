@@ -1,0 +1,67 @@
+name: Head-to-head report (read-only)
+
+# Builds a sabermetrics head-to-head report + PNG straight from the Turso
+# production database (same secret env as import-meets.yml / scrape.yml) and
+# uploads them as a workflow artifact. The report script is read-only by
+# construction (SELECT-only), so this can never mutate production data.
+# Run by hand with:  gh workflow run head-to-head.yml
+
+on:
+  workflow_dispatch:
+    inputs:
+      team-a:
+        description: "Team A (order irrelevant)"
+        type: string
+        default: Mead
+      team-b:
+        description: "Team B"
+        type: string
+        default: Lewis and Clark
+      gender:
+        description: "Gender"
+        type: choice
+        default: M
+        options:
+          - M
+          - F
+      season:
+        description: "Season year (empty = latest season with data)"
+        type: string
+        default: ""
+      sims:
+        description: "Monte Carlo simulations"
+        type: number
+        default: 10000
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install analytics dependencies
+        working-directory: analytics
+        run: pip install -r requirements.txt
+
+      - name: Run head-to-head report (read-only against Turso)
+        working-directory: analytics
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          python head_to_head_report.py \
+            --team-a "${{ inputs.team-a }}" \
+            --team-b "${{ inputs.team-b }}" \
+            --gender "${{ inputs.gender }}" \
+            --season "${{ inputs.season }}" \
+            --sims "${{ inputs.sims }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: head-to-head-report
+          path: analytics/output/
+          if-no-files-found: error

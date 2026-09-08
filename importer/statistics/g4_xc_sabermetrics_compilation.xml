@@ -1,0 +1,268 @@
+<?xml version="1.0" ?>
+<XC_Sabermetrics_Compilation>
+  <Metadata>
+    <BatchName>Batch 4: Washington State XC Championships Projections</BatchName>
+    <SourceNote>Based on regular season XC_Sabermetrics by Eric Hill (@eric13hill)</SourceNote>
+  </Metadata>
+  <Championship_Projections event="2018 WA State Championships - 4A Division">
+    <Gender_Division gender="Boys">
+      <Team projected_rank="1" school="Lewis and Clark">
+        <ProjectedPoints>93</ProjectedPoints>
+      </Team>
+      <Team projected_rank="2" school="Camas">
+        <ProjectedPoints>97</ProjectedPoints>
+      </Team>
+      <Team projected_rank="3" school="Central Valley">
+        <ProjectedPoints>104</ProjectedPoints>
+      </Team>
+      <Team projected_rank="4" school="Redmond">
+        <ProjectedPoints>127</ProjectedPoints>
+      </Team>
+      <Team projected_rank="5" school="Tahoma">
+        <ProjectedPoints>153</ProjectedPoints>
+      </Team>
+      <Team projected_rank="6" school="Henry Jackson">
+        <ProjectedPoints>163</ProjectedPoints>
+      </Team>
+      <Team projected_rank="7" school="Mead">
+        <ProjectedPoints>170</ProjectedPoints>
+      </Team>
+      <Team projected_rank="8" school="Glacier Peak">
+        <ProjectedPoints>217</ProjectedPoints>
+      </Team>
+      <Team projected_rank="9" school="Olympia">
+        <ProjectedPoints>238</ProjectedPoints>
+      </Team>
+      <Team projected_rank="10" school="Bellarmine Prep">
+        <ProjectedPoints>259</ProjectedPoints>
+      </Team>
+      <Team projected_rank="11" school="Mt Si">
+        <ProjectedPoints>274</ProjectedPoints>
+      </Team>
+      <Team projected_rank="12" school="Issaquah">
+        <ProjectedPoints>288</ProjectedPoints>
+      </Team>
+      <Team projected_rank="13" school="South Kitsap">
+        <ProjectedPoints>300</ProjectedPoints>
+      </Team>
+      <Team projected_rank="14" school="West Valley (Yakima)">
+        <ProjectedPoints>306</ProjectedPoints>
+      </Team>
+      <Team projected_rank="15" school="Enumclaw">
+        <ProjectedPoints>351</ProjectedPoints>
+      </Team>
+      <Team projected_rank="16" school="Curtis">
+        <ProjectedPoints>353</ProjectedPoints>
+      </Team>
+    </Gender_Division>
+  </Championship_Projections>
+  <Championship_Projections event="2018 WA State Championships - 3A Division">
+    <Gender_Division gender="Boys">
+      <Team projected_rank="1" school="Kamiakin">
+        <ProjectedPoints>32</ProjectedPoints>
+      </Team>
+      <Team projected_rank="2" school="Edmonds-Woodway">
+        <ProjectedPoints>61</ProjectedPoints>
+      </Team>
+      <Team projected_rank="3" school="Arlington">
+        <ProjectedPoints>79</ProjectedPoints>
+      </Team>
+      <Team projected_rank="4" school="North Central">
+        <ProjectedPoints>111</ProjectedPoints>
+      </Team>
+      <Team projected_rank="5" school="Interlake">
+        <ProjectedPoints>182</ProjectedPoints>
+      </Team>
+      <Team projected_rank="6" school="Lakeside (Seattle)">
+        <ProjectedPoints>202</ProjectedPoints>
+      </Team>
+      <Team projected_rank="7" school="Bainbridge">
+        <ProjectedPoints>216</ProjectedPoints>
+      </Team>
+      <Team projected_rank="8" school="Snohomish">
+        <ProjectedPoints>244</ProjectedPoints>
+      </Team>
+      <Team projected_rank="9" school="Bishop Blanchet">
+        <ProjectedPoints>282</ProjectedPoints>
+      </Team>
+      <Team projected_rank="10" school="Ballard">
+        <ProjectedPoints>303</ProjectedPoints>
+      </Team>
+      <Team projected_rank="11" school="Lake Washington">
+        <ProjectedPoints>312</ProjectedPoints>
+      </Team>
+      <Team projected_rank="12" school="Stadium">
+        <ProjectedPoints>314</ProjectedPoints>
+      </Team>
+      <Team projected_rank="13" school="Shelton">
+        <ProjectedPoints>379</ProjectedPoints>
+      </Team>
+      <Team projected_rank="14" school="Central Kitsap">
+        <ProjectedPoints>386</ProjectedPoints>
+      </Team>
+      <Team projected_rank="15" school="Bellevue">
+        <ProjectedPoints>396</ProjectedPoints>
+      </Team>
+      <Team projected_rank="16" school="Kelso">
+        <ProjectedPoints>403</ProjectedPoints>
+      </Team>
+      <Team projected_rank="17" school="Mercer Island">
+        <ProjectedPoints>419</ProjectedPoints>
+      </Team>
+      <Team projected_rank="18" school="Peninsula">
+        <ProjectedPoints>440</ProjectedPoints>
+      </Team>
+    </Gender_Division>
+  </Championship_Projections>
+  <Championship_Projections event="2018 WA State Championships - Combined Classification">
+    <Gender_Division gender="Boys">
+      <Team projected_rank="1" school="Kamiakin">
+        <ProjectedPoints>77</ProjectedPoints>
+      </Team>
+      <Team projected_rank="2" school="Edmonds-Woodway">
+        <ProjectedPoints>152</ProjectedPoints>
+      </Team>
+      <Team projected_rank="3" school="Lewis and Clark">
+        <ProjectedPoints>153</ProjectedPoints>
+      </Team>
+      <Team projected_rank="4" school="Camas">
+        <ProjectedPoints>157</ProjectedPoints>
+      </Team>
+      <Team projected_rank="5" school="Central Valley">
+        <ProjectedPoints>169</ProjectedPoints>
+      </Team>
+      <Team projected_rank="6" school="Arlington">
+        <ProjectedPoints>200</ProjectedPoints>
+      </Team>
+      <Team projected_rank="7" school="Redmond">
+        <ProjectedPoints>204</ProjectedPoints>
+      </Team>
+      <Team projected_rank="8" school="Tahoma">
+        <ProjectedPoints>254</ProjectedPoints>
+      </Team>
+      <Team projected_rank="9" school="Henry Jackson">
+        <ProjectedPoints>272</ProjectedPoints>
+      </Team>
+      <Team projected_rank="10" school="North Central">
+        <ProjectedPoints>280</ProjectedPoints>
+      </Team>
+      <Team projected_rank="11" school="Mead">
+        <ProjectedPoints>286</ProjectedPoints>
+      </Team>
+      <Team projected_rank="12" school="Glacier Peak">
+        <ProjectedPoints>373</ProjectedPoints>
+      </Team>
+      <Team projected_rank="13" school="Olympia">
+        <ProjectedPoints>412</ProjectedPoints>
+      </Team>
+      <Team projected_rank="14" school="Interlake">
+        <ProjectedPoints>446</ProjectedPoints>
+      </Team>
+      <Team projected_rank="15" school="Bellarmine Prep">
+        <ProjectedPoints>456</ProjectedPoints>
+      </Team>
+      <Team projected_rank="16" school="Lakeside (Seattle)">
+        <ProjectedPoints>475</ProjectedPoints>
+      </Team>
+      <Team projected_rank="17" school="Mt Si">
+        <ProjectedPoints>489</ProjectedPoints>
+      </Team>
+      <Team projected_rank="18" school="Issaquah">
+        <ProjectedPoints>519</ProjectedPoints>
+      </Team>
+      <Team projected_rank="19" school="Bainbridge">
+        <ProjectedPoints>519</ProjectedPoints>
+      </Team>
+      <Team projected_rank="20" school="South Kitsap">
+        <ProjectedPoints>529</ProjectedPoints>
+      </Team>
+      <Team projected_rank="21" school="West Valley (Yakima)">
+        <ProjectedPoints>537</ProjectedPoints>
+      </Team>
+      <Team projected_rank="22" school="Snohomish">
+        <ProjectedPoints>580</ProjectedPoints>
+      </Team>
+      <Team projected_rank="23" school="Enumclaw">
+        <ProjectedPoints>610</ProjectedPoints>
+      </Team>
+      <Team projected_rank="24" school="Curtis">
+        <ProjectedPoints>628</ProjectedPoints>
+      </Team>
+      <Team projected_rank="25" school="Stadium">
+        <ProjectedPoints>630</ProjectedPoints>
+      </Team>
+      <Team projected_rank="26" school="Bishop Blanchet">
+        <ProjectedPoints>665</ProjectedPoints>
+      </Team>
+      <Team projected_rank="27" school="Ballard">
+        <ProjectedPoints>701</ProjectedPoints>
+      </Team>
+      <Team projected_rank="28" school="Lake Washington">
+        <ProjectedPoints>711</ProjectedPoints>
+      </Team>
+      <Team projected_rank="29" school="Kelso">
+        <ProjectedPoints>818</ProjectedPoints>
+      </Team>
+      <Team projected_rank="30" school="Shelton">
+        <ProjectedPoints>820</ProjectedPoints>
+      </Team>
+      <Team projected_rank="31" school="Central Kitsap">
+        <ProjectedPoints>826</ProjectedPoints>
+      </Team>
+      <Team projected_rank="32" school="Bellevue">
+        <ProjectedPoints>878</ProjectedPoints>
+      </Team>
+      <Team projected_rank="33" school="Mercer Island">
+        <ProjectedPoints>922</ProjectedPoints>
+      </Team>
+      <Team projected_rank="34" school="Peninsula">
+        <ProjectedPoints>952</ProjectedPoints>
+      </Team>
+    </Gender_Division>
+  </Championship_Projections>
+  <Historical_Team_Depth_Development>
+    <HistoricalProfile teamName="Kamiakin" years="2018">Based on the Kamiakin team roster performance data across multiple championship-level courses (including Sun Willows, NXR Northwest, and NXN Glendoveer), the trajectory of runners 1 through 7 shows a highly developed pack structure: - Runners 1 through 3 (Ryan Child, Porter Grigg, Stanford Smith) form an elite front-running pack. Their times are exceptionally compressed, running 14:55.4, 15:01.6, and 15:03.0 respectively at the Sun Willows 5K State course (a very tight 7.6-second spread). - There is a clear gap of approximately 32.8 seconds between Runner 3 (Stanford Smith, 15:03.0) and Runner 4 (Jax Weide, 15:35.8) at the State meet. - Runners 4 through 7 (Jax Weide, Peyton Hill, Andrew Larson, Isaac Teeples) form an extremely effective secondary pack, compressing from 15:35.8 to 15:57.4 (a 21.6-second spread). This level of depth, with all top 7 runners finishing under 16:00 on the state course, underpins their dominant projected 3A team score of 32 points.</HistoricalProfile>
+  </Historical_Team_Depth_Development>
+  <Runner_Profiles>
+    <Runner name="Jonas Price" school="Eisenhower" gender="Boys">
+      <SeasBest>14:49</SeasBest>
+      <Consistency_Profile>Tight, consistent front-runner. Finished 1st in Regionals with 14:49.1.</Consistency_Profile>
+    </Runner>
+    <Runner name="Joe Waskom" school="Mt Si" gender="Boys">
+      <SeasBest>14:51</SeasBest>
+      <Consistency_Profile>Extremely consistent elite competitor. Finished 2nd in Regionals in 14:51.9, just 2.7s behind the leader.</Consistency_Profile>
+    </Runner>
+    <Runner name="Luke Houser" school="Woodinville" gender="Boys">
+      <SeasBest>14:51</SeasBest>
+      <Consistency_Profile>Consistent elite competitor. Finished 3rd in Regionals in 14:51.9, tied with Joe Waskom.</Consistency_Profile>
+    </Runner>
+    <Runner name="Wil Smith" school="Lewis and Clark" gender="Boys">
+      <SeasBest>14:56</SeasBest>
+      <Consistency_Profile>Highly consistent. Finished 4th in Regionals in 14:56.3.</Consistency_Profile>
+    </Runner>
+    <Runner name="Ryan Child" school="Kamiakin" gender="Boys">
+      <SeasBest>14:55</SeasBest>
+      <Consistency_Profile>Elite and highly consistent progression across major championship meets, recording 14:55.4 at State (Sun Willows), 15:18.4 at NXR Northwest, and 15:45.8 at NXN.</Consistency_Profile>
+    </Runner>
+    <Runner name="Porter Grigg" school="Kamiakin" gender="Boys">
+      <SeasBest>15:01</SeasBest>
+      <Consistency_Profile>Extremely reliable pack runner, staying close to Ryan Child. Logged 15:01.6 at State, 15:24.7 at NXR Northwest, and 15:52.4 at NXN.</Consistency_Profile>
+    </Runner>
+    <Runner name="Stanford Smith" school="Kamiakin" gender="Boys">
+      <SeasBest>15:03</SeasBest>
+      <Consistency_Profile>Very consistent front-three scorer. Ran 15:03.0 at State, 15:26.1 at NXR Northwest, and 15:53.8 at NXN.</Consistency_Profile>
+    </Runner>
+    <Runner name="Jax Weide" school="Kamiakin" gender="Boys">
+      <SeasBest>15:35</SeasBest>
+      <Consistency_Profile>Consistent leader of the second pack. Ran 15:35.8 at State and 15:59.8 at NXR Northwest.</Consistency_Profile>
+    </Runner>
+    <Runner name="Peyton Hill" school="Kamiakin" gender="Boys">
+      <SeasBest>15:52</SeasBest>
+      <Consistency_Profile>Consistent scorer. Logged 15:52.1 at State and 16:16.5 at NXR Northwest.</Consistency_Profile>
+    </Runner>
+    <Runner name="Isaac Teeples" school="Kamiakin" gender="Boys">
+      <SeasBest>15:57</SeasBest>
+      <Consistency_Profile>Consistent, high-potential freshman. Recorded 15:57.4 at State and 16:22.0 at NXR Northwest.</Consistency_Profile>
+    </Runner>
+  </Runner_Profiles>
+</XC_Sabermetrics_Compilation>

@@ -17,5 +17,7 @@ data/xcreport.db-info
 # never committed.
 scraper/.chrome-profile/
 importer/.venv/
+analytics/.venv/
+analytics/output/
 __pycache__/
 *.pyc

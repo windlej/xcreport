@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<XC_Sabermetrics_Compilation>
+  <Metadata>
+    <BatchName>Batch 2: WA State Championships and NXN 2019 Projections</BatchName>
+    <SourceNote>Based on regular season XC_Sabermetrics by Eric Hill (@eric13hill)</SourceNote>
+  </Metadata>
+
+  <Championship_Projections event="Nike Cross Nationals (NXN) 2019">
+    <Gender_Division gender="Boys">
+      <!-- Teams sorted by their actual finishing rank in Image 89 -->
+      <Team projected_rank="3" school="Newbury Park">
+        <ProjectedPoints>125</ProjectedPoints>
+        <ActualPoints>128</ActualPoints>
+        <ActualRank>1</ActualRank>
+      </Team>
+      <Team projected_rank="2" school="Great Oak">
+        <ProjectedPoints>113</ProjectedPoints>
+        <ActualPoints>132</ActualPoints>
+        <ActualRank>2</ActualRank>
+      </Team>
+      <Team projected_rank="9" school="Corner Canyon">
+        <ProjectedPoints>227</ProjectedPoints>
+        <ActualPoints>142</ActualPoints>
+        <ActualRank>3</ActualRank>
+      </Team>
+      <Team projected_rank="5" school="St. Charles (East)">
+        <ProjectedPoints>154</ProjectedPoints>
+        <ActualPoints>163</ActualPoints>
+        <ActualRank>4</ActualRank>
+      </Team>
+      <Team projected_rank="21" school="Western Albemarle">
+        <ProjectedPoints>302</ProjectedPoints>
+        <ActualPoints>213</ActualPoints>
+        <ActualRank>5</ActualRank>
+      </Team>
+      <Team projected_rank="4" school="LaSalle Academy">
+        <ProjectedPoints>152</ProjectedPoints>
+        <ActualPoints>226</ActualPoints>
+        <ActualRank>6</ActualRank>
+      </Team>
+      <Team projected_rank="19" school="Dakota Ridge">
+        <ProjectedPoints>278</ProjectedPoints>
+        <ActualPoints>236</ActualPoints>
+        <ActualRank>7</ActualRank>
+      </Team>
+      <Team projected_rank="14" school="Dana Hills">
+        <ProjectedPoints>258</ProjectedPoints>
+        <ActualPoints>247</ActualPoints>
+        <ActualRank>8</ActualRank>
+      </Team>
+      <Team projected_rank="13" school="Wheaton Warrenville South">
+        <ProjectedPoints>254</ProjectedPoints>
+        <ActualPoints>253</ActualPoints>
+        <ActualRank>9</ActualRank>
+      </Team>
+      <Team projected_rank="1" school="Loudoun Valley">
+        <ProjectedPoints>94</ProjectedPoints>
+        <ActualPoints>255</ActualPoints>
+        <ActualRank>10</ActualRank>
+      </Team>
+      <Team projected_rank="7" school="Fayetteville-Manlius">
+        <ProjectedPoints>183</ProjectedPoints>
+        <ActualPoints>274</ActualPoints>
+        <ActualRank>11</ActualRank>
+      </Team>
+      <Team projected_rank="17" school="Elmhurst (York)">
+        <ProjectedPoints>268</ProjectedPoints>
+        <ActualPoints>275</ActualPoints>
+        <ActualRank>12</ActualRank>
+      </Team>
+      <Team projected_rank="16" school="Mountain Vista">
+        <ProjectedPoints>261</ProjectedPoints>
+        <ActualPoints>284</ActualPoints>
+        <ActualRank>13</ActualRank>
+      </Team>
+      <Team projected_rank="12" school="Southlake Carroll">
+        <ProjectedPoints>247</ProjectedPoints>
+        <ActualPoints>285</ActualPoints>
+        <ActualRank>14</ActualRank>
+      </Team>
+      <Team projected_rank="18" school="Conroe The Woodlands">
+        <ProjectedPoints>272</ProjectedPoints>
+        <ActualPoints>316</ActualPoints>
+        <ActualRank>15</ActualRank>
+      </Team>
+      <Team projected_rank="11" school="Christian Brothers Academy">
+        <ProjectedPoints>238</ProjectedPoints>
+        <ActualPoints>327</ActualPoints>
+        <ActualRank>16</ActualRank>
+      </Team>
+      <Team projected_rank="23" school="Jesuit (Oregon)">
+        <ProjectedPoints>312</ProjectedPoints>
+        <ActualPoints>386</ActualPoints>
+        <ActualRank>17</ActualRank>
+      </Team>
+      <Team projected_rank="22" school="Burnt Hills-Ballston Lake">
+        <ProjectedPoints>306</ProjectedPoints>
+        <ActualPoints>407</ActualPoints>
+        <ActualRank>18</ActualRank>
+      </Team>
+      <Team projected_rank="15" school="Mounds View">
+        <ProjectedPoints>260</ProjectedPoints>
+        <ActualPoints>415</ActualPoints>
+        <ActualRank>19</ActualRank>
+      </Team>
+      <Team projected_rank="6" school="Kamiakin">
+        <ProjectedPoints>168</ProjectedPoints>
+        <ActualPoints>434</ActualPoints>
+        <ActualRank>20</ActualRank>
+      </Team>
+      <Team projected_rank="8" school="Stevens Point">
+        <ProjectedPoints>219</ProjectedPoints>
+        <ActualPoints>491</ActualPoints>
+        <ActualRank>21</ActualRank>
+      </Team>
+      <Team projected_rank="20" school="El Paso Eastwood">
+        <ProjectedPoints>300</ProjectedPoints>
+        <ActualPoints>581</ActualPoints>
+        <ActualRank>22</ActualRank>
+      </Team>
+    </Gender_Division>
+  </Championship_Projections>
+
+  <Historical_Team_Depth_Development>
+    <HistoricalProfile teamName="Kamiakin" years="2005-2021">
+      Kamiakin shows a dual-phase depth progression. In the early era (2005-2006), team times are high across the board (Runner 1 is at 16.1 min, Runner 7 at 17.4 min in 2006). Between 2006 and 2011, their front-runner shows rapid, elite development, culminating in an extremely fast 14.4-minute mark in 2011. However, this period is marked by an enormous performance gap, with a spread of nearly two minutes between Runner 1 (14.4 min) and Runners 5-7 (16.2-16.4 min). From 2012 onwards, Kamiakin shifts toward a tight pack dynamic. During the mid-to-late 2010s (particularly 2019), the spread between runners 2 through 7 compresses significantly (Runner 1 at 14.8 min and Runner 5 at 15.4 min), indicating strong pack depth. By 2021, the front-runner is extremely fast at 14.2 min, while the spread to Runner 7 widens back to 16.4 min, but the 2-5 compression remains solid.
+    </HistoricalProfile>
+  </Historical_Team_Depth_Development>
+
+  <Runner_Profiles>
+    <Runner name="Katelyn Tuohy" school="North Rockland (NY)" gender="Girls">
+      <SeasBest>15.1</SeasBest>
+      <SeasAve>15.5</SeasAve>
+      <Seas25Pct>15.3</Seas25Pct>
+      <Consistency_Profile>Tuohy shows exceptional, elite-level consistency. In her dominant 2018 season, her times are highly compressed with almost all performances clustered tightly between 15.1 and 15.8 minutes. She operates in a narrow range with extremely rare low outliers, showcasing a highly reliable performance baseline.</Consistency_Profile>
+    </Runner>
+    <Runner name="Peter Hogan" school="Bishop Blanchet &amp; Gonzaga" gender="Boys">
+      <SeasBest>14.6</SeasBest>
+      <SeasAve>14.9</SeasAve>
+      <Seas25Pct>14.8</Seas25Pct>
+      <Consistency_Profile>Hogan showcases steady career development and strong consistency. Starting with times near 18.0 minutes in 2013, he underwent steep early improvement down to 15.2 minutes in 2015. In his college years (2016-2020), his performance range is highly consistent, stabilizing between 14.5 and 15.3 minutes with tight clustering around his 14.9-minute average.</Consistency_Profile>
+    </Runner>
+    <Runner name="Edward Cheserek" school="St. Benedict's Prep" gender="Boys">
+      <SeasBest>13.9</SeasBest>
+      <SeasAve>14.1</SeasAve>
+      <Seas25Pct>14.0</Seas25Pct>
+      <Consistency_Profile>Cheserek exhibits legendary, flat-line consistency. Throughout his high school career from 2010 to 2012, his difficulty-corrected times barely fluctuate, staying remarkably tight in the 13.9 to 14.3-minute range, demonstrating an almost unmatched performance floor.</Consistency_Profile>
+    </Runner>
+    <Runner name="Nico Young" school="Newbury Park (CA)" gender="Boys">
+      <SeasBest>14.0</SeasBest>
+      <SeasAve>14.2</SeasAve>
+      <Seas25Pct>14.1</Seas25Pct>
+      <Consistency_Profile>Young displays a classic high-improvement trajectory with an extremely tight elite range at his peak. After dropping his times from 16.2 minutes in 2017, his senior season in 2019/2020 features a highly condensed cluster of points between 14.0 and 14.3 minutes, indicating superb consistency at the highest level.</Consistency_Profile>
+    </Runner>
+    <Runner name="Jonas Price" school="Yakima (WA)" gender="Boys">
+      <SeasBest>14.1</SeasBest>
+      <SeasAve>14.4</SeasAve>
+      <Seas25Pct>14.3</Seas25Pct>
+      <Consistency_Profile>Price shows high consistency early in the 2019 season, holding a steady range between 14.3 and 14.5 minutes through mid-October. However, his consistency profile exhibits a rise in times towards the end of the season, reaching 15.1 minutes in November, indicating that his peak performance occurred earlier in the season.</Consistency_Profile>
+    </Runner>
+    <Runner name="Wil Smith" school="Lewis &amp; Clark (WA)" gender="Boys">
+      <SeasBest>14.7</SeasBest>
+      <SeasAve>15.2</SeasAve>
+      <Seas25Pct>15.0</Seas25Pct>
+      <Consistency_Profile>Smith shows a highly volatile consistency profile with a wide range of performance throughout the season, starting at 15.5 minutes and fluctuating. Despite this variability, his trajectory shows a perfectly timed peak, dropping dramatically to his season best of 14.7 minutes at the early November championship.</Consistency_Profile>
+    </Runner>
+    <Runner name="Claudia Lane" school="Malibu (CA)" gender="Girls">
+      <SeasBest>15.8</SeasBest>
+      <SeasAve>16.2</SeasAve>
+      <Seas25Pct>16.0</Seas25Pct>
+      <Consistency_Profile>Lane demonstrates a tight, highly consistent competitive range at her peak. After running times between 16.2 and 16.8 minutes in 2016, she compressed her range in 2017 to hover tightly between 15.8 and 16.0 minutes, indicating strong mechanical consistency and elite focus.</Consistency_Profile>
+    </Runner>
+  </Runner_Profiles>
+</XC_Sabermetrics_Compilation>
