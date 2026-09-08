@@ -13,10 +13,11 @@ Usage:
     --course "Plantes Ferry Sports Complex" --level league --season 2025 \
     [--classification 4A] [--dry-run]
 
-Meet metadata (name/date/course_id) is normally read from the enriched CSV's
+Meet metadata (name/date/course_id/url) is normally read from the enriched CSV's
 header rows (see parse_csv.py) — the --meet/--date/--course flags are then
 optional overrides. A meet with no header rows in the file falls back to the
-flags exactly as before.
+flags exactly as before. A meet_url metadata cell seeds the Athletic.net meet
+ID for dedup, same as --url.
 
 Gender/heat label are normally read straight from each race's header row
 in the CSV (e.g. "5,000 Meters Boys Varsity"); pass --gender/--heat-label
@@ -65,6 +66,10 @@ def parse_args():
         # normalize to ISO.
         args.date = _iso_date(csv_date)
     args.course_id = meta.get("course_id") or None
+    if args.url is None and meta.get("meet_url"):
+        # The enriched CSV can carry the meet URL in its metadata rows,
+        # seeding the Athletic.net meet ID for dedup like --url would.
+        args.url = meta.get("meet_url")
 
     if not args.meet:
         p.error("--meet is required when the CSV has no meet_name metadata row")
@@ -115,9 +120,15 @@ def resolve_school_id(conn, name, athletic_net_id=None):
         print(f"    Using Athletic.net team ID from spreadsheet: {athletic_net_id}")
         prompt = None
     else:
-        prompt = input(
-            f"    Athletic.net team ID for '{name}'? (from its /team/<ID>/cross-country URL — Enter to skip): "
-        ).strip()
+        try:
+            prompt = input(
+                f"    Athletic.net team ID for '{name}'? (from its /team/<ID>/cross-country URL — Enter to skip): "
+            ).strip()
+        except EOFError:
+            # Non-interactive runs (CI, scripted import) can't answer — treat
+            # as Enter/skip rather than crashing the whole import.
+            print("    No terminal available; skipping team ID.")
+            prompt = None
     school_id = db.upsert_school(conn, name, athletic_net_id=athletic_net_id or prompt or None)
     _school_cache[key] = school_id
     return school_id

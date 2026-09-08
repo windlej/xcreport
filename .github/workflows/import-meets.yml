@@ -1,0 +1,59 @@
+name: Import meet result CSVs
+
+# Imports every meet-results CSV dropped into meets/ against the Turso
+# production database (same secret env as import-csv.yml / scrape.yml).
+# Triggers on any push touching meets/ — one file per meet, so a push adds
+# the new meet's results. Re-imports are idempotent (upserts dedupe on the
+# meet URL/name+season slug), so editing a CSV and pushing again is safe.
+# Run by hand with:  gh workflow run import-meets.yml
+
+on:
+  push:
+    paths:
+      - meets/**.csv
+  workflow_dispatch:
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install importer dependencies
+        working-directory: importer
+        run: pip install -r requirements.txt
+
+      - name: Import every meet CSV in meets/
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(meets/*.csv)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No CSVs found in meets/ — nothing to import."
+            exit 0
+          fi
+          echo "Importing ${#files[@]} meet CSV(s)..."
+          failures=0
+          for f in "${files[@]}"; do
+            echo ""
+            echo "==================================================="
+            echo "== $f"
+            echo "==================================================="
+            if python importer/import_csv.py --file "$f"; then
+              echo "[ok] $f"
+            else
+              echo "[FAILED] $f"
+              failures=$((failures + 1))
+            fi
+          done
+          echo ""
+          echo "--- Summary: ${#files[@]} file(s), $failures failed. ---"
+          if [ "$failures" -gt 0 ]; then
+            exit 1
+          fi

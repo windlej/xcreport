@@ -83,7 +83,10 @@ RESULT_ID_RE = re.compile(r"^[A-Za-z0-9]{10,}$")
 # The 3 trailing cells (indexes 7, 8, 9) are the ID columns.
 ID_COL_ATHLETE, ID_COL_RESULT, ID_COL_SCHOOL = 7, 8, 9
 
-MEET_META_COLS = {"meet_name": 0, "meet_date": 1, "course_id": 2}
+# Column (index) positions for the optional meet-level metadata rows at the
+# top of an enriched CSV. meet_url is optional — when present it seeds the
+# Athletic.net meet ID for dedup, exactly like --url on the CLI.
+MEET_META_COLS = {"meet_name": 0, "meet_date": 1, "course_id": 2, "meet_url": 3}
 
 
 def _is_meta_row(raw_row):
@@ -92,15 +95,15 @@ def _is_meta_row(raw_row):
 
 
 def parse_meet_meta(csv_path):
-    """Reads the meet_name / meet_date / course_id header+value rows at the
-    top of an enriched CSV. Returns a dict (keys may be absent) or {} if the
-    file isn't in the enriched format.
+    """Reads the meet metadata header+value rows at the top of an enriched
+    CSV. Returns a dict (keys may be absent) or {} if the file isn't in the
+    enriched format.
 
     Layout: a header row whose first cell is "meet_name" (the other cells are
     the spreadsheet export's column headers), followed by one value row with
     the meet's actual metadata in the matching columns:
-        meet_name,meet_date,course_id,...
-        <name>,"Sat, Nov 8, 2025",1,...
+        meet_name,meet_date,course_id,meet_url,...
+        <name>,"Sat, Nov 8, 2025",1,https://www.athletic.net/CrossCountry/meet/265668,...
     """
     meta = {}
     try:
