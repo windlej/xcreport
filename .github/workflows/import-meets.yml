@@ -12,6 +12,15 @@ on:
     paths:
       - meets/**.csv
   workflow_dispatch:
+    inputs:
+      ratings:
+        description: "Speed-rating recompute scope (use 'all' after backfilling past seasons, 'none' for imports-only)"
+        type: choice
+        default: current-season
+        options:
+          - current-season
+          - all
+          - none
 
 jobs:
   import:
@@ -73,9 +82,14 @@ jobs:
         working-directory: scraper
         run: npm ci
 
-      - name: Recompute speed ratings for the current season
+      - name: Recompute speed ratings
         working-directory: scraper
-        run: npm run compute:ratings -- --season $(date +%Y)
+        run: |
+          case "${{ github.event_name == 'workflow_dispatch' && inputs.ratings || 'current-season' }}" in
+            all)   npm run compute:ratings -- --all ;;
+            none)  echo "Skipping speed rating recompute (ratings=none)." ;;
+            *)     npm run compute:ratings -- --season $(date +%Y) ;;
+          esac
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
