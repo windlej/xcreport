@@ -8,8 +8,8 @@ const courses = await getAllCourses();
 function correctionLabel(sec: number | null) {
   if (sec == null) return { text: 'Not yet calibrated', color: '#6e6e78' };
   if (sec === 0) return { text: 'Reference', color: '#2ecc71' };
-  if (sec < 0) return { text: `${sec}s (faster)`, color: '#f0ede8' };
-  return { text: `+${sec}s (slower)`, color: '#e74c3c' };
+  if (sec > 0) return { text: `+${sec}s (fast)`, color: '#2ecc71' };
+  return { text: `${sec}s (slow)`, color: '#e74c3c' };
 }
 ---
 

@@ -54,8 +54,8 @@ function formatTime(seconds: number) {
 
 function correctionLabel(sec: number) {
   if (sec === 0)  return { text: 'Reference', color: '#2ecc71' };
-  if (sec < 0)    return { text: `${sec}s (faster)`, color: '#f0ede8' };
-  return { text: `+${sec}s (slower)`, color: '#e74c3c' };
+  if (sec > 0)    return { text: `+${sec}s (fast)`, color: '#2ecc71' };
+  return { text: `${sec}s (slow)`, color: '#e74c3c' };
 }
 ---
 

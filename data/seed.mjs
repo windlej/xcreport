@@ -77,15 +77,20 @@ const finchArboretum = (
   })
 ).lastInsertRowid;
 
+// Course corrections are terrain-only now — every race's time is first
+// distance-normalized to a 5K basis by the ratings engine (5000/distance),
+// so these values are seconds-off-the-flat-golf-reference for difficulty
+// alone. Positive = course runs FAST (advantage, penalized); negative =
+// course runs SLOW (hilly/technical, credited). Values are rough priors.
 await run(
   `INSERT INTO course_corrections (course_id, reference_course_id, correction_seconds, sample_size, confidence, season_year)
    VALUES (@course_id, @reference_course_id, @correction_seconds, @sample_size, @confidence, @season_year)`,
-  { course_id: plantesFerry, reference_course_id: sunWillows, correction_seconds: -8.5, sample_size: 24, confidence: 'medium', season_year: SEASON }
+  { course_id: plantesFerry, reference_course_id: sunWillows, correction_seconds: 5.0, sample_size: 0, confidence: 'low', season_year: SEASON }
 );
 await run(
   `INSERT INTO course_corrections (course_id, reference_course_id, correction_seconds, sample_size, confidence, season_year)
    VALUES (@course_id, @reference_course_id, @correction_seconds, @sample_size, @confidence, @season_year)`,
-  { course_id: finchArboretum, reference_course_id: sunWillows, correction_seconds: 22.0, sample_size: 15, confidence: 'medium', season_year: SEASON }
+  { course_id: finchArboretum, reference_course_id: sunWillows, correction_seconds: -15.0, sample_size: 0, confidence: 'low', season_year: SEASON }
 );
 
 // ── Schools ──────────────────────────────────────────────────────────────

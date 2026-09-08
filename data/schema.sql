@@ -176,12 +176,15 @@ CREATE INDEX IF NOT EXISTS idx_results_time         ON results (time_seconds);
 CREATE INDEX IF NOT EXISTS idx_results_speed_rating ON results (speed_rating DESC);
 
 -- ── COURSE CORRECTIONS ─────────────────────────────────────────────
--- How many seconds faster/slower each course is vs the reference course.
+-- How many seconds fast/slow each course runs vs the reference course,
+-- applied to distance-normalized (5K-basis) times. Positive = the course
+-- runs FAST (an advantage, so the rating subtracts it); negative = it runs
+-- SLOW (hilly/technical, credited). Sun Willows GC = 0.
 CREATE TABLE IF NOT EXISTS course_corrections (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
   course_id           INTEGER REFERENCES courses(id) ON DELETE CASCADE,
   reference_course_id INTEGER REFERENCES courses(id),
-  correction_seconds  REAL NOT NULL,          -- negative = faster than reference
+  correction_seconds  REAL NOT NULL,          -- positive = runs fast; negative = runs slow
   sample_size         INTEGER DEFAULT 0,
   confidence          TEXT CHECK (confidence IN ('low','medium','high')),
   season_year         INTEGER NOT NULL,

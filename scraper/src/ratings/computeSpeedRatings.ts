@@ -23,15 +23,17 @@ import { openDb } from '../db.js';
 import { computeRaceComparison, type RaceInfo } from './raceComparison.js';
 import { computeRunnerHistoryCorrection } from './runnerHistoryCorrection.js';
 import { blendCorrections } from './blend.js';
+import { distanceScale } from './stats.js';
 import type { Client } from '@libsql/client';
 
 interface RaceRow extends RaceInfo {
   meetName: string;
+  distanceMeters: number | null;
 }
 
 async function racesToProcess(db: Client, season: number | null): Promise<RaceRow[]> {
   const sql = `
-    SELECT r.id, r.gender, m.date, m.course_id AS courseId, m.season_year AS seasonYear, m.name AS meetName
+    SELECT r.id, r.gender, r.distance_meters AS distanceMeters, m.date, m.course_id AS courseId, m.season_year AS seasonYear, m.name AS meetName
     FROM races r JOIN meets m ON r.meet_id = m.id
     ${season != null ? 'WHERE m.season_year = ?' : ''}
     ORDER BY m.date ASC, m.id ASC, r.id ASC
@@ -40,6 +42,7 @@ async function racesToProcess(db: Client, season: number | null): Promise<RaceRo
   return result.rows.map((row: any) => ({
     id: row.id,
     gender: row.gender,
+    distanceMeters: row.distanceMeters != null ? Number(row.distanceMeters) : null,
     date: row.date,
     courseId: row.courseId,
     seasonYear: row.seasonYear,
@@ -100,12 +103,14 @@ async function processRace(db: Client, race: RaceRow): Promise<void> {
   }
 
   await db.execute({
-    sql: `UPDATE results SET speed_rating = ROUND((1560.0 - time_seconds - ?) / 3, 1) WHERE race_id = ?`,
-    args: [effectiveCorrection, race.id],
+    sql: `UPDATE results SET speed_rating = ROUND((1560.0 - time_seconds * ? - ?) / 3, 1) WHERE race_id = ?`,
+    args: [distanceScale(race.distanceMeters), effectiveCorrection, race.id],
   });
 
+  const scale = distanceScale(race.distanceMeters);
   console.log(
     `  race #${race.id} (${race.meetName}, ${race.date}, ${race.gender}): correction=${effectiveCorrection.toFixed(1)}s` +
+      `${scale !== 1 ? ` [distance-scaled ×${scale.toFixed(4)} — ${race.distanceMeters}m]` : ''}` +
       `${manualOverride != null ? ' [manual override]' : ` [${blended.confidence}, ${blended.notes}]`}`
   );
 }

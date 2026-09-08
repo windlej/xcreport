@@ -27,3 +27,11 @@ export function weightedAverage(entries: Array<{ value: number; weight: number }
   if (totalWeight === 0) return null;
   return entries.reduce((sum, e) => sum + e.value * e.weight, 0) / totalWeight;
 }
+
+// Scale a race's raw time to its 5000m-equivalent by distance ratio — the
+// "percentage of a 5K" normalization. A 3-mile (4828m) race scales by
+// 5000/4828 ≈ 1.0356 (~+32s at 15:00). Unknown distances and already-5K
+// races scale by 1 (no change).
+export function distanceScale(distanceMeters: number | null): number {
+  return distanceMeters && distanceMeters !== 5000 ? 5000 / distanceMeters : 1;
+}

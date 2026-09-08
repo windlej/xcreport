@@ -13,7 +13,7 @@
 // weighted by how many runners they share with R.
 
 import type { Client } from '@libsql/client';
-import { weightedAverage } from './stats.js';
+import { weightedAverage, distanceScale } from './stats.js';
 
 const MIN_SHARED_ATHLETES = 3;
 const MAX_COMPARISON_RACES = 3;
@@ -25,6 +25,7 @@ export interface RaceInfo {
   date: string;
   courseId: number | null;
   seasonYear: number;
+  distanceMeters?: number | null;
 }
 
 export interface ComparisonUsed {
@@ -43,6 +44,7 @@ export interface MethodAResult {
 interface Candidate {
   raceId: number;
   knownCorrection: number;
+  distanceMeters: number | null;
 }
 
 async function knownCorrectionFor(db: Client, raceId: number, courseId: number | null, seasonYear: number): Promise<number | null> {
@@ -63,37 +65,40 @@ async function findCandidates(db: Client, race: RaceInfo): Promise<Candidate[]> 
   const seen = new Set<number>();
   const candidates: Candidate[] = [];
 
-  async function add(raceIds: number[]) {
-    for (const id of raceIds) {
+  async function add(rows: any[]) {
+    for (const row of rows) {
+      const id = Number(row.id);
       if (seen.has(id) || id === race.id) continue;
       seen.add(id);
       const known = await knownCorrectionFor(db, id, race.courseId, race.seasonYear);
-      if (known != null) candidates.push({ raceId: id, knownCorrection: known });
+      if (known != null) {
+        candidates.push({ raceId: id, knownCorrection: known, distanceMeters: row.distance_meters != null ? Number(row.distance_meters) : null });
+      }
     }
   }
 
   if (race.courseId != null) {
     const sameCourse = await db.execute({
       sql: `
-        SELECT r.id FROM races r JOIN meets m ON r.meet_id = m.id
+        SELECT r.id, r.distance_meters FROM races r JOIN meets m ON r.meet_id = m.id
         WHERE r.gender = ? AND m.course_id = ? AND m.date < ?
         ORDER BY m.date DESC LIMIT ?
       `,
       args: [race.gender, race.courseId, race.date, CANDIDATES_PER_QUERY],
     });
-    await add(sameCourse.rows.map((r: any) => r.id));
+    await add(sameCourse.rows);
   }
 
   if (candidates.length < 2) {
     const sameSeason = await db.execute({
       sql: `
-        SELECT r.id FROM races r JOIN meets m ON r.meet_id = m.id
+        SELECT r.id, r.distance_meters FROM races r JOIN meets m ON r.meet_id = m.id
         WHERE r.gender = ? AND m.season_year = ? AND m.date < ?
         ORDER BY m.date DESC LIMIT ?
       `,
       args: [race.gender, race.seasonYear, race.date, CANDIDATES_PER_QUERY],
     });
-    await add(sameSeason.rows.map((r: any) => r.id));
+    await add(sameSeason.rows);
   }
 
   return candidates;
@@ -102,16 +107,17 @@ async function findCandidates(db: Client, race: RaceInfo): Promise<Candidate[]> 
 export async function computeRaceComparison(db: Client, race: RaceInfo): Promise<MethodAResult> {
   const candidates = await findCandidates(db, race);
   const scored: ComparisonUsed[] = [];
+  const targetScale = distanceScale(race.distanceMeters ?? null);
 
   for (const candidate of candidates) {
     const overlap = await db.execute({
       sql: `
-        SELECT COUNT(*) AS shared, AVG(r1.time_seconds - r2.time_seconds) AS avg_delta
+        SELECT COUNT(*) AS shared, AVG(r1.time_seconds * ? - r2.time_seconds * ?) AS avg_delta
         FROM results r1
         JOIN results r2 ON r1.athlete_id = r2.athlete_id AND r2.race_id = ?
         WHERE r1.race_id = ?
       `,
-      args: [candidate.raceId, race.id],
+      args: [targetScale, distanceScale(candidate.distanceMeters), candidate.raceId, race.id],
     });
     const row = overlap.rows[0] as any;
     const shared = Number(row?.shared ?? 0);
