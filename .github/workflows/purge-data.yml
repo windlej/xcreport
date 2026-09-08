@@ -1,0 +1,48 @@
+name: Purge season data
+
+# Destructive cleanup: deletes one season's data (meets, results, ratings,
+# rankings, enrollments, plus orphaned courses/athletes) from the Turso
+# production database — used to drop the placeholder/seed data before real
+# season results are imported. Other seasons are untouched.
+#
+# The --confirm "PURGE" input is a double safety: this workflow never runs
+# on push, and the script refuses to delete without that exact value.
+#
+#   gh workflow run purge-data.yml -f season=2026 -f confirm=PURGE
+#   # preview (safe): gh workflow run purge-data.yml -f season=2026 -f confirm=DRY-RUN
+
+on:
+  workflow_dispatch:
+    inputs:
+      season:
+        description: Season year whose data to purge (default 2026)
+        required: false
+        default: "2026"
+      confirm:
+        description: Literally type PURGE to delete rows (anything else previews)
+        required: true
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install importer dependencies
+        working-directory: importer
+        run: pip install -r requirements.txt
+
+      - name: Purge season data from Turso
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          ARGS=(--season "${{ inputs.season }}")
+          if [ "${{ inputs.confirm }}" = "PURGE" ]; then
+            ARGS+=(--confirm PURGE)
+          fi
+          python importer/purge_data.py "${ARGS[@]}"

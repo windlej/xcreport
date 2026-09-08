@@ -174,6 +174,22 @@ Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (same env vars
 `scraper/` uses) to write directly to the production database; otherwise
 this writes to the local dev file at `../data/xcreport.db`.
 
+## Removing a season's data
+
+To drop one season's placeholder/seed data (and leave other seasons
+alone), use `purge_data.py`:
+
+```bash
+python purge_data.py --season 2026 --dry-run        # preview what would go
+python purge_data.py --season 2026 --confirm PURGE  # actually delete
+```
+
+It deletes that season's meets, races, results, ratings, rankings,
+enrollments and classifications, plus blog posts attached to those meets
+and any courses/athletes left unreferenced. Use this through the
+`purge-data.yml` GitHub workflow to target production (the workflow's
+`confirm` input must literally be `PURGE`).
+
 ## Known limitations
 
 - **ID columns are trusted as-is** — the athlete/school IDs (and the 
