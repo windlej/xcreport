@@ -246,6 +246,7 @@ def build_team(
     season_year: int,
     min_results: int = 2,
     default_sigma: float = 12.0,
+    sigma_model: dict | None = None,
 ) -> dict[str, object]:
     """Build a team roster from result rows, sabermetrics-style.
 
@@ -256,9 +257,11 @@ def build_team(
       mu    = season mean of normalized 5K seconds
       sigma = (mu - 25th percentile) / 0.674
 
-    Athletes with fewer than ``min_results`` races get ``default_sigma`` and
-    are flagged as low-sample instead of being dropped, so partial rosters
-    still score while their uncertainty is honest.
+    Athletes with fewer than ``min_results`` races can't have a reliable
+    25th percentile, so they fall back to the profile-fit ``sigma_model``
+    (``sigma_from_model``) when one is given, else ``default_sigma``. They are
+    flagged as low-sample instead of being dropped, so partial rosters still
+    score while their uncertainty is honest.
     """
     by_athlete: dict[str, list[float]] = {}
     for name, time_s, _course, corr in rows:
@@ -271,6 +274,8 @@ def build_team(
         n_res = len(times)
         if n_res >= min_results and p25 < mu:
             sigma = (mu - p25) / P25_Z
+        elif sigma_model is not None:
+            sigma = sigma_from_model(mu, sigma_model)
         else:
             sigma = default_sigma
         roster.append(
@@ -295,6 +300,7 @@ def build_team_from_db(
     gender: str = "M",
     min_results: int = 2,
     default_sigma: float = 12.0,
+    sigma_model: dict | None = None,
 ) -> dict[str, object]:
     """Build a team roster from a local xcreport SQLite DB file.
 
@@ -310,7 +316,7 @@ def build_team_from_db(
         con.close()
     if rows is None:
         return {"roster": [], "warn": f"no {gender} results for {school_name} in {season_year}"}
-    return build_team(rows, school_name, season_year, min_results, default_sigma)
+    return build_team(rows, school_name, season_year, min_results, default_sigma, sigma_model)
 
 
 def _result_rows(con, school_name: str, season_year: int, gender: str):

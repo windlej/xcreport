@@ -30,7 +30,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 LOCAL_DB_PATH = REPO_ROOT / "data" / "xcreport.db"
 OUT_DIR_DEFAULT = Path(__file__).resolve().parent / "output"
 
-from xc_sabermetrics import build_team, fmt_time, generate_pace_sheet, simulate_meet
+from xc_sabermetrics import (
+    MASTER_XML_DEFAULT,
+    build_runner_table,
+    build_team,
+    fit_sigma_model,
+    fmt_time,
+    generate_pace_sheet,
+    simulate_meet,
+)
 
 
 def connect():
@@ -117,16 +125,25 @@ def season_overview(conn, season: int, gender: str):
     return rows[0]
 
 
+def sigma_model():
+    try:
+        return fit_sigma_model(build_runner_table())
+    except Exception:
+        return None
+
+
 def _roster_block(team: dict) -> str:
     lines = []
     roster = sorted(team["roster"], key=lambda r: r["mu_s"])
     if not roster:
         return f"  no athletes\n"
     for r in roster:
-        sample = " (1 result — sigma default)" if r["n_results"] < 2 else ""
+        if r["n_results"] < 2:
+            sample = f"1 result (sigma from profile model)"
+        else:
+            sample = f"{r['n_results']} results"
         lines.append(
-            f"  {r['name']:22} mu {fmt_time(r['mu_s'])}  sigma {r['sigma_s']:.1f}s"
-            f"  ({r['n_results']} results){sample}"
+            f"  {r['name']:22} mu {fmt_time(r['mu_s'])}  sigma {r['sigma_s']:.1f}s  ({sample})"
         )
     top5 = roster[:5]
     top5_avg = sum(r["mu_s"] for r in top5) / len(top5)
@@ -158,11 +175,12 @@ def build_report(args, conn) -> str:
         sys.exit(f"error: no {gender_pretty} results in the database at all.")
 
     n_results, n_meets, n_athletes = season_overview(conn, season, args.gender)
+    model = sigma_model()
 
     teams = {}
     for name in (args.team_a, args.team_b):
         rows = team_rows(conn, name, season, args.gender)
-        teams[name] = build_team(rows, name, season, min_results=2, default_sigma=12.0)
+        teams[name] = build_team(rows, name, season, min_results=2, default_sigma=12.0, sigma_model=model)
 
     sims = int(args.sims)
     res = simulate_meet(teams[args.team_a]["roster"], teams[args.team_b]["roster"],
@@ -172,8 +190,13 @@ def build_report(args, conn) -> str:
     out.append(f"# Head-to-head: {args.team_a} vs {args.team_b} — {season} {gender_pretty}")
     out.append("")
     out.append(f"- Data source: `{os.environ.get('TURSO_DATABASE_URL', str(LOCAL_DB_PATH))}` (read-only, SELECT-only)")
-    out.append(f"- Season coverage: {n_meets} meets, {n_results} result rows, {n_athletes} athletes ({gender_pretty})")
+    out.append(f"- Season coverage: {n_meets} meet{'s' if n_meets != 1 else ''}, "
+               f"{n_results} result rows, {n_athletes} athletes ({gender_pretty})")
     out.append(f"- Monte Carlo: {sims} simulations, seed 2026, top-5 scoring (6th/7th displace)")
+    out.append(f"- Sigma: athletes with <2 results fall back to the profile model "
+               f"(σ = {model['intercept']:.1f} + {model['slope']:.4f}·μ) when the profile "
+               f"parse is available" if model else
+               f"- Sigma: athletes with <2 results use a flat default (profile model unavailable)")
     out.append("")
 
     out.append("## Coverage — schools with 5+ athletes this season")
