@@ -112,7 +112,7 @@ function formatDate(str: string) {
               {formatTime(r.time_seconds)}
               {r.is_pr && <span class="badge-pr">PR</span>}
             </td>
-            <td class="num">{r.speed_rating != null ? r.speed_rating.toFixed(1) : '—'}</td>
+            <td class="num">{r.speed_rating != null ? r.speed_rating.toFixed(1) : <span class="calib-cell">CALIB</span>}</td>
           </tr>
         ))}
       </tbody>
@@ -157,4 +157,5 @@ function formatDate(str: string) {
   .date-col { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; white-space: nowrap; }
   .time-col { font-weight: 500; }
   .badge-pr { display: inline-block; margin-left: 4px; font-family: 'DM Mono', monospace; font-size: 0.5rem; letter-spacing: 0.07em; padding: 1px 4px; background: rgba(46,204,113,0.1); color: #2ecc71; border: 1px solid rgba(46,204,113,0.3); }
+  .calib-cell { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.08em; color: #9a9aa8; }
 </style>

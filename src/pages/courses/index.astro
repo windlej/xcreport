@@ -5,11 +5,14 @@ import { getAllCourses } from '../../lib/db';
 
 const courses = await getAllCourses();
 
-function correctionLabel(sec: number | null) {
-  if (sec == null) return { text: 'Not yet calibrated', color: '#6e6e78' };
-  if (sec === 0) return { text: 'Reference', color: '#2ecc71' };
+function correctionLabel(c: { correction_seconds: number | null; confidence: string | null; is_reference_course: boolean }) {
+  if (c.is_reference_course) return { text: 'Reference', color: '#2ecc71' };
+  if (c.correction_seconds == null) return { text: 'Not yet calibrated', color: '#6e6e78' };
+  const sec = c.correction_seconds;
+  if (c.confidence === 'low') return { text: `${sec > 0 ? '+' : ''}${sec}s (estimate)`, color: '#f1c40f' };
   if (sec > 0) return { text: `+${sec}s (fast)`, color: '#2ecc71' };
-  return { text: `${sec}s (slow)`, color: '#e74c3c' };
+  if (sec < 0) return { text: `${sec}s (slow)`, color: '#e74c3c' };
+  return { text: `+${sec}s`, color: '#2ecc71' };
 }
 ---
 
@@ -20,14 +23,15 @@ function correctionLabel(sec: number | null) {
       <h1 class="page-title">Courses</h1>
       <p class="page-desc">
         Corrections are relative to the reference course (Sun Willows GC, the WIAA
-        State venue) and are what the speed rating pipeline uses as a starting
-        prior for each course. <a href="/about">How corrections work →</a>
+        State venue). <span style="color:#f1c40f">(estimate)</span> values are early-season
+        priors — the speed rating pipeline replaces them with measured ones as soon
+        as races with shared athletes accumulate. <a href="/about">How corrections work →</a>
       </p>
     </div>
 
     <div class="course-list">
       {courses.map((c) => {
-        const { text, color } = correctionLabel(c.correction_seconds);
+        const { text, color } = correctionLabel(c);
         return (
           <div class="course-row">
             <div class="course-info">

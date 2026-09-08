@@ -72,6 +72,8 @@ const genderColor = gender === 'M' ? '#3498db' : '#9b59b6';
             <td>
               {r.speed_rating && r.schools.is_wa_school ? (
                 <div class="sr-val">{r.speed_rating}</div>
+              ) : r.schools.is_wa_school ? (
+                <div class="sr-calib">CALIB</div>
               ) : (
                 <div class="sr-oos">—</div>
               )}
@@ -167,6 +169,12 @@ const genderColor = gender === 'M' ? '#3498db' : '#9b59b6';
     font-family: 'DM Mono', monospace;
     font-size: 0.72rem;
     color: #6e6e78;
+  }
+  .sr-calib {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    color: #9a9aa8;
   }
 
   .badge {

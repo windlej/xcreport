@@ -59,17 +59,35 @@ async function courseFallbackFor(db: Client, courseId: number | null, seasonYear
   return row.rows[0] ? Number((row.rows[0] as any).correction_seconds) : null;
 }
 
+async function isReferenceCourse(db: Client, courseId: number | null): Promise<boolean> {
+  if (courseId == null) return false;
+  const row = await db.execute({
+    sql: `SELECT is_reference_course FROM courses WHERE id = ?`,
+    args: [courseId],
+  });
+  return row.rows[0] ? !!row.rows[0].is_reference_course : false;
+}
+
 async function processRace(db: Client, race: RaceRow): Promise<void> {
-  const [methodA, methodB, courseFallback, existing] = await Promise.all([
+  const [methodA, methodB, courseFallback, existing, referenceCourse] = await Promise.all([
     computeRaceComparison(db, race),
     computeRunnerHistoryCorrection(db, race),
     courseFallbackFor(db, race.courseId, race.seasonYear),
     db.execute({ sql: `SELECT manual_override FROM race_ratings WHERE race_id = ?`, args: [race.id] }),
+    isReferenceCourse(db, race.courseId),
   ]);
 
   const blended = blendCorrections(methodA, methodB, courseFallback);
   const manualOverride = existing.rows[0] ? ((existing.rows[0] as any).manual_override as number | null) : null;
   const effectiveCorrection = manualOverride ?? blended.finalCorrection;
+
+  // Publish a rating only when it means something: a manual override, a
+  // correction derived from real shared-athlete/history data (medium/high
+  // confidence), or the reference course where 0 is definitionally correct.
+  // Everything else is a low-confidence estimate (course prior or a bare
+  // default) — those results get NULL ratings and the site shows them as
+  // "not yet calibrated" instead of a misleading number.
+  const publishable = manualOverride != null || blended.confidence !== 'low' || referenceCourse;
 
   await db.execute({
     sql: `
@@ -102,16 +120,21 @@ async function processRace(db: Client, race: RaceRow): Promise<void> {
     });
   }
 
-  await db.execute({
-    sql: `UPDATE results SET speed_rating = ROUND((1560.0 - time_seconds * ? - ?) / 3, 1) WHERE race_id = ?`,
-    args: [distanceScale(race.distanceMeters), effectiveCorrection, race.id],
-  });
-
   const scale = distanceScale(race.distanceMeters);
+  if (publishable) {
+    await db.execute({
+      sql: `UPDATE results SET speed_rating = ROUND((1560.0 - time_seconds * ? - ?) / 3, 1) WHERE race_id = ?`,
+      args: [scale, effectiveCorrection, race.id],
+    });
+  } else {
+    await db.execute({ sql: `UPDATE results SET speed_rating = NULL WHERE race_id = ?`, args: [race.id] });
+  }
+
   console.log(
     `  race #${race.id} (${race.meetName}, ${race.date}, ${race.gender}): correction=${effectiveCorrection.toFixed(1)}s` +
       `${scale !== 1 ? ` [distance-scaled ×${scale.toFixed(4)} — ${race.distanceMeters}m]` : ''}` +
-      `${manualOverride != null ? ' [manual override]' : ` [${blended.confidence}, ${blended.notes}]`}`
+      `${manualOverride != null ? ' [manual override]' : ` [${blended.confidence}, ${blended.notes}]`}` +
+      ` [${publishable ? 'published' : 'MASKED — low confidence, not published'}]`
   );
 }
 
