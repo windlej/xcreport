@@ -31,26 +31,31 @@ cd scraper
 npm run discover:season-meets -- --file teams/spokane-area.json --season 2026
 ```
 
-This visits each of the 36 tracked Spokane-area schools' Athletic.net
-results-grid page for the season, collects every meet link across all of
-them, and reports the deduped set — each meet's name, the count of tracked
-teams that ran it, and the per-meet team list. **That output is the
-coverage record**: school attendance isn't stored anywhere in the schema
-(it's implied by results), so this is how you know which meets are on the
-schedule and which teams attended each one. Duplicate/overlapping schedule
-entries (the same league meet listed by a dozen schools) collapse to one
-row here.
+This pulls each of the 36 tracked Spokane-area schools' Athletic.net team
+calendar through its **open iCal feed**
+(`…/Print/ical.ashx?SchoolID={id}&S={season}`), unions the events by meet
+URL, and reports the deduped set — each meet's date, name, the count of
+tracked teams on the schedule, and the per-meet team list. **That output
+is the coverage record**: school attendance isn't stored anywhere in the
+schema (it's implied by results), so this is how you know which meets are
+on the schedule and which teams attended each one.
+Duplicate/overlapping schedule entries (the same league meet listed by a
+dozen schools) collapse to one row here.
+
+Pass `--csv <path>` to also write the list as
+`date,meet_name,meet_url,type,teams` (e.g. the checked-in
+`importer/examples/spokane-2026-meets.csv`). `type` is left blank until
+results land — it's filled in as 5k/3mi when a meet is imported.
 
 Prerequisites & caveats:
 
-- Runs through your **real, headed Chrome** with a dedicated profile (see
-  `scraper/src/browser.ts`) because Athletic.net sits behind adaptive
-  Cloudflare bot-management. It needs a human-paced run — the tool waits
-  ~90s between the 30+ team pages it hits, and can take several minutes.
-  Run it yourself locally; don't try to run it headless/CI.
-- `MEET_LINK_SELECTOR` in `scraper/src/discoverSeasonMeets.ts` is a
-  best-effort starting point — if it returns nothing on a live page,
-  re-check the selector against a real results-grid page.
+- No browser and no Cloudflare dance: the iCal feed returns 200 to plain
+  HTTP (try `curl "…/ical.ashx?SchoolID=621&S=2026"`), so this runs fine
+  in CI too and takes ~1s per school with a polite 1s delay between
+  requests.
+- Calendars also carry non-race events (time trials, banquets, "Time
+  TBD" notes); events without a real `/CrossCountry/meet/{id}` URL are
+  dropped, and summary lines containing `CANCELED:` are skipped.
 - This tool is **discovery only** — it does not write to the database.
 
 Pick the real, verified meet URLs from its output to use as import
