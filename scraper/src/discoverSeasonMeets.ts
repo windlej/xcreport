@@ -25,6 +25,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromium, type BrowserContext, type Page } from 'playwright';
 import { launchContext, gotoWithRetry, sleep, POLITE_DELAY_MS } from './browser.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -49,17 +50,33 @@ function parseArgs(argv: string[]) {
     console.error('Required: --file <path relative to scraper/> --season <year>, e.g. npm run discover:season-meets -- --file teams/spokane-area.json --season 2025');
     process.exit(1);
   }
-  return { file: file!, season };
+  const cdp = argv.includes('--cdp');
+  return { file: file!, season, cdp };
 }
 
 async function main() {
-  const { file, season } = parseArgs(process.argv.slice(2));
+  const { file, season, cdp } = parseArgs(process.argv.slice(2));
   const teams: RegistryEntry[] = JSON.parse(readFileSync(path.join(__dirname, '..', file), 'utf-8'));
 
   const meets = new Map<string, { name: string; teams: Set<string> }>();
   const failures: Array<{ team: string; error: string }> = [];
 
-  const context = await launchContext();
+  let context: BrowserContext;
+  if (cdp) {
+    console.log('Connecting to existing Chrome via CDP (port 9222)...');
+    console.log('Make sure you launched Chrome with:');
+    console.log('  /Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --remote-debugging-port=9222');
+    console.log('And are logged in to Athletic.net.\n');
+    const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
+    const contexts = browser.contexts();
+    if (!contexts.length) {
+      console.error('No browser context found — make sure Chrome is open and has a tab.');
+      process.exit(1);
+    }
+    context = contexts[0];
+  } else {
+    context = await launchContext();
+  }
   const page = await context.newPage();
 
   try {
@@ -89,7 +106,12 @@ async function main() {
       }
     }
   } finally {
-    await context.close();
+    if (cdp) {
+      // Connected over CDP — closing would shut down the user's own Chrome.
+      // On script exit Playwright detaches automatically, so do nothing.
+    } else {
+      await context.close();
+    }
   }
 
   const rows = [...meets.entries()]
