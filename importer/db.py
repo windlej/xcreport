@@ -102,6 +102,8 @@ def _migrate(conn):
     table) — e.g. results.athletic_net_result_id."""
     if "athletic_net_result_id" not in _column_names(conn, "results"):
         conn.execute("ALTER TABLE results ADD COLUMN athletic_net_result_id TEXT")
+    if "distance_meters" not in _column_names(conn, "races"):
+        conn.execute("ALTER TABLE races ADD COLUMN distance_meters INTEGER")
 
 
 def slugify(name: str) -> str:
@@ -271,7 +273,7 @@ def upsert_meet(conn, name, athletic_net_meet_id, date, course_id, level, athlet
     return _one(conn, "SELECT id FROM meets WHERE slug = ?", (slug,))[0]
 
 
-def upsert_race(conn, meet_id, athletic_net_race_id, gender, heat_label, classification=None):
+def upsert_race(conn, meet_id, athletic_net_race_id, gender, heat_label, classification=None, distance_meters=None):
     if athletic_net_race_id:
         row = _one(conn, "SELECT id FROM races WHERE athletic_net_race_id = ?", (athletic_net_race_id,))
         if row:
@@ -281,17 +283,16 @@ def upsert_race(conn, meet_id, athletic_net_race_id, gender, heat_label, classif
         conn, "SELECT id FROM races WHERE meet_id = ? AND gender = ? AND heat_label = ?", (meet_id, gender, heat_label)
     )
     if existing:
-        if athletic_net_race_id:
-            conn.execute(
-                "UPDATE races SET athletic_net_race_id = COALESCE(athletic_net_race_id, ?) WHERE id = ?",
-                (athletic_net_race_id, existing[0]),
-            )
-            _commit(conn)
+        conn.execute(
+            "UPDATE races SET athletic_net_race_id = COALESCE(athletic_net_race_id, ?), distance_meters = COALESCE(?, distance_meters) WHERE id = ?",
+            (athletic_net_race_id, distance_meters, existing[0]),
+        )
+        _commit(conn)
         return existing[0]
 
     conn.execute(
-        "INSERT INTO races (meet_id, athletic_net_race_id, gender, classification, heat_label) VALUES (?, ?, ?, ?, ?)",
-        (meet_id, athletic_net_race_id, gender, classification, heat_label),
+        "INSERT INTO races (meet_id, athletic_net_race_id, gender, classification, heat_label, distance_meters) VALUES (?, ?, ?, ?, ?, ?)",
+        (meet_id, athletic_net_race_id, gender, classification, heat_label, distance_meters),
     )
     _commit(conn)
     return _one(

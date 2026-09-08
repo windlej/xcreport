@@ -40,10 +40,15 @@ export async function openDb(): Promise<Client> {
 // must run BEFORE schema.sql, since some statements reference the columns
 // (e.g. the partial index on results.athletic_net_result_id).
 async function migrate(db: Client): Promise<void> {
-  const r = await db.execute(`PRAGMA table_info(results)`);
-  const cols = new Set(r.rows.map((x: any) => x.name));
+  const results = await db.execute(`PRAGMA table_info(results)`);
+  const cols = new Set(results.rows.map((x: any) => x.name));
   if (!cols.has('athletic_net_result_id')) {
     await db.execute(`ALTER TABLE results ADD COLUMN athletic_net_result_id TEXT`);
+  }
+  const races = await db.execute(`PRAGMA table_info(races)`);
+  const raceCols = new Set(races.rows.map((x: any) => x.name));
+  if (!raceCols.has('distance_meters')) {
+    await db.execute(`ALTER TABLE races ADD COLUMN distance_meters INTEGER`);
   }
 }
 
@@ -58,6 +63,26 @@ async function get(db: Client, sql: string, args: unknown[] | Record<string, unk
 
 export const slugify = (s: string) =>
   s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+const DISTANCE_PATTERN = /^\s*([\d,]+(?:\.\d+)?)\s*(Meters?|Miles?|K|KM)\b/i;
+const METERS_PER_MILE = 1609.344;
+
+// Parses a race header's leading distance token, matching the Python
+// importer's parse_csv._distance_meters_from_header: "5,000 Meters" -> 5000,
+// "3 Miles" -> 4828 (3-mile course, NOT ranking-eligible until corrected),
+// "3.1 Miles" -> 5000, "2.5 Miles" -> 4023, "2.1 Miles" -> 3379. Returns
+// null when there's no leading distance.
+export function distanceMetersFromHeader(raw: string): number | null {
+  const m = raw.match(DISTANCE_PATTERN);
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(/,/g, ''));
+  const unit = m[2].toLowerCase();
+  if (unit.startsWith('meter')) return Math.round(n);
+  if (unit === 'k' || unit === 'km') return Math.round(n * 1000);
+  const meters = n * METERS_PER_MILE;
+  if (Math.abs(meters - 5000) < 12) return 5000; // 3.1 mi == the 5K standard
+  return Math.floor(meters); // truncate, matching Athletic.net (2.1->3379)
+}
 
 // Parses "16:42.3", "16:42", or a raw seconds string into whole seconds.
 export function parseTimeToSeconds(raw: string): number | null {
@@ -273,7 +298,7 @@ export async function upsertMeet(
 // at large invitationals, e.g. 'Varsity Boys Race 2').
 export async function upsertRace(
   db: Client,
-  race: { meetId: number; athleticNetRaceId?: string; gender: 'M' | 'F'; classification?: string; heatLabel: string }
+  race: { meetId: number; athleticNetRaceId?: string; gender: 'M' | 'F'; classification?: string; heatLabel: string; distanceMeters?: number }
 ): Promise<number> {
   if (race.athleticNetRaceId) {
     const byAnId = await get(db, `SELECT id FROM races WHERE athletic_net_race_id = ?`, [race.athleticNetRaceId]);
@@ -286,19 +311,18 @@ export async function upsertRace(
     race.heatLabel,
   ]);
   if (existing) {
-    if (race.athleticNetRaceId) {
-      await run(db, `UPDATE races SET athletic_net_race_id = COALESCE(athletic_net_race_id, ?) WHERE id = ?`, [
-        race.athleticNetRaceId,
-        existing.id,
-      ]);
-    }
+    await run(
+      db,
+      `UPDATE races SET athletic_net_race_id = COALESCE(athletic_net_race_id, ?), distance_meters = COALESCE(?, distance_meters) WHERE id = ?`,
+      [race.athleticNetRaceId ?? null, race.distanceMeters ?? null, existing.id]
+    );
     return existing.id;
   }
 
   const info = await run(
     db,
-    `INSERT INTO races (meet_id, athletic_net_race_id, gender, classification, heat_label) VALUES (?, ?, ?, ?, ?)`,
-    [race.meetId, race.athleticNetRaceId ?? null, race.gender, race.classification ?? null, race.heatLabel]
+    `INSERT INTO races (meet_id, athletic_net_race_id, gender, classification, heat_label, distance_meters) VALUES (?, ?, ?, ?, ?, ?)`,
+    [race.meetId, race.athleticNetRaceId ?? null, race.gender, race.classification ?? null, race.heatLabel, race.distanceMeters ?? null]
   );
   return info.lastInsertRowid;
 }

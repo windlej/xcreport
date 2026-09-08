@@ -60,7 +60,7 @@
 
 import { readFileSync } from 'node:fs';
 import { writeResults, type Args as WriteArgs, type ParsedRow } from './scrapeMeet.js';
-import { parseTimeToSeconds } from './db.js';
+import { parseTimeToSeconds, distanceMetersFromHeader } from './db.js';
 
 interface Args extends Omit<WriteArgs, 'gender' | 'heatLabel'> {
   file: string;
@@ -153,6 +153,7 @@ function parseRow(fields: string[]): ParsedRow | null {
 interface RaceBlock {
   gender: 'M' | 'F';
   heatLabel: string;
+  distanceMeters?: number;
   rows: ParsedRow[];
 }
 
@@ -188,6 +189,8 @@ function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatL
       const gender = genderFromHeaderPhrase(phrase);
       if (gender) {
         current = { gender, heatLabel: phrase, rows: [] };
+        const distance = distanceMetersFromHeader(line);
+        if (distance != null) current.distanceMeters = distance;
         blocks.push(current);
         continue;
       }
@@ -222,8 +225,8 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`Found ${blocks.length} race(s) in ${args.file}:`);
-  console.table(blocks.map((b) => ({ gender: b.gender, heatLabel: b.heatLabel, rows: b.rows.length })));
+console.log(`Found ${blocks.length} race(s) in ${args.file}:`);
+    console.table(blocks.map((b) => ({ gender: b.gender, heatLabel: b.heatLabel, distanceMeters: b.distanceMeters ?? '', rows: b.rows.length })));
   console.warn(
     'Pasted rows carry no Athletic.net athlete/school IDs — athletes are matched by name only for this import, which risks merging same-named athletes from different schools. Prefer the live scraper when it works; use this as a fallback.'
   );
@@ -240,6 +243,7 @@ async function main() {
       ...args,
       gender: block.gender,
       heatLabel: block.heatLabel,
+      distanceMeters: block.distanceMeters,
     });
   }
 }

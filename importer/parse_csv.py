@@ -160,6 +160,42 @@ def _gender_from_header_phrase(phrase):
     return None
 
 
+# A header's leading distance token, e.g. the "5,000 Meters" in
+# "5,000 Meters 1B Boys" or the "3 Miles" in "3 Miles Girls Junior Varsity".
+# Unit words can be Meters/Meters, Miles/Mile, K or km (e.g. "5k Frosh/Soph").
+DISTANCE_RE = re.compile(r"^\s*([\d,]+(?:\.[\d]+)?)\s*(Meters?|Miles?|K|KM)\b", re.IGNORECASE)
+
+# Feet-to-meters used by Athletic.net when converting mile courses (matches
+# their canonical meters for the courses in the 2025 data: 2.1->3379, 2.5->4023,
+# 3.0->4828, 3.1->5000).
+_METERS_PER_MILE = 1609.344
+
+
+def _distance_meters_from_header(raw):
+    """Returns the race's course length in meters parsed from the header's
+    leading distance token, or None. "5,000 Meters" -> 5000; "3 Miles" ->
+    4828; "3.1 Miles" -> 5000 (Athletic.net reports a 5K course as 3.1 miles
+    / 5000 m rather than 4989); "2.5 Miles" -> 4023; "2.1 Miles" -> 3379.
+    Standard races for ranking/ratings are 5000 m (or 3.1 mi, the same
+    course); 4828 m are 3-mile courses that need course corrections before
+    their times are comparable."""
+    m = DISTANCE_RE.match(raw)
+    if not m:
+        return None
+    n = float(m.group(1).replace(",", ""))
+    unit = m.group(2).lower()
+    if unit.startswith("meter"):
+        return round(n)
+    if unit in ("k", "km"):
+        return round(n * 1000)
+    meters = n * _METERS_PER_MILE
+    # Athletic.net treats 3.1 miles as the 5000 m standard; anything within
+    # a rounding error of 5000 is the 5K (not a 3-mile nonstandard course).
+    if abs(meters - 5000) < 12:
+        return 5000
+    return int(meters)  # truncate — matches Athletic.net's canonical m (e.g. 2.1->3379, 2.5->4023, 3.0->4828)
+
+
 def _extract_ids(raw_fields):
     """Pulls athlete_id / result_id / school_id from the trailing ID columns
     of an enriched result row (indexes 7/8/9). Returns a dict with None for
@@ -249,6 +285,7 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                         "gender": gender,
                         "heat_label": phrase,
                         "classification": _classification_from_header_phrase(phrase),
+                        "distance_meters": _distance_meters_from_header(joined),
                         "rows": [],
                     }
                     blocks.append(current)
@@ -274,6 +311,7 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                     "gender": fallback_gender,
                     "heat_label": fallback_heat_label or "Unlabeled",
                     "classification": None,
+                    "distance_meters": _distance_meters_from_header(joined),
                     "rows": [],
                 }
                 blocks.append(current)

@@ -167,7 +167,7 @@ def main():
 
     if args.dry_run:
         for b in blocks:
-            print(f"\n{b['heat_label']} ({b['gender']})" + (f" [{b['classification']}]" if b.get("classification") else ""))
+            print(f"\n{b['heat_label']} ({b['gender']})" + (f" [{b['classification']}]" if b.get("classification") else "") + (f" {b.get('distance_meters')}m" if b.get("distance_meters") else ""))
             for row in b["rows"][:5]:
                 print(f"    {row}")
         print("\n--dry-run set, not writing to database.")
@@ -208,6 +208,7 @@ def main():
             gender=block["gender"],
             heat_label=block["heat_label"],
             classification=classification,
+            distance_meters=block.get("distance_meters"),
         )
         print(f"\n{block['heat_label']} ({block['gender']}) → race #{race_id}")
 

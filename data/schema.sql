@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS races (
   gender                TEXT CHECK (gender IN ('M','F')),
   classification        TEXT,                -- NULL unless classification-scored
   heat_label            TEXT NOT NULL,        -- e.g. 'Varsity Boys', '4A Girls'
+  distance_meters       INTEGER,              -- length of this race's course (5000 standard; 4828 = 3 mi — NOT ranking-eligible until course-corrected)
   created_at            TEXT DEFAULT (datetime('now')),
   UNIQUE (meet_id, gender, heat_label)
 );

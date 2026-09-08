@@ -82,6 +82,7 @@ export interface Args {
   gender: 'M' | 'F';
   heatLabel?: string;
   classification?: string;
+  distanceMeters?: number;
   course?: string;
   level?: string;
   season: number;
@@ -108,6 +109,7 @@ function parseArgs(argv: string[]): Args {
     gender,
     heatLabel: get('heat-label'),
     classification: get('classification'),
+    distanceMeters: get('distance') ? Number(get('distance')) : undefined,
     course: get('course'),
     level: get('level') ?? 'invitational',
     season: Number(get('season') ?? new Date(date).getFullYear()),
@@ -222,6 +224,7 @@ export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>
       gender: args.gender,
       classification: args.classification,
       heatLabel,
+      distanceMeters: args.distanceMeters,
     });
 
     // Sequential (not batched) — each row is a handful of read-then-write
