@@ -26,14 +26,15 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROFILE_DIR = path.join(__dirname, '../.chrome-profile');
 
-export const USER_AGENT = 'XCReportBot/1.0 (+https://xcreport.com/about)';
+// No custom user-agent — the real Chrome channel already gives us a
+// legitimate UA string, and identifying as a bot (even a polite one) is
+// exactly what Cloudflare blocks.
 export const POLITE_DELAY_MS = 90_000;
 
 export async function launchContext(): Promise<BrowserContext> {
   return chromium.launchPersistentContext(PROFILE_DIR, {
     channel: 'chrome',
     headless: false,
-    userAgent: USER_AGENT,
     viewport: { width: 1280, height: 900 },
   });
 }
