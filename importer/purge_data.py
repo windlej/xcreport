@@ -75,8 +75,19 @@ def purge_plan(conn, season):
 
 
 def rowcount(conn, sql, params=()):
+    _check_params(sql, params)
     row = conn.execute(sql, params).fetchone()
     return row[0] if row else 0
+
+
+def _check_params(sql, params):
+    # Local bundled libsql tolerates a placeholder/arg mismatch by binding
+    # missing args as NULL; remote Turso (Hrana) rejects it. Fail loudly
+    # everywhere so a count or delete can't silently run against the wrong
+    # data. `?` never appears inside a string literal in this file's SQL.
+    placeholders = sql.count("?")
+    if placeholders != len(params):
+        raise ValueError(f"parameter mismatch: {placeholders} placeholder(s), {len(params)} arg(s) for: {sql[:80]}...")
 
 
 def snapshot(conn, season):
@@ -111,7 +122,7 @@ def snapshot(conn, season):
         "course_corrections (orphaned)": rowcount(
             conn,
             f"SELECT COUNT(*) FROM course_corrections WHERE course_id IN ({orphan_courses}) OR reference_course_id IN ({orphan_courses})",
-            (season,),
+            (season, season),
         ),
         "athletes (orphaned)": rowcount(conn, f"SELECT COUNT(*) FROM athletes WHERE id IN ({orphan_athletes})", (season, season)),
         "athlete_aliases (orphaned)": rowcount(
@@ -146,6 +157,7 @@ def main():
         return
 
     for sql, params in purge_plan(conn, args.season):
+        _check_params(sql, params)
         conn.execute(sql, params)
     conn.commit()
 
