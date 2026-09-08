@@ -57,3 +57,31 @@ jobs:
           if [ "$failures" -gt 0 ]; then
             exit 1
           fi
+
+      # Ratings are not computed by the importer — recompute them here so a
+      # manual CSV upload leaves the meet complete (see manual-import-runbook:
+      # "no meet is complete until results are imported AND ratings are
+      # computed"). Mirrors scrape.yml's ratings step. A one-off `--all`
+      # handles historical backfills of an older season.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+
+      - name: Install scraper dependencies
+        working-directory: scraper
+        run: npm ci
+
+      - name: Recompute speed ratings for the current season
+        working-directory: scraper
+        run: npm run compute:ratings -- --season $(date +%Y)
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+
+      # The push that triggered this workflow fires Cloudflare's git-triggered
+      # build before the import finishes, so the deploy hook re-triggers it
+      # once data is actually live (same pattern as scrape.yml).
+      - name: Trigger Cloudflare Pages rebuild
+        run: curl -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}"
