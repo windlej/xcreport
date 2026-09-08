@@ -20,6 +20,7 @@
 // run against production Athletic.net, not just between retries.
 
 import { chromium, type BrowserContext, type Page } from 'playwright';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +33,11 @@ const PROFILE_DIR = path.join(__dirname, '../.chrome-profile');
 export const POLITE_DELAY_MS = 90_000;
 
 export async function launchContext(): Promise<BrowserContext> {
+  // Remove stale lock from a previous crashed Chrome session that didn't
+  // clean up — Chrome refuses to open the profile while it exists.
+  const lock = path.join(PROFILE_DIR, 'SingletonLock');
+  try { require('node:fs').unlinkSync(lock); } catch { /* already gone */ }
+
   return chromium.launchPersistentContext(PROFILE_DIR, {
     channel: 'chrome',
     headless: false,
