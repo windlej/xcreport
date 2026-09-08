@@ -101,16 +101,43 @@ _school_cache = {}
 
 
 def resolve_school_id(conn, name, athletic_net_id=None):
-    """Looks up an existing school (by Athletic.net ID first when given);
-    if none exists, prompts for its Athletic.net ID (same-named schools in
-    different states/regions are a real collision risk otherwise) before
-    creating it. Pass the CSV's school_id column as athletic_net_id to skip
-    the prompt when the sheet carried it."""
+    """Looks up an existing school; if none exists, prompts for its
+    Athletic.net ID (same-named schools in different states/regions are a
+    real collision risk otherwise) before creating it. Pass the CSV's
+    school_id column as athletic_net_id to skip the prompt when the sheet
+    carried it.
+
+    ID/name agreement guard: the enriched sheet's school_id column is
+    formula-extracted from Athletic.net hyperlinks and has proven
+    unreliable at scale (misaligned/mis-dragged rows, see the 2023-2025
+    WIAA state imports where ~90% of rows carried another school's ID).
+    The school *name* column is the pasted display text and survives
+    cleanly, so when an ID resolves to a DIFFERENT school than the row's
+    own name, the name wins and the mismatch is logged instead of silently
+    writing results to the wrong school."""
     key = (name, athletic_net_id)
     if key in _school_cache:
         return _school_cache[key]
 
-    existing = db.find_school_id(conn, name, athletic_net_id=athletic_net_id)
+    by_name = db.find_school_id_by_name(conn, name)
+    by_id = db.find_school_id(conn, name, athletic_net_id=athletic_net_id) if athletic_net_id else None
+
+    if by_id is not None and by_name is not None and by_id != by_name:
+        print(
+            f"  WARN: school_id {athletic_net_id} for '{name}' resolves to a "
+            f"different school (id {by_id}) — trusting the row's name instead (school #{by_name})."
+        )
+        by_id = None
+    elif by_id is not None and by_name is None:
+        # The ID points at some school whose name doesn't match the row —
+        # unverifiable, so don't bake a possibly-corrupt ID into a new row.
+        print(
+            f"  WARN: school_id {athletic_net_id} for '{name}' matches no existing "
+            f"school by that name; creating by name without the ID."
+        )
+        by_id = None
+
+    existing = by_id or by_name
     if existing:
         _school_cache[key] = existing
         return existing
@@ -143,11 +170,39 @@ def resolve_athlete_id(conn, name, gender, grad_year, athletic_net_id=None):
     reappears across blocks — don't re-query the DB per row. The enriched CSV
     always carries each runner's athlete_id, so within a single file the
     cache is a pure win; without IDs many blocks share names (e.g. "8th
-    grade" placeholders) which would otherwise multiply reads."""
+    grade" placeholders) which would otherwise multiply reads.
+
+    Same ID/name agreement guard as resolve_school_id: the athlete_id column
+    has shown the same spreadsheet-corruption (an athlete row carrying a
+    different athlete's ID — e.g. the WIAA state CSVs), so an ID that
+    resolves to a different athlete's name loses to the row's own name."""
     key = (athletic_net_id, name, gender, grad_year)
     if key in _athlete_cache:
         return _athlete_cache[key]
-    existing = db.find_athlete_id(conn, name, grad_year=grad_year, athletic_net_id=athletic_net_id)
+
+    slug = f"{db.slugify(name)}-{grad_year}" if grad_year else db.slugify(name)
+    by_slug_row = db._one(conn, "SELECT id FROM athletes WHERE slug = ?", (slug,))
+    by_slug = by_slug_row[0] if by_slug_row else None
+    by_id = None
+    if athletic_net_id:
+        id_row = db._one(conn, "SELECT id FROM athletes WHERE athletic_net_id = ?", (athletic_net_id,))
+        by_id = id_row[0] if id_row else None
+
+    if by_id is not None and by_slug is not None and by_id != by_slug:
+        owner = db._one(conn, "SELECT name FROM athletes WHERE id = ?", (by_id,))
+        print(
+            f"  WARN: athlete_id {athletic_net_id} for '{name}' resolves to a different "
+            f"athlete ({owner[0] if owner else '?'}) — trusting the row's name instead (athlete #{by_slug})."
+        )
+        by_id = None
+    elif by_id is not None and by_slug is None:
+        print(
+            f"  WARN: athlete_id {athletic_net_id} for '{name}' matches no athlete by that "
+            f"name; creating by name without the ID."
+        )
+        by_id = None
+
+    existing = by_id or by_slug
     if existing is None:
         athlete_id = db.upsert_athlete(conn, name, gender, grad_year=grad_year, athletic_net_id=athletic_net_id)
     else:

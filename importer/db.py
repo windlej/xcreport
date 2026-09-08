@@ -153,6 +153,16 @@ def find_school_id(conn, name, athletic_net_id=None):
     return row[0] if row else None
 
 
+def find_school_id_by_name(conn, name):
+    """Look up an existing school by slug/name only (no Athletic.net ID).
+    Used to verify that an ID that resolves to a different school name is
+    overridden by the name match — an ID column that collides with a
+    different school must not silently hijack the athlete's school (see
+    import_csv.resolve_school_id's ID/name agreement check)."""
+    row = _one(conn, "SELECT id FROM schools WHERE slug = ?", (slugify(name),))
+    return row[0] if row else None
+
+
 def find_athlete_id(conn, name, grad_year=None, athletic_net_id=None):
     """Look up an existing athlete by ID then slug, without creating one.
     Mirrors upsert_athlete's read path exactly (the no-ID slug is
