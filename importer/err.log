@@ -1,0 +1,2 @@
+/Users/jeremiahwindle/Documents/xcreport/xcreport/importer/parse_csv.py:120: RuntimeWarning: No gender recognized in race header ('2.1 Miles Unified Exhibition - Coed') — race skipped. Pass --gender/--heat-label only if the WHOLE file is one race.
+  warnings.warn(
