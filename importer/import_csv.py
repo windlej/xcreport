@@ -123,6 +123,28 @@ def resolve_school_id(conn, name, athletic_net_id=None):
     return school_id
 
 
+_athlete_cache = {}
+
+
+def resolve_athlete_id(conn, name, gender, grad_year, athletic_net_id=None):
+    """Resolve/create an athlete, caching by Athletic.net ID (when present),
+    then by name+gender, so re-imports of the same file — or an athlete who
+    reappears across blocks — don't re-query the DB per row. The enriched CSV
+    always carries each runner's athlete_id, so within a single file the
+    cache is a pure win; without IDs many blocks share names (e.g. "8th
+    grade" placeholders) which would otherwise multiply reads."""
+    key = (athletic_net_id, name, gender, grad_year)
+    if key in _athlete_cache:
+        return _athlete_cache[key]
+    existing = db.find_athlete_id(conn, name, grad_year=grad_year, athletic_net_id=athletic_net_id)
+    if existing is None:
+        athlete_id = db.upsert_athlete(conn, name, gender, grad_year=grad_year, athletic_net_id=athletic_net_id)
+    else:
+        athlete_id = existing
+    _athlete_cache[key] = athlete_id
+    return athlete_id
+
+
 def main():
     args = parse_args()
     athletic_net_meet_id = parse_meet_id(args.url) if args.url else None
@@ -189,32 +211,36 @@ def main():
         )
         print(f"\n{block['heat_label']} ({block['gender']}) → race #{race_id}")
 
-        for row in block["rows"]:
-            school_id = resolve_school_id(conn, row["school"], athletic_net_id=row.get("school_id"))
-            if classification and not combined:
-                db.upsert_school_classification(conn, school_id, args.season, classification)
+        # Applies all this race's writes as one transaction: db.bulk() defers
+        # every per-statement commit inside db.* helpers, and executemany on
+        # the results is itself one round-trip — vs. ~2 remote round-trips per
+        # row before. Read-then-write athlete/school upserts are unchanged.
+        with db.bulk(conn):
+            result_rows = []
+            for row in block["rows"]:
+                school_id = resolve_school_id(conn, row["school"], athletic_net_id=row.get("school_id"))
+                if classification and not combined:
+                    db.upsert_school_classification(conn, school_id, args.season, classification)
 
-            grad_year = args.season + (12 - row["grade"]) if row["grade"] else None
-            athlete_id = db.upsert_athlete(
-                conn,
-                row["name"],
-                block["gender"],
-                grad_year=grad_year,
-                athletic_net_id=row.get("athlete_id"),
-            )
-            db.upsert_athlete_enrollment(conn, athlete_id, args.season, school_id)
-            db.upsert_result(
-                conn,
-                race_id=race_id,
-                meet_id=meet_id,
-                athlete_id=athlete_id,
-                school_id=school_id,
-                gender=block["gender"],
-                grade=row["grade"],
-                time_seconds=row["time_seconds"],
-                place=row["place"],
-                athletic_net_result_id=row.get("result_id"),
-            )
+                grad_year = args.season + (12 - row["grade"]) if row["grade"] else None
+                athlete_id = resolve_athlete_id(
+                    conn, row["name"], block["gender"], grad_year, athletic_net_id=row.get("athlete_id")
+                )
+                db.upsert_athlete_enrollment(conn, athlete_id, args.season, school_id)
+                result_rows.append(
+                    (
+                        race_id,
+                        meet_id,
+                        athlete_id,
+                        school_id,
+                        block["gender"],
+                        row["grade"],
+                        row["time_seconds"],
+                        row["place"],
+                        row.get("result_id"),
+                    )
+                )
+            db.upsert_results_batch(conn, result_rows)
         print(f"  wrote {len(block['rows'])} result(s)")
 
     print(f"\nDone — meet #{meet_id}.")
