@@ -1,0 +1,413 @@
+season_year,gender,classification,school,school_id
+1959,M,2A,Shadle Park,113
+1960,M,3A,Snohomish,133
+1961,M,4A,Lewis and Clark,6
+1962,M,2A,Shadle Park,113
+1962,M,3A,Mercer Island,112
+1963,M,2A,Evergreen (Seattle),315
+1963,M,4A,Rogers (Spokane),287
+1964,M,2A,Columbia River,105
+1964,M,3A,Franklin,139
+1965,M,3A,Snohomish,133
+1965,M,4A,Curtis,156
+1965,M,4A,Rogers (Spokane),287
+1966,M,3A,Seattle Prep,116
+1966,M,3A,Nathan Hale,190
+1966,M,4A,Lewis and Clark,6
+1967,M,2A,Burlington-Edison,302
+1967,M,3A,Franklin,139
+1968,M,2A,W.F. West,290
+1968,M,4A,Ferris,5
+1969,M,2A,Renton,109
+1969,M,3A,Mount Vernon,198
+1970,M,2A,Columbia River,105
+1970,M,4A,Richland,264
+1971,M,1A,Omak,300
+1971,M,4A,Richland,264
+1971,M,4A,Curtis,156
+1972,M,1A,Omak,300
+1972,M,3A,Seattle Prep,116
+1972,M,4A,Richland,264
+1973,F,1A,Bellevue Christian,60
+1973,M,1A,Mount Baker,77
+1973,F,3A,Shoreline,318
+1973,M,4A,Richland,264
+1973,M,4A,Curtis,156
+1974,M,1A,Montesano,180
+1974,F,2A,Selah,92
+1974,F,4A,Newport (Bellevue),275
+1974,M,4A,Richland,264
+1974,M,4A,Curtis,156
+1975,M,1A,Mount Baker,77
+1975,M,2A,Tyee,319
+1975,F,3A,Chief Sealth,91
+1975,M,3A,Edmonds-Woodway,121
+1976,M,2A,Cedarcrest,85
+1976,M,2A,Tyee,319
+1976,F,3A,Edmonds-Woodway,121
+1976,M,3A,Mead,2
+1977,F,1A,Mount Baker,77
+1977,F,2A,West Valley (Spokane),102
+1977,M,2A,Selah,92
+1977,M,3A,North Central,117
+1977,F,4A,Bellarmine Prep,126
+1977,M,B,Tonasket,40
+1978,F,1A,Mount Baker,77
+1978,M,2A,Selah,92
+1978,M,2A,Cedarcrest,85
+1978,M,3A,Kennewick,125
+1978,F,4A,Bellarmine Prep,126
+1978,F,4A,Olympia,145
+1979,F,1A,South Whidbey,50
+1979,F,2A,Centralia,308
+1979,M,2A,Selah,92
+1979,M,3A,Kennewick,125
+1979,F,4A,Bellarmine Prep,126
+1979,M,B,Colfax,39
+1980,F,1A,Montesano,180
+1980,M,1A,Montesano,180
+1980,F,3A,Gig Harbor,120
+1980,M,3A,Lakeside (Seattle),136
+1980,F,4A,Ferris,5
+1980,M,4A,Ferris,5
+1981,M,1A,East Jefferson,280
+1981,F,3A,Everett,295
+1981,M,4A,Ferris,5
+1981,F,B,Carroll,314
+1982,M,1A,Castle Rock,224
+1982,M,2A,Shadle Park,113
+1982,F,3A,Lakeside (Seattle),136
+1982,M,3A,Edmonds-Woodway,121
+1982,F,4A,Central Valley,1
+1982,F,B,Carroll,314
+1983,M,1A,Riverside,64
+1983,F,3A,Edmonds-Woodway,121
+1983,F,3A,Walla Walla,292
+1983,M,3A,Bishop Blanchet,123
+1983,M,3A,Edmonds-Woodway,121
+1983,F,B,Carroll,314
+1984,M,1A,Cashmere,284
+1984,F,2A,Ephrata,94
+1984,F,3A,Edmonds-Woodway,121
+1984,F,3A,Eastside Catholic,227
+1984,M,3A,Bishop Blanchet,123
+1984,M,3A,Shorecrest,193
+1985,F,1A,Cashmere,284
+1985,F,3A,Edmonds-Woodway,121
+1985,M,3A,Shorecrest,193
+1985,F,4A,Issaquah,160
+1985,M,4A,Redmond,147
+1986,M,1A,Mount Baker,77
+1986,F,2A,West Valley (Spokane),102
+1986,F,2A,Washougal,187
+1986,M,3A,Bishop Blanchet,123
+1986,M,3A,Edmonds-Woodway,121
+1986,F,4A,Issaquah,160
+1987,F,1A,Riverside,64
+1987,M,2A,Ephrata,94
+1987,F,3A,Edmonds-Woodway,121
+1987,M,3A,Edmonds-Woodway,121
+1987,F,4A,Issaquah,160
+1987,M,4A,Eisenhower,298
+1988,F,1A,Chelan,72
+1988,M,2A,Ephrata,94
+1988,F,3A,Lynnwood,194
+1988,F,3A,Mead,2
+1988,M,3A,Mead,2
+1988,M,3A,Edmonds-Woodway,121
+1989,F,1A,Chelan,72
+1989,M,2A,Lakewood,95
+1989,M,2A,Cheney,119
+1989,F,3A,Lynnwood,194
+1989,M,3A,Mead,2
+1989,F,4A,Eisenhower,298
+1990,F,1A,Chelan,72
+1990,M,1A,Omak,300
+1990,F,3A,Lynnwood,194
+1990,M,3A,Mead,2
+1990,M,3A,Edmonds-Woodway,121
+1990,F,4A,Rogers (Spokane),287
+1991,M,1A,Omak,300
+1991,F,2A,Lakewood,95
+1991,F,3A,Gig Harbor,120
+1991,F,3A,Lakeside (Seattle),136
+1991,M,3A,Mead,2
+1991,M,3A,Bishop Blanchet,123
+1991,F,4A,Ferris,5
+1991,F,B,Pomeroy,316
+1991,M,B,Pomeroy,316
+1992,F,1A,Omak,300
+1992,M,3A,Mead,2
+1992,M,3A,Bishop Blanchet,123
+1992,M,B,Chewelah,25
+1992,M,B,Seattle Lutheran,317
+1993,M,1A,Omak,300
+1993,F,2A,Lakewood,95
+1993,F,3A,Shorecrest,193
+1993,M,3A,Mead,2
+1993,M,3A,Lynnwood,194
+1993,F,4A,Richland,264
+1993,F,B,Saint George's School,41
+1993,M,B,Saint George's School,41
+1994,M,1A,Omak,300
+1994,F,2A,East Valley (Spokane),188
+1994,F,2A,Lakewood,95
+1994,M,3A,Mead,2
+1994,M,3A,Lynnwood,194
+1994,F,4A,Eisenhower,298
+1994,F,B,Saint George's School,41
+1995,F,1A,Omak,300
+1995,F,2A,East Valley (Spokane),188
+1995,F,3A,Snohomish,133
+1995,M,3A,Mead,2
+1995,M,3A,Gig Harbor,120
+1995,M,B,Chewelah,25
+1996,F,1A,Omak,300
+1996,M,1A,Lakeside (Nine Mile Falls),62
+1996,F,2A,East Valley (Spokane),188
+1996,M,2A,East Valley (Yakima),101
+1996,F,3A,Snohomish,133
+1996,M,3A,Mead,2
+1996,M,B,Chewelah,25
+1997,F,1A,Chelan,72
+1997,M,1A,Lakeside (Nine Mile Falls),62
+1997,M,1A,Chelan,72
+1997,F,2A,East Valley (Spokane),188
+1997,F,2A,Ephrata,94
+1997,M,3A,Capital,130
+1997,F,4A,South Kitsap,146
+1997,M,4A,University,4
+1998,F,1A,Omak,300
+1998,F,4A,Newport (Bellevue),275
+1998,F,4A,Marysville-Pilchuck,312
+1998,M,4A,University,4
+1998,M,4A,West Valley (Yakima),161
+1998,F,B,Saint George's School,41
+1998,M,B,Liberty Bell,30
+1999,F,1A,Mount Baker,77
+1999,M,1A,Omak,300
+1999,M,1A,King’s,53
+1999,M,3A,Lakeside (Seattle),136
+1999,F,4A,Eisenhower,298
+1999,F,4A,Newport (Bellevue),275
+1999,M,4A,University,4
+1999,F,B,Saint George's School,41
+2000,F,1A,Mount Baker,77
+2000,M,1A,King’s,53
+2000,M,2A,East Valley (Yakima),101
+2000,M,3A,Mead,2
+2000,M,3A,Seattle Prep,116
+2000,F,4A,Eisenhower,298
+2000,F,4A,Newport (Bellevue),275
+2000,F,B,Saint George's School,41
+2001,F,1A,King’s,53
+2001,F,1A,Mount Baker,77
+2001,M,1A,King’s,53
+2001,M,1A,Riverside,64
+2001,F,3A,North Central,117
+2001,M,3A,Mead,2
+2001,M,3A,Bishop Blanchet,123
+2001,F,4A,Skyline,165
+2002,F,1A,King’s,53
+2002,M,1A,King’s,53
+2002,M,1A,Naches Valley,69
+2002,F,2A,Sehome,83
+2002,F,2A,East Valley (Yakima),101
+2002,F,3A,Snohomish,133
+2002,M,3A,Mead,2
+2002,M,3A,Bishop Blanchet,123
+2003,F,1A,King’s,53
+2003,M,1A,Charles Wright Academy,269
+2003,M,1A,Cashmere,284
+2003,F,2A,East Valley (Yakima),101
+2003,F,2A,Squalicum,93
+2003,F,3A,Snohomish,133
+2003,M,4A,Ferris,5
+2003,M,4A,West Valley (Yakima),161
+2004,F,1A,Zillah,66
+2004,M,1A,Charles Wright Academy,269
+2004,F,2A,East Valley (Yakima),101
+2004,F,2A,Squalicum,93
+2004,M,2A,East Valley (Yakima),101
+2004,M,3A,Bishop Blanchet,123
+2004,F,4A,Bellarmine Prep,126
+2004,M,4A,Ferris,5
+2004,M,B,Reardan,211
+2005,F,1A,Riverside,64
+2005,F,1A,Charles Wright Academy,269
+2005,M,1A,Colville,51
+2005,M,1A,Seattle Academy,232
+2005,M,2A,Sehome,83
+2005,F,3A,Gig Harbor,120
+2005,F,4A,West Valley (Yakima),161
+2005,M,4A,Ferris,5
+2005,M,B,Reardan,211
+2006,F,1A,King’s,53
+2006,M,1A,Lakeside (Nine Mile Falls),62
+2006,F,2A,Sehome,83
+2006,F,2A,Squalicum,93
+2006,M,2A,Burlington-Edison,302
+2006,F,3A,Gig Harbor,120
+2006,M,3A,North Central,117
+2006,M,4A,Ferris,5
+2006,F,B,NW Christian (Lacey),273
+2006,M,B,Saint George's School,41
+2007,F,1A,King’s,53
+2007,M,1A,Royal,282
+2007,F,2A,Sehome,83
+2007,M,2A,Burlington-Edison,302
+2007,F,3A,Gig Harbor,120
+2007,M,3A,Mead,2
+2007,M,3A,North Central,117
+2007,F,4A,Newport (Bellevue),275
+2007,F,B,NW Christian (Lacey),273
+2007,M,B,Saint George's School,41
+2008,F,1A,King’s,53
+2008,M,1A,Lakeside (Nine Mile Falls),62
+2008,F,2A,Sehome,83
+2008,M,2A,Sehome,83
+2008,F,3A,Mercer Island,112
+2008,M,3A,Mead,2
+2008,M,3A,North Central,117
+2008,F,4A,Eastlake,203
+2008,F,B,NW Christian (Lacey),273
+2008,M,B,NW Christian (Lacey),273
+2009,F,1A,King’s,53
+2009,M,1A,Nooksack Valley,249
+2009,F,2A,Sehome,83
+2009,M,2A,Burlington-Edison,302
+2009,F,3A,Shadle Park,113
+2009,M,3A,North Central,117
+2009,F,4A,Eastlake,203
+2009,M,4A,Ferris,5
+2009,F,B,NW Christian (Lacey),273
+2009,M,B,NW Christian (Lacey),273
+2010,F,1A,Riverside,64
+2010,M,1A,Lakeside (Nine Mile Falls),62
+2010,F,2A,Sehome,83
+2010,M,2A,Sehome,83
+2010,M,3A,North Central,117
+2010,F,4A,Eisenhower,298
+2010,F,4A,Glacier Peak,148
+2010,M,4A,Eisenhower,298
+2010,F,B,NW Christian (Lacey),273
+2010,M,B,Tri Cities Prep –,214
+2011,F,1A,Lakeside (Nine Mile Falls),62
+2011,M,1A,Lakeside (Nine Mile Falls),62
+2011,F,2A,Cheney,119
+2011,M,2A,Lindbergh,107
+2011,M,3A,North Central,117
+2011,M,3A,Gig Harbor,120
+2011,F,4A,Camas,144
+2011,F,4A,Tahoma,155
+2011,F,B,NW Christian (Lacey),273
+2011,M,B,Tri Cities Prep –,214
+2012,F,1A,Riverside,64
+2012,M,1A,Charles Wright Academy,269
+2012,F,2A,Sehome,83
+2012,M,2A,Sehome,83
+2012,M,3A,North Central,117
+2012,F,4A,Glacier Peak,148
+2012,F,4A,Camas,144
+2012,M,4A,Central Valley,1
+2012,F,B,NW Christian (Lacey),273
+2012,M,B,Tri Cities Prep –,214
+2013,F,1A,Lakeside (Nine Mile Falls),62
+2013,M,1A,Medical Lake,61
+2013,F,2A,Sehome,83
+2013,M,2A,Sehome,83
+2013,M,3A,North Central,117
+2013,M,3A,Gig Harbor,120
+2013,F,4A,Bellarmine Prep,126
+2013,F,4A,Glacier Peak,148
+2013,F,B,NW Christian (Lacey),273
+2013,M,B,NW Christian (Colbert),26
+2014,F,1A,Lakeside (Nine Mile Falls),62
+2014,M,1A,Medical Lake,61
+2014,F,2A,Sehome,83
+2014,M,2A,Sehome,83
+2014,F,3A,Holy Names Academy,254
+2014,M,3A,North Central,117
+2014,M,3A,Gig Harbor,120
+2014,F,4A,Camas,144
+2014,F,B,NW Christian (Lacey),273
+2014,M,B,NW Christian (Lacey),273
+2015,F,1A,The Northwest School,245
+2015,M,1A,Deer Park,191
+2015,F,2A,Liberty (Issaquah),128
+2015,M,2A,Sehome,83
+2015,M,3A,North Central,117
+2015,F,4A,Glacier Peak,148
+2015,F,4A,Camas,144
+2015,M,4A,Tahoma,155
+2015,F,B,Ocosta,243
+2015,M,B,NW Christian (Lacey),273
+2016,F,1A,The Northwest School,245
+2016,M,1A,Deer Park,191
+2016,F,2A,Selah,92
+2016,M,2A,Sehome,83
+2016,F,3A,Holy Names Academy,254
+2016,M,3A,North Central,117
+2016,F,4A,Issaquah,160
+2016,M,4A,Bellarmine Prep,126
+2016,F,B,Liberty Bell,30
+2016,M,B,NW Christian (Lacey),273
+2017,F,1A,Colville,51
+2017,M,1A,Medical Lake,61
+2017,F,2A,Sehome,83
+2017,M,2A,Sehome,83
+2017,F,3A,North Central,117
+2017,F,4A,Lewis and Clark,6
+2017,M,4A,Kamiakin,154
+2017,M,4A,Lewis and Clark,6
+2017,F,B,Liberty Bell,30
+2017,M,B,NW Christian (Lacey),273
+2018,F,1A,Lakeside (Nine Mile Falls),62
+2018,M,1A,Lakeside (Nine Mile Falls),62
+2018,F,2A,West Valley (Spokane),102
+2018,M,2A,Sehome,83
+2018,F,3A,North Central,117
+2018,F,4A,Glacier Peak,148
+2018,M,4A,Kamiakin,154
+2018,M,4A,Tahoma,155
+2018,F,B,Liberty Bell,30
+2018,M,B,NW Christian (Lacey),273
+2019,F,1A,Deer Park,191
+2019,M,1A,Lakeside (Nine Mile Falls),62
+2019,F,2A,Ellensburg,79
+2019,M,2A,Sehome,83
+2019,F,3A,North Central,117
+2019,F,4A,Redmond,147
+2019,M,4A,Kamiakin,154
+2019,M,4A,Camas,144
+2019,F,B,Pope John Paul II,10
+2019,M,B,NW Christian (Lacey),273
+2020,F,1A,Seton Catholic,63
+2020,M,1A,South Whidbey,50
+2020,F,2A,Anacortes,78
+2020,M,2A,Sehome,83
+2020,F,3A,Seattle Prep,116
+2020,M,3A,Arlington,291
+2020,F,4A,Tahoma,155
+2020,M,4A,Tahoma,155
+2020,M,B,Asotin,277
+2021,F,1A,Seton Catholic,63
+2021,M,1A,Lakeside (Nine Mile Falls),62
+2021,F,2A,Sehome,83
+2021,M,2A,Squalicum,93
+2021,F,3A,Mead,2
+2021,M,3A,Bishop Blanchet,123
+2021,F,4A,Eastlake,203
+2021,M,4A,Kamiakin,154
+2021,F,B,Pope John Paul II,10
+2021,M,B,Liberty Bell,30
+2022,F,1A,Lakeside (Nine Mile Falls),62
+2022,M,1A,Bush,54
+2022,F,2A,Sehome,83
+2022,M,2A,Bellingham,80
+2022,F,3A,Central Kitsap,110
+2022,M,3A,Seattle Prep,116
+2022,F,4A,Tahoma,155
+2022,M,4A,Issaquah,160
+2022,F,B,Pope John Paul II,10
+2022,M,B,Chewelah,25

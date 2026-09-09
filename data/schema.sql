@@ -263,6 +263,38 @@ CREATE TABLE IF NOT EXISTS rankings (
 
 CREATE INDEX IF NOT EXISTS idx_rankings_lookup ON rankings (season_year, gender, division, top5_avg_seconds);
 
+-- ── STATE CHAMPIONSHIPS (historical archive) ───────────────────────
+-- One row per historical WIAA state team title, sourced from the 2022
+-- Washington Cross Country State Championships statistical analysis
+-- document ("TEAM STATE TITLES BY DIVISION" section; c/o Will Woodward
+-- & Rod Wilcox / King's XC). These are championship facts that predate
+-- Athletic.net — there is no race/results record for them, so they don't
+-- live in meets/races/results. school_id links the archive to live school
+-- rows (shared athletes/school profiles); school_name is kept denormalized
+-- as source truth so records survive renames/closures. classification keeps
+-- the archive's literal division ('B' is the pre-1B/2B split division —
+-- not an anachronism).
+CREATE TABLE IF NOT EXISTS state_championships (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  season_year    INTEGER NOT NULL,
+  gender         TEXT CHECK (gender IN ('M','F')),
+  classification TEXT NOT NULL,             -- literal from archive: '4A','3A','2A','1A','B'
+  school_id      INTEGER REFERENCES schools(id) ON DELETE SET NULL,
+  school_name    TEXT NOT NULL,             -- denormalized source truth
+  place          INTEGER NOT NULL DEFAULT 1, -- archive records champions (1); reserved for future full podiums
+  source_file    TEXT,
+  notes          TEXT,
+  created_at     TEXT DEFAULT (datetime('now')),
+  --   UNIQUE allows multiple winners per (season_year, gender, classification):
+-- pre-1993 the top division was split into classes (e.g. Richland + Curtis
+-- both won 1971-74) that the archive buckets into one modern place, so a
+-- (school, year, division, gender) is the unique unit the archive keeps.
+  UNIQUE (season_year, gender, classification, school_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_state_champs_school ON state_championships (school_id);
+CREATE INDEX IF NOT EXISTS idx_state_champs_year   ON state_championships (season_year);
+
 -- ── BLOG POSTS ─────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS blog_posts (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,

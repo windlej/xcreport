@@ -351,6 +351,27 @@ def upsert_result(conn, race_id, meet_id, athlete_id, school_id, gender, grade, 
     _commit(conn)
 
 
+def upsert_state_championship(conn, season_year, gender, classification, school_id, school_name, source_file=None, notes=None):
+    """Upsert one historical state team championship row. Idempotent on
+    (season_year, gender, classification, school_id). The archive can record
+    more than one winner per (year, division, gender) — before 1993 the top
+    division was split into classes both bucketed into today's 4A/3A (e.g.
+    Richland and Curtis each won 1971-74) — so a single UNIQUE on year/div/
+    gender would silently drop one of them.
+    school_name is the denormalized archive name (source truth); school_id is
+    the FK to schools where the name reconciled (None for a school not yet in
+    the registry)."""
+    conn.execute(
+        """INSERT INTO state_championships
+             (season_year, gender, classification, school_id, school_name, place, source_file, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (season_year, gender, classification, school_id) DO UPDATE SET
+             school_name=excluded.school_name, notes=COALESCE(excluded.notes, state_championships.notes)""",
+        (season_year, gender, classification, school_id, school_name, 1, source_file, notes),
+    )
+    _commit(conn)
+
+
 def upsert_results_batch(conn, rows):
     """Batch upsert many result rows in one executemany — one round-trip for
     the whole race instead of one per row. rows is an iterable of (race_id,

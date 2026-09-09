@@ -46,3 +46,26 @@ self-service. Feasibility notes (from Sep 2026 review):
   2B/1B combined fields).
 - **Historical invitationals at known venues** — see
   `docs/invitational-backfill.md` for selection criteria.
+- **Historical state archive (2022 WA XC statistical analysis doc)** — see
+  `importer/parse_historical.py` + `importer/import_historical.py`; team-title
+  champions (1919 arch → 412 rows) are already loaded into
+  `state_championships`. The source doc (`importer/statistics/2022 WASHINGTON
+  CROSS COUNTRY STATE CHAM`, ~9,380 lines) has far more to mine:
+  - **Permission check:** the doc is <i>c/o Will Woodward & Rod Wilcox /
+    King's XC</i>; confirm we can republish derived stats on XCReport before
+    building pages.
+  - Appearance streaks/gaps per school (MOST STATE APPEARANCES).
+  - All-time program points ("HISTORY OF THE NUMBER ONE PROGRAMS") per decade.
+  - Individual state titles / podium counts, both eras.
+  - Best team + individual performances, modern era (1997–2022) and
+    3-mile era (1988–1996).
+  - Decade teams & decade individuals (top 57 teams / top individuals).
+  - Team titles by coach; title streaks & "progression of titles".
+  - Runners: split head girls' streaks into the correct classifications
+    (archive prose mixes eras and divisions).
+
+## Future product ideas
+
+- **State titles pages.** Render `state_championships` (loaded) + the mined
+  streak/podium stats into a "History" section per school; needs the
+  permission check above first.
