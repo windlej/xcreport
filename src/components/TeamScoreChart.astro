@@ -1,8 +1,10 @@
 ---
 // src/components/TeamScoreChart.astro
 // Horizontal bar chart of team scores for one gender's race at a meet.
-// XC scoring: sum of finish positions (among WA scoring teams) of a team's
-// top 5 runners — lowest total wins. Teams need 5+ WA finishers to score.
+// Preferred source: the official "Official Team Scores" totals imported
+// from the meet CSV (passed in via teamScores). Fallback (no stored scores
+// yet — historically imported meets): XC scoring from the WA finishers —
+// sum of finish positions of a team's top 5, lowest total wins.
 
 interface Result {
   place: number;
@@ -10,41 +12,56 @@ interface Result {
   schools: { name: string; is_wa_school: boolean };
 }
 
+interface TeamScore {
+  place: number;
+  score: number;
+  schools: { name: string };
+}
+
 interface Props {
   results: Result[];
   gender: 'M' | 'F';
+  teamScores?: TeamScore[];
 }
 
-const { results, gender } = Astro.props;
+const { results, gender, teamScores = [] } = Astro.props;
 
-const waResults = results
-  .filter((r) => r.schools.is_wa_school)
-  .sort((a, b) => a.time_seconds - b.time_seconds);
+let teamScoresData: Array<{ team: string; score: number }>;
+if (teamScores.length > 0) {
+  teamScoresData = teamScores
+    .map((t) => ({ team: t.schools.name, score: t.score }))
+    .sort((a, b) => a.score - b.score);
+} else {
+  const waResults = results
+    .filter((r) => r.schools.is_wa_school)
+    .sort((a, b) => a.time_seconds - b.time_seconds);
 
-const byTeam = new Map<string, number[]>();
-waResults.forEach((r, i) => {
-  const scoringPosition = i + 1; // place among WA scoring finishers
-  const list = byTeam.get(r.schools.name) ?? [];
-  list.push(scoringPosition);
-  byTeam.set(r.schools.name, list);
-});
+  const byTeam = new Map<string, number[]>();
+  waResults.forEach((r, i) => {
+    const scoringPosition = i + 1; // place among WA scoring finishers
+    const list = byTeam.get(r.schools.name) ?? [];
+    list.push(scoringPosition);
+    byTeam.set(r.schools.name, list);
+  });
 
-const teamScores = [...byTeam.entries()]
-  .filter(([, positions]) => positions.length >= 5)
-  .map(([team, positions]) => ({
-    team,
-    score: positions.slice(0, 5).reduce((a, b) => a + b, 0),
-  }))
-  .sort((a, b) => a.score - b.score);
+  teamScoresData = [...byTeam.entries()]
+    .filter(([, positions]) => positions.length >= 5)
+    .map(([team, positions]) => ({
+      team,
+      score: positions.slice(0, 5).reduce((a, b) => a + b, 0),
+    }))
+    .sort((a, b) => a.score - b.score);
+}
 
 const chartId = `team-score-${gender}`;
 const genderLabel = gender === 'M' ? 'Boys' : 'Girls';
+const hasOfficial = teamScores.length > 0;
 ---
 
-{teamScores.length > 0 ? (
+{teamScoresData.length > 0 ? (
   <div class="tsc-wrap">
-    <div class="tsc-label">{genderLabel} Team Scores</div>
-    <div id={chartId} class="tsc-chart" data-scores={JSON.stringify(teamScores)}></div>
+    <div class="tsc-label">{genderLabel} Team Scores{!hasOfficial ? ' (approx)' : ''}</div>
+    <div id={chartId} class="tsc-chart" data-scores={JSON.stringify(teamScoresData)}></div>
   </div>
 ) : (
   <p class="tsc-empty">Not enough WA scoring teams (5+ finishers) to compute team scores.</p>

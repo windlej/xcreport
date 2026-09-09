@@ -308,7 +308,11 @@ def main():
                     )
                 )
             db.upsert_results_batch(conn, result_rows)
+            for team_score in block.get("team_scores", []):
+                team_school_id = resolve_school_id(conn, team_score["school"])
+                db.upsert_team_score(conn, race_id, team_school_id, team_score["place"], team_score["score"])
         print(f"  wrote {len(block['rows'])} result(s)")
+        print(f"  wrote {len(block.get('team_scores', []))} official team score(s)")
 
     print(f"\nDone — meet #{meet_id}.")
 

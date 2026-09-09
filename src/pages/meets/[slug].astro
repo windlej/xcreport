@@ -5,7 +5,7 @@
 import Base from '../../layouts/Base.astro';
 import ResultsTable from '../../components/ResultsTable.astro';
 import TeamScoreChart from '../../components/TeamScoreChart.astro';
-import { getAllMeets, getMeetBySlug, getRacesForMeet, getResultsForRace } from '../../lib/db';
+import { getAllMeets, getMeetBySlug, getRacesForMeet, getResultsForRace, getTeamScoresForRace } from '../../lib/db';
 
 // getStaticPaths tells Astro which slugs to pre-render
 export async function getStaticPaths() {
@@ -32,16 +32,30 @@ const isSimplePair = races.length === 2 && races.some(r => r.gender === 'M') && 
 
 let boysResults: Awaited<ReturnType<typeof getResultsForRace>> = [];
 let girlsResults: Awaited<ReturnType<typeof getResultsForRace>> = [];
-let raceBlocks: Array<{ race: (typeof races)[number]; results: Awaited<ReturnType<typeof getResultsForRace>> }> = [];
+let boysTeamScores: Awaited<ReturnType<typeof getTeamScoresForRace>> = [];
+let girlsTeamScores: Awaited<ReturnType<typeof getTeamScoresForRace>> = [];
+let raceBlocks: Array<{ race: (typeof races)[number]; results: Awaited<ReturnType<typeof getResultsForRace>>; teamScores: Awaited<ReturnType<typeof getTeamScoresForRace>> }> = [];
 
 if (isSimplePair) {
   const boysRace = races.find(r => r.gender === 'M')!;
   const girlsRace = races.find(r => r.gender === 'F')!;
-  boysResults = await getResultsForRace(boysRace.id, 50);
-  girlsResults = await getResultsForRace(girlsRace.id, 50);
+  [boysResults, boysTeamScores] = await Promise.all([
+    getResultsForRace(boysRace.id, 50),
+    getTeamScoresForRace(boysRace.id),
+  ]);
+  [girlsResults, girlsTeamScores] = await Promise.all([
+    getResultsForRace(girlsRace.id, 50),
+    getTeamScoresForRace(girlsRace.id),
+  ]);
 } else {
   raceBlocks = await Promise.all(
-    races.map(async (race) => ({ race, results: await getResultsForRace(race.id, 50) }))
+    races.map(async (race) => {
+      const [results, teamScores] = await Promise.all([
+        getResultsForRace(race.id, 50),
+        getTeamScoresForRace(race.id),
+      ]);
+      return { race, results, teamScores };
+    })
   );
 }
 
@@ -101,20 +115,20 @@ function formatDate(str: string) {
         <div class="section-label"><span>—</span> Team Scores</div>
         <div class="results-split">
           <div>
-            <TeamScoreChart results={boysResults} gender="M" />
+            <TeamScoreChart results={boysResults} gender="M" teamScores={boysTeamScores} />
           </div>
           <div>
-            <TeamScoreChart results={girlsResults} gender="F" />
+            <TeamScoreChart results={girlsResults} gender="F" teamScores={girlsTeamScores} />
           </div>
         </div>
       </>
     ) : raceBlocks.length > 0 ? (
-      raceBlocks.map(({ race, results }) => (
+      raceBlocks.map(({ race, results, teamScores }) => (
         <div class="race-block">
           <div class="section-label"><span>—</span> {race.heat_label}</div>
           <ResultsTable results={results} gender={race.gender} showSR={true} />
           <div class="section-label" style="margin-top:1rem"><span>—</span> Team Scores</div>
-          <TeamScoreChart results={results} gender={race.gender} />
+          <TeamScoreChart results={results} gender={race.gender} teamScores={teamScores} />
         </div>
       ))
     ) : (

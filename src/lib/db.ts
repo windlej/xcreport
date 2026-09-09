@@ -201,6 +201,25 @@ export async function getResultsForRace(raceId: number, limit = 50, waOnly = fal
   return rows.map(mapResult);
 }
 
+// Official team-score summary for a scored race — the authoritative totals
+// imported from the meet CSV's "Official Team Scores" section, not a recompute
+// from a partial finisher list. Empty for races that were never scored.
+export async function getTeamScoresForRace(raceId: number) {
+  const rows = await all(
+    `SELECT ts.place, ts.score, s.id AS school_id, s.name AS school_name, s.slug AS school_slug
+     FROM team_scores ts
+     JOIN schools s ON ts.school_id = s.id
+     WHERE ts.race_id = ?
+     ORDER BY ts.place ASC`,
+    [raceId]
+  );
+  return rows.map((row: any) => ({
+    place: row.place,
+    score: row.score,
+    schools: { id: row.school_id, name: row.school_name, slug: row.school_slug },
+  }));
+}
+
 // ─── Rankings ───────────────────────────────────────────────────────────────
 
 export async function getRankings(division: string, gender: 'M' | 'F', season: number, limit = 10) {

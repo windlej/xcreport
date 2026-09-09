@@ -283,6 +283,23 @@ def upsert_meet(conn, name, athletic_net_meet_id, date, course_id, level, athlet
     return _one(conn, "SELECT id FROM meets WHERE slug = ?", (slug,))[0]
 
 
+def upsert_team_score(conn, race_id, school_id, place, score):
+    """Upsert one official team-score row for a race. place/score come straight
+    from the CSV's 'Official Team Scores' section — the authoritative points,
+    not a client-side recompute."""
+    existing = _one(conn, "SELECT id FROM team_scores WHERE race_id = ? AND school_id = ?", (race_id, school_id))
+    if existing:
+        conn.execute(
+            "UPDATE team_scores SET place = ?, score = ? WHERE id = ?", (place, score, existing[0])
+        )
+    else:
+        conn.execute(
+            "INSERT INTO team_scores (race_id, school_id, place, score) VALUES (?, ?, ?, ?)",
+            (race_id, school_id, place, score),
+        )
+    _commit(conn)
+
+
 def upsert_race(conn, meet_id, athletic_net_race_id, gender, heat_label, classification=None, distance_meters=None):
     if athletic_net_race_id:
         row = _one(conn, "SELECT id FROM races WHERE athletic_net_race_id = ?", (athletic_net_race_id,))

@@ -44,6 +44,12 @@ Athlete and school IDs enable ID-based dedup (like the live scraper)
 instead of the old name-only matching; result_id is stored on the results
 row for a link back to the Athletic.net result URL.
 
+Scored races also carry an "Official Team Scores" summary above their
+individual results ("1,Pope John Paul II,33" = team place, team, points).
+Those parse into each block's team_scores list and are stored to the
+team_scores table by import_csv.py — the authoritative score, vs. a
+client-side recompute from a partial finisher list.
+
 ## Fallback (plain display-text paste, no ID columns)
 
 Without the enriched columns (or before this update), the same parser
@@ -267,20 +273,55 @@ def _parse_row(raw_fields):
     }
 
 
+# The "Official Team Scores" summary each scored race carries above its
+# results ("1,Pope John Paul II,33" = team place, team, point total). These
+# rows have no time/grade, so _parse_row skips them; this parses them into
+# block-level team_scores and is only consulted while inside a team-scores
+# section (see parse_race_blocks).
+def _parse_team_score(raw_fields):
+    fields = [f.strip() for f in raw_fields if f and f.strip()]
+    if len(fields) < 3:
+        return None
+    # A real result row always has a time — never treat one as a team score.
+    if any(TIME_RE.match(f) for f in fields):
+        return None
+    if not PLACE_RE.match(fields[0]):
+        return None
+    place = int(re.sub(r"\D", "", fields[0]))
+    score_field = fields[-1]
+    if not score_field.isdigit():
+        return None
+    school = " ".join(fields[1:-1])
+    if not school:
+        return None
+    return {"place": place, "school": school, "score": int(score_field)}
+
+
 def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
-    """Returns a list of {gender, heat_label, rows: [...]} dicts, one per
-    race found in the file."""
+    """Returns a list of {gender, heat_label, rows: [...], team_scores: [...]}
+    dicts, one per race found in the file. team_scores is the official
+    "Official Team Scores" summary Athletic.net publishes above a scored
+    race's results (absent for races with no team scoring)."""
     blocks = []
     current = None
     used_fallback = False
+    in_team_scores = False
 
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         for raw_row in csv.reader(f):
             if _is_meta_row(raw_row):
                 continue  # meet_name/meet_date/course_id header+value rows
             joined = " ".join(c.strip() for c in raw_row if c.strip())
+            if joined.lower().startswith("official team scores"):
+                # The Athletic.net "Official Team Scores" section for the
+                # CURRENT race — its rows (place, team, score) parse into
+                # team_scores once the block is built.
+                if current is not None:
+                    in_team_scores = True
+                continue
             header_match = RACE_HEADER_RE.match(joined)
             if header_match:
+                in_team_scores = False
                 phrase = header_match.group(1).strip()
                 gender = _gender_from_header_phrase(phrase)
                 if gender:
@@ -290,6 +331,7 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                         "classification": _classification_from_header_phrase(phrase),
                         "distance_meters": _distance_meters_from_header(joined),
                         "rows": [],
+                        "team_scores": [],
                     }
                     blocks.append(current)
                     continue
@@ -305,6 +347,17 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                 )
                 continue
 
+            if in_team_scores:
+                team_score = _parse_team_score(raw_row)
+                if team_score is not None:
+                    if "team_scores" not in current:
+                        current["team_scores"] = []
+                    current["team_scores"].append(team_score)
+                    continue
+                # First non-team-score row ends the summary; fall through so a
+                # result row still parses normally.
+                in_team_scores = False
+
             row = _parse_row(raw_row)
             if not row:
                 continue
@@ -316,6 +369,7 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                     "classification": None,
                     "distance_meters": _distance_meters_from_header(joined),
                     "rows": [],
+                    "team_scores": [],
                 }
                 blocks.append(current)
                 used_fallback = True

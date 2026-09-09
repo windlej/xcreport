@@ -175,6 +175,23 @@ CREATE INDEX IF NOT EXISTS idx_results_gender       ON results (gender);
 CREATE INDEX IF NOT EXISTS idx_results_time         ON results (time_seconds);
 CREATE INDEX IF NOT EXISTS idx_results_speed_rating ON results (speed_rating DESC);
 
+-- ── TEAM SCORES ──────────────────────────────────────────────────────
+-- The official "Official Team Scores" totals Athletic.net publishes per
+-- scored race (sum of a team's top-5 scoring positions among the races'
+-- scoring field). Imported straight from the meet CSV — the authoritative
+-- number, unlike a client-side recompute from a partial finisher list.
+CREATE TABLE IF NOT EXISTS team_scores (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  race_id     INTEGER REFERENCES races(id)    ON DELETE CASCADE,
+  school_id   INTEGER REFERENCES schools(id)  ON DELETE CASCADE,
+  place       INTEGER NOT NULL,               -- official team place in that race
+  score       INTEGER NOT NULL,               -- official point total
+  notes       TEXT,
+  UNIQUE (race_id, school_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_team_scores_race ON team_scores (race_id);
+
 -- ── COURSE CORRECTIONS ─────────────────────────────────────────────
 -- How many seconds fast/slow each course runs vs the reference course,
 -- applied to distance-normalized (5K-basis) times. Positive = the course
