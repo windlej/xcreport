@@ -34,11 +34,62 @@ for if they have no school_id.
 
 import argparse
 import datetime
+import json
 import re
 import sys
+from pathlib import Path
 
 import db
 from parse_csv import parse_race_blocks, parse_meet_meta
+
+
+# ─── WA school registry ────────────────────────────────────────────────
+# The importer now knows how to flag out-of-state schools when it creates
+# them: a school name that matches wa-schools.json is a WA school; any other
+# name gets created as out-of-state (is_wa_school=0, no speed ratings or
+# rankings) instead of silently defaulting to WA. Nearly every WA school is
+# expected to already be in the DB, so this only truly decides for the few
+# brands-new schools a CSV introduces (out-of-state attendees at open
+# invitationals are the classic case).
+
+_REGISTRY = None
+
+
+def _defluff(name):
+    """Normalize a school name for registry matching: lowercase, drop
+    location qualifiers ("High School", "(Spokane)", punctuation, the bare
+    article "The") and unify common abbreviations ("St." -> "Saint",
+    "Mt." -> "Mount") so 'West Valley (Spokane)' matches
+    'West Valley High School' and 'St. George's School' matches
+    'Saint George's School'."""
+    s = (name or "").lower()
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"[^a-z0-9]+", " ", s)
+    for word in ("high school", "senior high", "junior senior", "middle", "secondary"):
+        s = s.replace(word, " ")
+    tokens = []
+    for tok in s.split():
+        if tok == "st":
+            tok = "saint"
+        elif tok == "mt":
+            tok = "mount"
+        if tok in ("school", "the", "a", "an", "and", "academy", "grade", "schools"):
+            continue
+        tokens.append(tok)
+    return " ".join(tokens)
+
+
+def _load_wa_registry():
+    global _REGISTRY
+    if _REGISTRY is None:
+        path = Path(__file__).resolve().parent / "statistics" / "wa-schools.json"
+        data = json.loads(path.read_text())
+        _REGISTRY = {_defluff(n) for n in data["schools"]}
+    return _REGISTRY
+
+
+def is_wa_school_name(name):
+    return _defluff(name) in _load_wa_registry()
 
 
 def parse_args():
@@ -139,10 +190,29 @@ def resolve_school_id(conn, name, athletic_net_id=None):
 
     existing = by_id or by_name
     if existing:
+        from_state = db._one(conn, "SELECT is_wa_school FROM schools WHERE id = ?", (existing,))
+        if from_state and from_state[0] == 1 and not is_wa_school_name(name):
+            print(
+                f"  NOTE: existing school '{name}' is flagged WA but matches no name in the WA "
+                f"registry — possibly out-of-state. Verify with importer/audit_schools.py."
+            )
         _school_cache[key] = existing
         return existing
 
     print(f"  New school: '{name}' isn't in the database yet.")
+    if is_wa_school_name(name):
+        print("    Name matches the WA registry — creating as a Washington school.")
+        state = "WA"
+    else:
+        print("    No WA-registry match — creating as an out-of-state school (no speed ratings / rankings).")
+        try:
+            state = input(
+                f"    State for '{name}'? (2-letter code like ID/OR/CA — Enter to leave unknown): "
+            ).strip().upper()
+        except EOFError:
+            # Non-interactive runs (CI, scripted import) can't answer.
+            print("    No terminal available; leaving state unknown.")
+            state = ""
     if athletic_net_id:
         print(f"    Using Athletic.net team ID from spreadsheet: {athletic_net_id}")
         prompt = None
@@ -156,7 +226,7 @@ def resolve_school_id(conn, name, athletic_net_id=None):
             # as Enter/skip rather than crashing the whole import.
             print("    No terminal available; skipping team ID.")
             prompt = None
-    school_id = db.upsert_school(conn, name, athletic_net_id=athletic_net_id or prompt or None)
+    school_id = db.upsert_school(conn, name, athletic_net_id=athletic_net_id or prompt or None, state=state)
     _school_cache[key] = school_id
     return school_id
 

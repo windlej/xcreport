@@ -195,9 +195,12 @@ def upsert_school(conn, name, athletic_net_id=None, state="WA"):
             _commit(conn)
         return existing[0]
     is_wa = 1 if state == "WA" else 0
+    # Out-of-state schools whose state isn't known yet are stored as '' (the
+    # column is NOT NULL); the site shows 'OOS' for them and audit_schools.py
+    # flags them so the state can be filled in later.
     conn.execute(
         "INSERT INTO schools (name, slug, state, is_wa_school, athletic_net_id) VALUES (?, ?, ?, ?, ?)",
-        (name, slug, state, is_wa, athletic_net_id),
+        (name, slug, state or "", is_wa, athletic_net_id),
     )
     _commit(conn)
     return _one(conn, "SELECT id FROM schools WHERE slug = ?", (slug,))[0]

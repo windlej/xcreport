@@ -220,6 +220,28 @@ export async function getTeamScoresForRace(raceId: number) {
   }));
 }
 
+// Out-of-state schools that appear in any results at this meet, with how many
+// finishers each had — drives the "Participating out-of-state teams" footer
+// block on meet pages. OOS rows are hidden by default in the tables, so this
+// is the discoverable list of who traveled in.
+export async function getOosSchoolsForMeet(meetId: number) {
+  const rows = await all(
+    `SELECT s.name, s.slug, s.state, COUNT(*) AS finishers
+     FROM results r
+     JOIN schools s ON r.school_id = s.id
+     WHERE r.meet_id = ? AND s.is_wa_school = 0
+     GROUP BY s.id
+     ORDER BY s.name`,
+    [meetId]
+  );
+  return rows.map((row: any) => ({
+    name: row.name,
+    slug: row.slug,
+    state: row.state || '',
+    finishers: row.finishers,
+  }));
+}
+
 // ─── Rankings ───────────────────────────────────────────────────────────────
 
 export async function getRankings(division: string, gender: 'M' | 'F', season: number, limit = 10) {

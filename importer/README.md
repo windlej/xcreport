@@ -160,13 +160,25 @@ writing anything.
 ### New schools
 
 Any school not already in the database gets created automatically when the
-CSV carries a `school_id` column, or prompted for interactively otherwise —
-same-named schools from different states/regions are a real risk,
-especially at big invitationals with schools from outside the tracked area.
-Press Enter to skip and create it without an Athletic.net ID. The 36
-tracked Spokane-area schools (`scraper/teams/spokane-area.json`) won't
-prompt if they've already been pre-seeded via `npm run seed:teams` in
-`scraper/`.
+CSV carries a `school_id` column, or prompted for interactively otherwise.
+Same-named schools from different states/regions are flagged against the
+canonical WA registry (`importer/statistics/wa-schools.json`, ~470 schools):
+a name that matches is created as a Washington school (`is_wa_school=1`,
+eligible for rankings/speed ratings), while any other name is created
+**out-of-state** (`is_wa_school=0`, excluded from rankings/speed ratings) and
+prompts for its 2-letter state — exactly what you want for the out-of-state
+teams that travel into an open invitational. Existing schools keep whatever
+flag they already have, but a school flagged WA that doesn't match the
+registry prints a warning to check with `audit_schools.py`. To see the whole
+picture, run:
+
+```bash
+python audit_schools.py          # report only
+python audit_schools.py --fix    # apply safe WA/OOS corrections from the registry
+```
+
+`scraper/teams/spokane-area.json` from the retired scraper is no longer
+consulted; the registry in `importer/statistics/` is the source of truth.
 
 ### Turso
 

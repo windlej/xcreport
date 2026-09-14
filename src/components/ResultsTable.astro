@@ -64,7 +64,7 @@ const genderColor = gender === 'M' ? '#3498db' : '#9b59b6';
             <div class="rschool">
               {r.schools.name} · {r.grade}th · {r.schools.classification}
               {!r.schools.is_wa_school && (
-                <span class="badge badge-oos">{r.schools.state}</span>
+                <span class="badge badge-oos">{r.schools.state || 'OOS'}</span>
               )}
             </div>
           </td>
