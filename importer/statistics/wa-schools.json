@@ -1,5 +1,5 @@
 {
-  "comment": "Canonical Washington state high school names, used by importer/import_csv.py to flag out-of-state schools during CSV uploads and by importer/audit_schools.py for periodic DB checks. A CSV school name that normalizes to none of these is created as out-of-state (is_wa_school=0) instead of being silently treated as a WA school. Names follow the DB/Athletic.net short form (school_map.json style) with city parentheticals where several WA schools share a name. Closed schools are included so historical archives import as WA.",
+  "comment": "Canonical Washington state high school names, used by importer/import_csv.py to flag out-of-state schools during CSV uploads and by importer/audit_schools.py for periodic DB checks. A CSV school name that normalizes to none of these is created as out-of-state (is_wa_school=0) instead of being silently treated as a WA school. Membership is by WIAA competition, not geography: Hermiston (Oregon) is listed because it competes in the WIAA as a 3A school. Names follow the DB/Athletic.net short form (school_map.json style) with city parentheticals where several WA schools share a name. Closed schools are included so historical archives import as WA.",
   "schools": [
     "Othello",
     "Lind-Ritzville",
@@ -484,6 +484,7 @@
     "Tekoa-Rosalia",
     "Three Rivers Christian",
     "Washington School for the Deaf",
-    "Willows Prep"
+    "Willows Prep",
+    "Hermiston"
   ]
 }
