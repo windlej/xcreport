@@ -171,6 +171,19 @@ function genderFromHeaderPhrase(phrase: string): 'M' | 'F' | null {
   return null;
 }
 
+// Athletic.net groups each gendered half of a "/results/all" page under a
+// section divider ("Mens Results"/"Womens Results"); the race headers that
+// follow ("5,000 Meters Varsity") carry no Boys/Girls token of their own.
+// Also accepts the possessive/apostrophe variants and Boys/Girls. Returns
+// null for anything else.
+function genderFromSectionHeader(joined: string): 'M' | 'F' | null {
+  const s = joined.trim().toLowerCase().replace(/[’']/g, "'");
+  if (!/^(?:men(?:'s|s)?|women(?:'s|s)?|boy(?:'s|s)?|girl(?:'s|s)?)\s+results$/.test(s)) {
+    return null;
+  }
+  return s.startsWith('men') || s.startsWith('boy') ? 'M' : 'F';
+}
+
 // Splits a pasted multi-race dump (e.g. a "/results/all" page) into one
 // block per race, using Athletic.net's own distance-prefixed header lines
 // to detect race boundaries and derive gender/heat label. Falls back to
@@ -181,15 +194,25 @@ function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatL
   const blocks: RaceBlock[] = [];
   let current: RaceBlock | null = null;
   let usedFallback = false;
+  let sectionGender: 'M' | 'F' | null = null;
 
   for (const line of lines) {
-    const headerMatch = line.trim().match(RACE_HEADER_PATTERN);
+    const joined = line.trim();
+    const section = genderFromSectionHeader(joined);
+    if (section) {
+      // Athletic.net section divider between gendered halves of the meet.
+      sectionGender = section;
+      current = null;
+      usedFallback = false;
+      continue;
+    }
+    const headerMatch = joined.match(RACE_HEADER_PATTERN);
     if (headerMatch) {
       const phrase = headerMatch[1].trim();
-      const gender = genderFromHeaderPhrase(phrase);
+      const gender = genderFromHeaderPhrase(phrase) ?? sectionGender;
       if (gender) {
         current = { gender, heatLabel: phrase, rows: [] };
-        const distance = distanceMetersFromHeader(line);
+        const distance = distanceMetersFromHeader(joined);
         if (distance != null) current.distanceMeters = distance;
         blocks.push(current);
         continue;
@@ -200,10 +223,15 @@ function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatL
     if (!row) continue;
 
     // No header seen yet (or ever) but we already have a data row — bucket
-    // it into one fallback block using the CLI-supplied gender/heat label,
-    // created once on first use.
-    if (!current && fallback.gender && !usedFallback) {
-      current = { gender: fallback.gender, heatLabel: fallback.heatLabel ?? 'Unlabeled', rows: [] };
+    // it into one fallback block using the CLI-supplied gender/heat label
+    // (or the current section's gender when a divider set it), created once
+    // on first use.
+    if (!current && (sectionGender ?? fallback.gender) && !usedFallback) {
+      current = {
+        gender: sectionGender ?? fallback.gender!,
+        heatLabel: fallback.heatLabel ?? 'Unlabeled',
+        rows: [],
+      };
       blocks.push(current);
       usedFallback = true;
     }

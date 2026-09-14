@@ -13,6 +13,10 @@ Varsity", "5,000 Meters 1B Boys", "5,000 Meters 1B/2B Girls") and
 results; this splits on those header rows the same way the TypeScript
 paste importer does. Verified against a real WIAA State Championships
 export (2025): 12 classification-prefixed races parse correctly.
+A "/results/all" export also groups each gendered half under a section
+divider ("Mens Results"/"Womens Results"); the race headers under it carry
+no gender of their own ("5,000 Meters Varsity"), and the divider's gender
+is applied to them.
 
 ## Enriched sheet (Google Sheets) format
 
@@ -169,6 +173,20 @@ def _gender_from_header_phrase(phrase):
     return None
 
 
+def _gender_from_section_header(joined):
+    """Returns M/F for an Athletic.net gender-section divider like
+    "Mens Results"/"Womens Results" — the /results/all export groups each
+    gendered half of a meet under one, and the race headers that follow
+    ("5,000 Meters Varsity") carry no Boys/Girls token of their own.
+    Accepts the possessive/apostrophe variants and Boys/Girls too
+    ("Men's", "Women's", "Boys", "Girls"). Returns None for anything else.
+    """
+    s = (joined or "").strip().lower().replace("’", "'")
+    if not re.fullmatch(r"(?:men(?:'s|s)?|women(?:'s|s)?|boy(?:'s|s)?|girl(?:'s|s)?)\s+results", s):
+        return None
+    return "M" if s.startswith(("men", "boy")) else "F"
+
+
 # A header's leading distance token, e.g. the "5,000 Meters" in
 # "5,000 Meters 1B Boys" or the "3 Miles" in "3 Miles Girls Junior Varsity".
 # Unit words can be Meters/Meters, Miles/Mile, K or km (e.g. "5k Frosh/Soph").
@@ -306,12 +324,23 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
     current = None
     used_fallback = False
     in_team_scores = False
+    section_gender = None
 
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         for raw_row in csv.reader(f):
             if _is_meta_row(raw_row):
                 continue  # meet_name/meet_date/course_id header+value rows
             joined = " ".join(c.strip() for c in raw_row if c.strip())
+            section = _gender_from_section_header(joined)
+            if section:
+                # Athletic.net section divider between the gendered halves of a
+                # meet export. Sets the gender for the bare race headers that
+                # follow (they have no Boys/Girls token of their own).
+                section_gender = section
+                current = None
+                used_fallback = False
+                in_team_scores = False
+                continue
             if joined.lower().startswith("official team scores"):
                 # The Athletic.net "Official Team Scores" section for the
                 # CURRENT race — its rows (place, team, score) parse into
@@ -323,7 +352,7 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
             if header_match:
                 in_team_scores = False
                 phrase = header_match.group(1).strip()
-                gender = _gender_from_header_phrase(phrase)
+                gender = _gender_from_header_phrase(phrase) or section_gender
                 if gender:
                     current = {
                         "gender": gender,
@@ -335,11 +364,12 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
                     }
                     blocks.append(current)
                     continue
-                # A real race header but no Boys/Girls/Men/Women token (e.g.
-                # "2.1 Miles Unified Exhibition - Coed") — can't assign the
-                # required M/F gender, so it's skipped. Warn so it isn't
-                # silently dropped, and don't reset `current` (rows after it
-                # still belong to the previous gender-specific race).
+                # A real race header but no Boys/Girls/Men/Women token — and
+                # no gendered section divider above it — e.g. "2.1 Miles
+                # Unified Exhibition - Coed". Can't assign the required M/F
+                # gender, so it's skipped. Warn so it isn't silently dropped,
+                # and don't reset `current` (rows after it still belong to the
+                # previous gender-specific race).
                 warnings.warn(
                     f"No gender recognized in race header ({joined!r}) — race skipped. "
                     f"Pass --gender/--heat-label only if the WHOLE file is one race.",
@@ -362,9 +392,9 @@ def parse_race_blocks(csv_path, fallback_gender=None, fallback_heat_label=None):
             if not row:
                 continue
 
-            if current is None and fallback_gender and not used_fallback:
+            if current is None and (section_gender or fallback_gender) and not used_fallback:
                 current = {
-                    "gender": fallback_gender,
+                    "gender": section_gender or fallback_gender,
                     "heat_label": fallback_heat_label or "Unlabeled",
                     "classification": None,
                     "distance_meters": _distance_meters_from_header(joined),
