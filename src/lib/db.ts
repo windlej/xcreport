@@ -513,23 +513,6 @@ function mapResultBase(row: any) {
   };
 }
 
-// ─── Blog ───────────────────────────────────────────────────────────────────
-
-function mapBlogPost(row: any) {
-  if (!row) return null;
-  return { ...row, tags: row.tags ? JSON.parse(row.tags) : [], featured: !!row.featured };
-}
-
-export async function getBlogPosts(limit = 20) {
-  const rows = await all(`SELECT * FROM blog_posts ORDER BY published_at DESC LIMIT ?`, [limit]);
-  return rows.map(mapBlogPost);
-}
-
-export async function getBlogPostBySlug(slug: string) {
-  const row = await get(`SELECT * FROM blog_posts WHERE slug = ?`, [slug]);
-  return mapBlogPost(row);
-}
-
 // ─── Site-wide stats ────────────────────────────────────────────────────
 
 // Powers /state's overview counts — same shape of numbers as the homepage

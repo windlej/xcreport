@@ -294,21 +294,3 @@ CREATE TABLE IF NOT EXISTS state_championships (
 
 CREATE INDEX IF NOT EXISTS idx_state_champs_school ON state_championships (school_id);
 CREATE INDEX IF NOT EXISTS idx_state_champs_year   ON state_championships (season_year);
-
--- ── BLOG POSTS ─────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS blog_posts (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  slug          TEXT UNIQUE NOT NULL,
-  title         TEXT NOT NULL,
-  excerpt       TEXT,
-  body_md       TEXT,
-  author        TEXT DEFAULT 'XCReport',
-  published_at  TEXT,
-  tags          TEXT,                        -- JSON array, e.g. '["meet-recap","4A"]'
-  featured      INTEGER NOT NULL DEFAULT 0,
-  meet_id       INTEGER REFERENCES meets(id),
-  created_at    TEXT DEFAULT (datetime('now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_blog_published ON blog_posts (published_at DESC);
-CREATE INDEX IF NOT EXISTS idx_blog_featured  ON blog_posts (featured);

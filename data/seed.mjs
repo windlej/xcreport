@@ -145,14 +145,6 @@ async function insMeet(m) {
     m
   );
 }
-const meet1 = (
-  await insMeet({
-    name: 'Central Valley Invitational', slug: 'central-valley-invitational-2026',
-    date: '2026-08-09', location: 'Plantes Ferry Park, Spokane Valley, WA', course_id: plantesFerry,
-    level: 'invitational', is_open_invitational: 1, ranking_eligible: 1,
-    athletic_net_url: 'https://www.athletic.net/CrossCountry/meet/central-valley-invitational',
-  })
-).lastInsertRowid;
 const meet2 = (
   await insMeet({
     name: 'Finch Arboretum Early Bird', slug: 'finch-arboretum-early-bird-2026',
@@ -190,8 +182,6 @@ async function insRace(meet_id, gender, classification, heat_label) {
     { meet_id, gender, classification, heat_label }
   );
 }
-const boysRace1 = (await insRace(meet1, 'M', null, 'Boys')).lastInsertRowid;
-const girlsRace1 = (await insRace(meet1, 'F', null, 'Girls')).lastInsertRowid;
 const boysRace2 = (await insRace(meet2, 'M', null, 'Boys')).lastInsertRowid;
 const girlsRace2 = (await insRace(meet2, 'F', null, 'Girls')).lastInsertRowid;
 const boysRace3a = (await insRace(meet3, 'M', null, 'Varsity Boys Race 1')).lastInsertRowid;
@@ -278,8 +268,6 @@ async function seedRaceResults(raceId, meetId, courseCorrection, gender, names, 
   }
 }
 
-await seedRaceResults(boysRace1, meet1, -8.5, 'M', boysNames, timeStr(16, 10));
-await seedRaceResults(girlsRace1, meet1, -8.5, 'F', girlsNames, timeStr(19, 20));
 await seedRaceResults(boysRace2, meet2, 22.0, 'M', boysNames, timeStr(16, 45));
 await seedRaceResults(girlsRace2, meet2, 22.0, 'F', girlsNames, timeStr(19, 55));
 // River City: split boys into two heats (talent-seeded, not by school), one girls heat
@@ -318,27 +306,6 @@ for (const s of schoolDefs) {
   }
   i++;
 }
-
-// ── Blog posts ───────────────────────────────────────────────────────────
-async function insBlog(b) {
-  return run(
-    `INSERT INTO blog_posts (slug, title, excerpt, body_md, published_at, tags, featured, meet_id)
-     VALUES (@slug, @title, @excerpt, @body_md, @published_at, @tags, @featured, @meet_id)`,
-    b
-  );
-}
-await insBlog({
-  slug: 'central-valley-invite-recap', title: 'Central Valley Invitational: Bears and Panthers Set the Pace',
-  excerpt: 'A fast morning at Plantes Ferry as GSL contenders open the season with statement performances.',
-  body_md: '# Recap\n\nFull recap coming soon.', published_at: '2026-08-10', tags: JSON.stringify(['meet-recap', '4A']),
-  featured: 1, meet_id: meet1,
-});
-await insBlog({
-  slug: 'course-corrections-explained', title: 'How XCReport Course Corrections Work',
-  excerpt: 'Why a 16:45 at Finch Arboretum isn’t the same as a 16:45 at Sun Willows — and how we adjust for it.',
-  body_md: '# Course Corrections\n\nDetails coming soon.', published_at: '2026-07-28', tags: JSON.stringify(['explainer']),
-  featured: 0, meet_id: null,
-});
 
 db.close();
 console.log(`Seeded ${TURSO_URL ?? DB_PATH}`);

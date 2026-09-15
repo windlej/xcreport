@@ -4,25 +4,30 @@
 
 import Base from '../layouts/Base.astro';
 import ResultsTable from '../components/ResultsTable.astro';
+import { getCollection } from 'astro:content';
 import {
   getLatestMeet,
   getResultsForMeet,
   getUpcomingMeets,
   getRankings,
   getTopSpeedRatings,
-  getBlogPosts,
   getCourseCorrections,
 } from '../lib/db';
 
 // ── Data fetching (all runs at build time) ───────────────────────────────────
 const CURRENT_SEASON = 2026;
 
-const [latestMeet, upcomingMeets, blogPosts, corrections] = await Promise.all([
+const [latestMeet, upcomingMeets, corrections] = await Promise.all([
   getLatestMeet(),
   getUpcomingMeets(4),
-  getBlogPosts(4),
   getCourseCorrections(),
 ]);
+
+// Blog preview — latest 4 posts from the src/content/blog collection
+const blogPosts = (await getCollection('blog'))
+  .map((p) => ({ slug: p.slug, ...p.data }))
+  .sort((a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime())
+  .slice(0, 4);
 
 // Results for the latest meet (top 7 each gender)
 const boysResults = latestMeet

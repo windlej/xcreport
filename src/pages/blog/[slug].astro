@@ -1,33 +1,35 @@
 ---
-// src/pages/blog/[slug].astro  →  xcreport.com/blog/central-valley-invite-recap/
+// src/pages/blog/[slug].astro  →  xcreport.com/blog/<slug>/
 import Base from '../../layouts/Base.astro';
-import { getBlogPosts, getBlogPostBySlug } from '../../lib/db';
+import { getCollection, getEntry } from 'astro:content';
 import { marked } from 'marked';
 
 export async function getStaticPaths() {
-  const posts = await getBlogPosts(200);
-  return posts.map((post) => ({ params: { slug: post.slug } }));
+  const posts = await getCollection('blog');
+  return posts
+    .sort((a, b) => new Date(b.data.published_at).getTime() - new Date(a.data.published_at).getTime())
+    .map((post) => ({ params: { slug: post.slug } }));
 }
 
 const { slug } = Astro.params;
-const post = await getBlogPostBySlug(slug);
+const post = await getEntry('blog', slug);
 if (!post) {
   return Astro.redirect('/blog');
 }
 
-const bodyHtml = marked.parse(post.body_md ?? '');
+const bodyHtml = marked.parse(post.body);
 
 function formatDate(str: string) {
   return new Date(str).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 }
 ---
 
-<Base title={post.title} description={post.excerpt ?? `${post.title} — XCReport`}>
+<Base title={post.data.title} description={post.data.excerpt ?? `${post.data.title} — XCReport`}>
   <div class="page-wrap">
     <a href="/blog" class="back-link">← Blog</a>
-    <div class="post-tag">{post.tags?.[0] ?? 'Article'}</div>
-    <h1 class="post-title">{post.title}</h1>
-    <div class="post-meta">{formatDate(post.published_at)}</div>
+    <div class="post-tag">{post.data.tags?.[0] ?? 'Article'}</div>
+    <h1 class="post-title">{post.data.title}</h1>
+    <div class="post-meta">{formatDate(post.data.published_at)}</div>
     <div class="post-body" set:html={bodyHtml} />
   </div>
 </Base>

@@ -1,9 +1,11 @@
 ---
 // src/pages/blog/index.astro  →  xcreport.com/blog/
 import Base from '../../layouts/Base.astro';
-import { getBlogPosts } from '../../lib/db';
+import { getCollection } from 'astro:content';
 
-const posts = await getBlogPosts(50);
+const posts = (await getCollection('blog'))
+  .map((p) => ({ slug: p.slug, ...p.data }))
+  .sort((a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime());
 
 function formatDate(str: string) {
   return new Date(str).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
