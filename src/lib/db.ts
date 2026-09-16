@@ -97,7 +97,11 @@ export async function getLatestMeet() {
 }
 
 export async function getAllMeets() {
-  const rows = await all(`${MEET_SELECT} WHERE m.published = 1 ORDER BY m.date DESC`);
+  // Guard against dirty rows (blank/NULL slug) — they'd crash Astro's
+  // getStaticPaths with an empty [slug] param and fail the whole build.
+  const rows = await all(
+    `${MEET_SELECT} WHERE m.published = 1 AND m.slug IS NOT NULL AND m.slug != '' ORDER BY m.date DESC`
+  );
   return rows.map(mapMeet);
 }
 
@@ -384,7 +388,10 @@ export async function getAllTeams(division: string | null = null, seasonYear?: n
     params.push(division);
   }
   sql += ' ORDER BY s.name ASC';
-  return all(sql, params);
+  const rows = await all(sql, params);
+  // Guard against dirty rows (blank/NULL slug) — they'd crash Astro's
+  // getStaticPaths with an empty [slug] param and fail the whole build.
+  return (rows as any[]).filter((r: any) => r.slug && String(r.slug).trim());
 }
 
 export async function getTeamBySlug(slug: string) {
@@ -454,7 +461,8 @@ export async function getAthleteBySlug(slug: string) {
 // dead pages for any stray athlete row without race history.
 export async function getAllAthleteSlugs() {
   const rows = await all(
-    `SELECT DISTINCT a.slug FROM athletes a JOIN results r ON r.athlete_id = a.id`
+    `SELECT DISTINCT a.slug FROM athletes a JOIN results r ON r.athlete_id = a.id
+     WHERE a.slug IS NOT NULL AND a.slug != ''`
   );
   return rows.map((row: any) => row.slug as string);
 }
