@@ -49,7 +49,6 @@ function formatDate(str: string) {
   <div class="page-wrap">
     <div class="athlete-hd">
       <div>
-        <div class="eyebrow">// Athlete</div>
         <h1 class="athlete-name">{athlete.name}</h1>
         <div class="athlete-meta">
           {athlete.gender === 'M' ? 'Boys' : 'Girls'}
@@ -60,102 +59,133 @@ function formatDate(str: string) {
       <div class="pr-stats">
         <div class="pr-stat">
           <div class="pr-n">{rawPR != null ? formatTime(rawPR) : '—'}</div>
-          <div class="pr-l">Personal Best</div>
+          <div class="pr-l">Personal best</div>
         </div>
         <div class="pr-stat">
           <div class="pr-n accent">{bestSpeedRating != null ? bestSpeedRating.toFixed(1) : '—'}</div>
-          <div class="pr-l">Best Speed Rating</div>
+          <div class="pr-l">Best speed rating</div>
         </div>
         <div class="pr-stat">
           <div class="pr-n">{results.length}</div>
-          <div class="pr-l">Races Run</div>
+          <div class="pr-l">Races run</div>
         </div>
       </div>
     </div>
 
     {enrollments.length > 0 && (
-      <div class="section-label"><span>—</span> School History</div>
-      <div class="enroll-row">
-        {enrollments.map((e) => (
-          <div class="enroll-chip">
-            <span class="enroll-year">{e.season_year}</span>
-            <a href={`/teams/${e.school_slug}`}>{e.school_name}</a>
-            {!!e.is_transfer && <span class="transfer-badge">Transfer</span>}
-          </div>
-        ))}
-      </div>
+      <>
+        <h2 class="section-label">School history</h2>
+        <div class="enroll-row">
+          {enrollments.map((e) => (
+            <div class="enroll-chip">
+              <span class="enroll-year">{e.season_year}</span>
+              <a href={`/teams/${e.school_slug}`}>{e.school_name}</a>
+              {!!e.is_transfer && <span class="transfer-badge">Transfer</span>}
+            </div>
+          ))}
+        </div>
+      </>
     )}
 
-    <div class="section-label"><span>—</span> Speed Rating Trend</div>
+    <h2 class="section-label">Speed rating trend</h2>
     <AthleteRatingChart points={chartPoints} />
 
-    <div class="section-label"><span>—</span> Race History</div>
-    <table class="career-table">
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Meet</th>
-          <th>School</th>
-          <th>Grade</th>
-          <th class="num">Time</th>
-          <th class="num">SR</th>
-        </tr>
-      </thead>
-      <tbody>
-        {results.map((r) => (
+    <h2 class="section-label">Race history</h2>
+    <div class="table-wrap">
+      <table class="career-table">
+        <caption class="sr-only">Race-by-race history for {athlete.name}</caption>
+        <thead>
           <tr>
-            <td class="date-col">{formatDate(r.meets.date)}</td>
-            <td><a href={`/meets/${r.meets.slug}`}>{r.meets.name}</a></td>
-            <td>{r.schools.name}</td>
-            <td>{r.grade}</td>
-            <td class="num time-col">
-              {formatTime(r.time_seconds)}
-              {r.is_pr && <span class="badge-pr">PR</span>}
-            </td>
-            <td class="num">{r.speed_rating != null ? r.speed_rating.toFixed(1) : <span class="calib-cell">CALIB</span>}</td>
+            <th scope="col">Date</th>
+            <th scope="col">Meet</th>
+            <th scope="col" class="school-col">School</th>
+            <th scope="col" class="grade-col">Grade</th>
+            <th scope="col" class="num">Time</th>
+            <th scope="col" class="num">SR</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {results.map((r) => (
+            <tr>
+              <td class="date-col">{formatDate(r.meets.date)}</td>
+              <td><a href={`/meets/${r.meets.slug}`}>{r.meets.name}</a></td>
+              <td class="school-col">{r.schools.name}</td>
+              <td class="grade-col">{r.grade}</td>
+              <td class="num time-col">
+                {formatTime(r.time_seconds)}
+                {r.is_pr && <span class="badge-pr">PR</span>}
+              </td>
+              <td class="num">{r.speed_rating != null ? r.speed_rating.toFixed(1) : <span class="calib-cell">CALIB</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   </div>
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 900px; margin: 0 auto; }
+  .page-wrap { max-width: 940px; }
 
-  .athlete-hd { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid #272729; }
-  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
-  .athlete-name { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.03em; line-height: 1; }
-  .athlete-meta { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; margin-top: 6px; letter-spacing: 0.04em; }
+  .athlete-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 0.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .athlete-name { font-family: var(--font-display); font-size: clamp(2.1rem, 5vw, 3rem); font-weight: 400; letter-spacing: 0.03em; line-height: 0.98; }
+  .athlete-meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); margin-top: 7px; letter-spacing: 0.02em; line-height: 1.6; }
 
   .pr-stats { display: flex; gap: 0; }
-  .pr-stat { padding: 0.5rem 1.25rem; border: 1px solid #272729; margin-left: -1px; text-align: center; }
+  .pr-stat { padding: 0.6rem 1.15rem; border: 1px solid var(--border); margin-left: -1px; text-align: center; background: var(--surface); }
   .pr-stat:first-child { margin-left: 0; }
-  .pr-n { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; line-height: 1; }
-  .pr-n.accent { color: #f4631e; }
-  .pr-l { font-family: 'DM Mono', monospace; font-size: 0.52rem; color: #6e6e78; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 3px; }
+  .pr-n { font-family: var(--font-display); font-size: 1.7rem; line-height: 1; }
+  .pr-n.accent { color: var(--accent); }
+  .pr-l { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; margin-top: 4px; line-height: 1.4; }
 
-  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: #6e6e78; padding: 1.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.75rem; }
-  .section-label span { color: #f4631e; }
-  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    padding: 1.5rem 0 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
   .enroll-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .enroll-chip { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.65rem; background: #131315; border: 1px solid #272729; font-size: 0.75rem; }
-  .enroll-year { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #6e6e78; }
-  .enroll-chip a { color: #f0ede8; text-decoration: none; }
-  .enroll-chip a:hover { color: #f4631e; }
-  .transfer-badge { font-family: 'DM Mono', monospace; font-size: 0.5rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 5px; background: rgba(155,89,182,0.1); color: #9b59b6; border: 1px solid rgba(155,89,182,0.3); }
+  .enroll-chip { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.65rem; background: var(--surface); border: 1px solid var(--border); font-size: var(--text-sm); }
+  .enroll-year { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
+  .enroll-chip a { color: var(--ink); text-decoration: none; }
+  .enroll-chip a:hover { color: var(--accent); text-decoration: underline; }
+  .transfer-badge { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 5px; background: rgb(var(--purple-rgb) / 0.1); color: var(--purple); border: 1px solid rgb(var(--purple-rgb) / 0.34); }
 
-  .career-table { width: 100%; border-collapse: collapse; }
-  .career-table th { font-family: 'DM Mono', monospace; font-size: 0.57rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; text-align: left; padding: 0 0.5rem 0.5rem 0; border-bottom: 1px solid #272729; }
+  .career-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  .career-table th { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; text-align: left; padding: 0 0.5rem 0.55rem 0; border-bottom: 1px solid var(--border); }
   .career-table th.num { text-align: right; }
-  .career-table td { padding: 0.55rem 0.5rem 0.55rem 0; font-size: 0.82rem; border-bottom: 1px solid rgba(39,39,41,0.6); }
-  .career-table td.num { text-align: right; font-family: 'DM Mono', monospace; }
-  .career-table tr:hover td { background: #1a1a1d; }
-  .career-table a { color: #f0ede8; text-decoration: none; }
-  .career-table a:hover { color: #f4631e; }
-  .date-col { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; white-space: nowrap; }
-  .time-col { font-weight: 500; }
-  .badge-pr { display: inline-block; margin-left: 4px; font-family: 'DM Mono', monospace; font-size: 0.5rem; letter-spacing: 0.07em; padding: 1px 4px; background: rgba(46,204,113,0.1); color: #2ecc71; border: 1px solid rgba(46,204,113,0.3); }
-  .calib-cell { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.08em; color: #9a9aa8; }
+  .career-table td { padding: 0.6rem 0.5rem 0.6rem 0; font-size: var(--text-sm); border-bottom: 1px solid rgb(41 41 44 / 0.7); }
+  .career-table td.num { text-align: right; font-family: var(--font-mono); }
+  .career-table tbody tr:hover td { background: var(--surface-2); }
+  .career-table a { color: var(--ink); text-decoration: none; }
+  .career-table a:hover { color: var(--accent); text-decoration: underline; }
+  .date-col { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
+  .time-col { font-weight: 500; white-space: nowrap; }
+  .badge-pr { display: inline-block; margin-left: 4px; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.04em; padding: 1px 4px; background: rgb(var(--success-rgb) / 0.1); color: var(--success); border: 1px solid rgb(var(--success-rgb) / 0.34); }
+  .calib-cell { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--muted-strong); }
+
+  @media (max-width: 720px) {
+    .athlete-hd { gap: 1rem; }
+    .pr-stats { width: 100%; }
+    .pr-stat { flex: 1; padding: 0.55rem 0.6rem; }
+    .school-col, .grade-col { display: none; }
+    .career-table { min-width: 0; }
+  }
 </style>

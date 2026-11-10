@@ -1,26 +1,49 @@
 ---
 // src/pages/track.astro  →  xcreport.com/track/
-// Deliberate placeholder: unlike every other page on the site, this one
-// has no backing data model (XCReport only tracks cross country today), so
-// there's nothing real to render yet. Static copy is the honest option.
+// Deliberate placeholder: XCReport only tracks cross country today, so there
+// is no track data model to render yet. Static copy is the honest option.
 import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Track & Field" description="Track & field coverage is planned for XCReport.">
   <div class="page-wrap">
-    <div class="eyebrow">// Coming Soon</div>
-    <h1 class="page-title">Track & Field</h1>
-    <p class="page-desc">
-      XCReport currently covers cross country only. Track & field coverage is planned
-      for a future season — check back, or watch <a href="/blog">the blog</a> for updates.
-    </p>
+    <div class="stub">
+      <h1 class="page-title">Track & field</h1>
+      <p class="stub-status">Planned · not live yet</p>
+      <p class="stub-copy">
+        XCReport currently covers cross country only. Track coverage is planned for
+        a future season — check back, or read the blog for updates as the project grows.
+      </p>
+      <div class="stub-actions">
+        <a class="btn btn-filled" href="/blog">Read the blog</a>
+        <a class="btn" href="/meets">Browse cross country results</a>
+      </div>
+    </div>
   </div>
 </Base>
 
 <style>
-  .page-wrap { padding: 3rem 2rem; max-width: 600px; margin: 0 auto; text-align: center; }
-  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.75rem; }
-  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 1rem; }
-  .page-desc { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; line-height: 1.8; }
-  .page-desc a { color: #f4631e; text-decoration: none; }
+  .page-wrap { max-width: 640px; }
+
+  .stub {
+    padding: clamp(2rem, 6vw, 3.5rem) 0;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stub-status {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border: 1px solid rgb(var(--accent-rgb) / 0.35);
+    background: rgb(var(--accent-rgb) / 0.07);
+    margin-bottom: 1.25rem;
+  }
+  .stub .page-title { margin-bottom: 1rem; }
+  .stub-copy { font-size: var(--text-md); color: var(--muted-strong); line-height: 1.75; max-width: 46ch; margin-bottom: 1.75rem; }
+  .stub-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 </style>

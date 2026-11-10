@@ -4,16 +4,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg:       '#0a0a0b',
+        bg:       '#0b0b0c',
         surface:  '#131315',
         surface2: '#1a1a1d',
         surface3: '#222226',
-        border:   '#272729',
-        border2:  '#333337',
+        border:   '#29292c',
+        border2:  '#38383d',
         orange:   '#f4631e',
-        xcwhite:  '#f0ede8',
-        muted:    '#6e6e78',
-        muted2:   '#9a9aa8',
+        xcwhite:  '#f2efe9',
+        muted:    '#8f8f9a',
+        muted2:   '#a9a9b4',
         xcgreen:  '#2ecc71',
         xcred:    '#e74c3c',
         xcblue:   '#3498db',

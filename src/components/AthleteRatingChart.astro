@@ -15,7 +15,13 @@ const rated = points
 
 {rated.length >= 2 ? (
   <div class="arc-wrap">
-    <div id="athlete-rating-chart" class="arc-chart" data-points={JSON.stringify(rated)}></div>
+    <div
+      id="athlete-rating-chart"
+      class="arc-chart"
+      data-points={JSON.stringify(rated)}
+      role="img"
+      aria-label={`Speed rating trend across ${rated.length} rated races, from ${rated[0].speed_rating} to ${rated[rated.length - 1].speed_rating}.`}
+    ></div>
   </div>
 ) : (
   <p class="arc-empty">Not enough rated races yet to chart a trend.</p>
@@ -23,8 +29,14 @@ const rated = points
 
 <style>
   .arc-wrap { margin-top: 0.5rem; }
-  .arc-chart { width: 100%; height: 220px; }
-  .arc-empty { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 1rem 0; }
+  .arc-chart { width: 100%; height: 240px; }
+  .arc-empty {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    padding: 1rem 0;
+    line-height: 1.7;
+  }
 </style>
 
 <script>
@@ -33,15 +45,22 @@ const rated = points
     if (!el) return;
     const points: { date: string; speed_rating: number; meetName: string }[] = JSON.parse(el.dataset.points ?? '[]');
     const echarts = await import('echarts');
+
+    const tokens = getComputedStyle(document.documentElement);
+    const accent = tokens.getPropertyValue('--accent').trim() || '#f4631e';
+    const ink = tokens.getPropertyValue('--ink').trim() || '#f2efe9';
+    const muted = tokens.getPropertyValue('--muted').trim() || '#8f8f9a';
+    const border = tokens.getPropertyValue('--border').trim() || '#29292c';
+
     const chart = echarts.init(el, null, { renderer: 'svg' });
     chart.setOption({
       backgroundColor: 'transparent',
-      grid: { left: 40, right: 20, top: 16, bottom: 28 },
+      grid: { left: 42, right: 20, top: 18, bottom: 30 },
       tooltip: {
         trigger: 'axis',
         backgroundColor: '#1a1a1d',
-        borderColor: '#272729',
-        textStyle: { color: '#f0ede8', fontFamily: 'DM Mono, monospace', fontSize: 11 },
+        borderColor: border,
+        textStyle: { color: ink, fontFamily: 'DM Mono, monospace', fontSize: 11 },
         formatter: (params: any) => {
           const p = points[params[0].dataIndex];
           return `${p.meetName}<br/>${p.date}<br/>SR ${p.speed_rating}`;
@@ -50,13 +69,13 @@ const rated = points
       xAxis: {
         type: 'category',
         data: points.map((p) => p.date),
-        axisLabel: { color: '#6e6e78', fontFamily: 'DM Mono, monospace', fontSize: 9, show: false },
-        axisLine: { lineStyle: { color: '#272729' } },
+        axisLabel: { show: false },
+        axisLine: { lineStyle: { color: border } },
       },
       yAxis: {
         type: 'value',
-        axisLabel: { color: '#6e6e78', fontFamily: 'DM Mono, monospace', fontSize: 10 },
-        splitLine: { lineStyle: { color: '#272729' } },
+        axisLabel: { color: muted, fontFamily: 'DM Mono, monospace', fontSize: 10 },
+        splitLine: { lineStyle: { color: border } },
       },
       series: [
         {
@@ -64,8 +83,8 @@ const rated = points
           data: points.map((p) => p.speed_rating),
           smooth: true,
           symbolSize: 6,
-          lineStyle: { color: '#f4631e', width: 2 },
-          itemStyle: { color: '#f4631e' },
+          lineStyle: { color: accent, width: 2 },
+          itemStyle: { color: accent },
           areaStyle: { color: 'rgba(244,99,30,0.08)' },
         },
       ],

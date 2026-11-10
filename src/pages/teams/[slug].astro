@@ -39,7 +39,7 @@ function formatTime(seconds: number) {
 <Base title={team.name} description={`Season results and history for ${team.name} — XCReport.`}>
   <div class="page-wrap">
     <div class="team-hd">
-      <a href="/teams" class="back-link">← All Teams</a>
+      <a href="/teams" class="back-link">← All teams</a>
       <h1 class="team-title">{team.name}</h1>
       <div class="team-meta">
         {team.city}{team.mascot ? ` · ${team.mascot}` : ''}{team.district ? ` · ${team.district}` : ''}
@@ -47,7 +47,7 @@ function formatTime(seconds: number) {
       </div>
     </div>
 
-    <div class="section-label"><span>—</span> {season} Top Runners</div>
+    <h2 class="section-label">{season} top runners</h2>
     <div class="results-split">
       <div>
         <div class="gender-label">Boys</div>
@@ -56,7 +56,7 @@ function formatTime(seconds: number) {
             <span class="runner-name">{r.athletes.name}</span>
             <span class="runner-time">{formatTime(r.time_seconds)}</span>
           </a>
-        )) : <p class="empty">No results yet this season.</p>}
+        )) : <p class="empty-state">No results yet this season.</p>}
       </div>
       <div>
         <div class="gender-label">Girls</div>
@@ -65,32 +65,42 @@ function formatTime(seconds: number) {
             <span class="runner-name">{r.athletes.name}</span>
             <span class="runner-time">{formatTime(r.time_seconds)}</span>
           </a>
-        )) : <p class="empty">No results yet this season.</p>}
+        )) : <p class="empty-state">No results yet this season.</p>}
       </div>
     </div>
 
     {rankHistory.length > 0 && (
       <>
-        <div class="section-label"><span>—</span> Program History</div>
-        <table class="history-table">
-          <thead><tr><th>Season</th><th>Gender</th><th>Division</th><th class="num">Top-5 Avg</th></tr></thead>
-          <tbody>
-            {rankHistory.map((r: any) => (
+        <h2 class="section-label">Program history</h2>
+        <div class="table-wrap">
+          <table class="history-table">
+            <caption class="sr-only">Season-by-season rankings for {team.name}</caption>
+            <thead>
               <tr>
-                <td>{r.season_year}</td>
-                <td>{r.gender === 'M' ? 'Boys' : 'Girls'}</td>
-                <td>{r.division ?? '—'}</td>
-                <td class="num">{r.top5_avg_seconds ? formatTime(r.top5_avg_seconds) : '—'}</td>
+                <th scope="col">Season</th>
+                <th scope="col">Gender</th>
+                <th scope="col">Division</th>
+                <th scope="col" class="num">Top-5 avg</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rankHistory.map((r: any) => (
+                <tr>
+                  <td>{r.season_year}</td>
+                  <td>{r.gender === 'M' ? 'Boys' : 'Girls'}</td>
+                  <td>{r.division ?? '—'}</td>
+                  <td class="num">{r.top5_avg_seconds ? formatTime(r.top5_avg_seconds) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </>
     )}
 
     {classHistory.length > 0 && (
       <>
-        <div class="section-label"><span>—</span> Classification History</div>
+        <h2 class="section-label">Classification history</h2>
         <div class="chip-row">
           {classHistory.map((c: any) => (
             <div class="chip"><span class="chip-year">{c.season_year}</span> {c.classification}</div>
@@ -102,32 +112,65 @@ function formatTime(seconds: number) {
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 800px; margin: 0 auto; }
-  .team-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
-  .back-link { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; text-decoration: none; letter-spacing: 0.08em; display: block; margin-bottom: 0.5rem; transition: color 0.15s; }
-  .back-link:hover { color: #f4631e; }
-  .team-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.03em; line-height: 1; }
-  .team-meta { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; margin-top: 6px; }
+  .page-wrap { max-width: 820px; }
+  .team-hd { margin-bottom: 0.5rem; padding-bottom: 1.15rem; border-bottom: 1px solid var(--border); }
+  .back-link {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-bottom: 0.35rem;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+  .team-title { font-family: var(--font-display); font-size: clamp(2.1rem, 5vw, 2.9rem); font-weight: 400; letter-spacing: 0.03em; line-height: 0.98; }
+  .team-meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); margin-top: 7px; line-height: 1.6; }
 
-  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: #6e6e78; padding: 1.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.75rem; }
-  .section-label span { color: #f4631e; }
-  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    padding: 1.5rem 0 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
   .results-split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-  .gender-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: #6e6e78; margin-bottom: 0.5rem; }
-  .runner-row { display: flex; justify-content: space-between; padding: 0.45rem 0; border-bottom: 1px solid rgba(39,39,41,0.6); text-decoration: none; color: inherit; }
-  .runner-row:hover .runner-name { color: #f4631e; }
-  .runner-name { font-size: 0.82rem; }
-  .runner-time { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: #f0ede8; }
+  .gender-label { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+  .runner-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 38px;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid rgb(41 41 44 / 0.7);
+    text-decoration: none;
+    color: inherit;
+  }
+  .runner-row:hover .runner-name { color: var(--accent); text-decoration: underline; }
+  .runner-name { font-size: var(--text-base); }
+  .runner-time { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink); white-space: nowrap; }
 
-  .history-table { width: 100%; border-collapse: collapse; }
-  .history-table th { font-family: 'DM Mono', monospace; font-size: 0.55rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; text-align: left; padding: 0 0.5rem 0.4rem 0; border-bottom: 1px solid #272729; }
+  .history-table { width: 100%; border-collapse: collapse; min-width: 440px; }
+  .history-table th { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; text-align: left; padding: 0 0.5rem 0.45rem 0; border-bottom: 1px solid var(--border); }
   .history-table th.num, .history-table td.num { text-align: right; }
-  .history-table td { padding: 0.4rem 0.5rem 0.4rem 0; font-size: 0.78rem; border-bottom: 1px solid rgba(39,39,41,0.6); font-family: 'DM Mono', monospace; }
+  .history-table td { padding: 0.5rem 0.5rem 0.5rem 0; font-size: var(--text-sm); border-bottom: 1px solid rgb(41 41 44 / 0.7); font-family: var(--font-mono); }
 
   .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .chip { font-size: 0.72rem; padding: 0.35rem 0.6rem; background: #131315; border: 1px solid #272729; }
-  .chip-year { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; margin-right: 0.35rem; }
+  .chip { font-size: var(--text-sm); padding: 0.4rem 0.65rem; background: var(--surface); border: 1px solid var(--border); }
+  .chip-year { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); margin-right: 0.35rem; }
 
-  .empty { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 0.5rem 0; }
+  @media (max-width: 640px) {
+    .results-split { grid-template-columns: 1fr; gap: 1rem; }
+  }
 </style>

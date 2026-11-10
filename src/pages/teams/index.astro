@@ -13,45 +13,129 @@ for (const t of teams) {
   byDivision.get(key)!.push(t);
 }
 const groups = [...byDivision.entries()].sort(([a], [b]) => a.localeCompare(b));
+const seasonLabel = `${season}–${String((season + 1) % 100).padStart(2, '0')}`;
 ---
 
 <Base title="Teams" description="Directory of Washington State cross country teams — XCReport.">
   <div class="page-wrap">
     <div class="page-hd">
-      <div class="eyebrow">// School Directory</div>
       <h1 class="page-title">Teams</h1>
+      <p class="page-desc">{teams.length} schools in the {seasonLabel} directory. Jump to a classification or search by name.</p>
     </div>
 
-    {groups.map(([division, divisionTeams]) => (
-      <div class="division-block">
-        <div class="section-label"><span>{division}</span></div>
-        <div class="team-grid">
-          {divisionTeams.map((t) => (
-            <a href={`/teams/${t.slug}`} class="team-card">
-              <div class="team-name">{t.name}</div>
-              <div class="team-meta">{t.city}{t.mascot ? ` · ${t.mascot}` : ''}{t.district ? ` · ${t.district}` : ''}</div>
-            </a>
-          ))}
-        </div>
-      </div>
-    ))}
+    <div class="team-tools">
+      <label for="team-filter" class="sr-only">Find a team</label>
+      <input
+        id="team-filter"
+        type="search"
+        placeholder="Find a team…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <p class="filter-status" id="filter-status" aria-live="polite"></p>
+    </div>
+
+    <div id="team-groups">
+      {groups.map(([division, divisionTeams], groupIndex) => (
+        <section class="division-block" data-group aria-labelledby={`division-${groupIndex}`}>
+          <h2 class="section-label" id={`division-${groupIndex}`}>
+            {division} <span class="count">{divisionTeams.length}</span>
+          </h2>
+          <div class="team-grid">
+            {divisionTeams.map((t) => (
+              <a
+                href={`/teams/${t.slug}`}
+                class="team-card"
+                data-name={`${t.name} ${t.city ?? ''} ${t.mascot ?? ''}`.toLowerCase()}
+              >
+                <div class="team-name">{t.name}</div>
+                <div class="team-meta">{t.city}{t.mascot ? ` · ${t.mascot}` : ''}{t.district ? ` · ${t.district}` : ''}</div>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
   </div>
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 1100px; margin: 0 auto; }
-  .page-hd { margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
-  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
-  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.04em; line-height: 1; }
+  .page-wrap { max-width: 1100px; }
 
-  .division-block { margin-bottom: 1.5rem; }
-  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: #6e6e78; padding: 0.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.75rem; }
-  .section-label span { color: #f4631e; }
-  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+  .team-tools {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+  .team-tools input {
+    flex: 1;
+    max-width: 360px;
+    min-height: 42px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+    padding: 0 0.75rem;
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+  }
+  .team-tools input::placeholder { color: var(--muted); }
+  .team-tools input:focus-visible { border-color: var(--accent); }
+  .filter-status {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  .division-block { margin-bottom: 1.25rem; }
+  .section-label .count { font-family: var(--font-mono); color: var(--muted); letter-spacing: 0.04em; }
 
   .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.5rem; }
-  .team-card { display: block; background: #131315; border: 1px solid #272729; padding: 0.85rem 1rem; text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s; }
-  .team-card:hover { border-color: rgba(244,99,30,0.3); background: #1a1a1d; }
-  .team-name { font-weight: 600; font-size: 0.85rem; }
-  .team-meta { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; margin-top: 3px; }
+  .team-card {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0.85rem 0.95rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .team-card:hover { border-color: rgb(var(--accent-rgb) / 0.35); background: var(--surface-2); }
+  .team-card:hover .team-name { color: var(--accent); }
+  .team-name { font-weight: 600; font-size: var(--text-md); line-height: 1.35; transition: color 0.15s; }
+  .team-meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+  @media (max-width: 480px) {
+    .team-tools { flex-wrap: wrap; gap: 0.5rem; }
+    .team-tools input { max-width: none; }
+    .team-grid { grid-template-columns: 1fr; }
+  }
 </style>
+
+<script>
+  const input = document.getElementById('team-filter') as HTMLInputElement | null;
+  const groups = document.querySelectorAll<HTMLElement>('[data-group]');
+  const status = document.getElementById('filter-status');
+
+  input?.addEventListener('input', () => {
+    const query = input.value.trim().toLowerCase();
+    let shown = 0;
+
+    groups.forEach((group) => {
+      const cards = [...group.querySelectorAll<HTMLElement>('.team-card')];
+      let groupShown = 0;
+      cards.forEach((card) => {
+        const match = !query || (card.dataset.name ?? '').includes(query);
+        card.hidden = !match;
+        if (match) groupShown++;
+      });
+      group.hidden = groupShown === 0;
+      shown += groupShown;
+    });
+
+    if (status) {
+      status.textContent = query ? `${shown} team${shown === 1 ? '' : 's'} found` : '';
+    }
+  });
+</script>

@@ -57,6 +57,15 @@ export async function latestSeasonYear(): Promise<number> {
   return (row?.y as number | null) ?? new Date().getFullYear();
 }
 
+// Rankings lag the meet calendar: a new season can have meets before enough
+// scored races exist for a board. Use the most recent published rankings
+// season for rankings surfaces so /rankings and the team directory never
+// link to an empty division page.
+export async function latestRankingsSeason(): Promise<number> {
+  const row = await get(`SELECT MAX(season_year) AS y FROM rankings`);
+  return (row?.y as number | null) ?? (await latestSeasonYear());
+}
+
 // ─── Shape helpers ──────────────────────────────────────────────────────────
 
 function mapMeet(row: any) {
@@ -289,7 +298,11 @@ export async function getTeamSummaries(seasonYear: number) {
     SELECT s.slug, s.name, s.city, sc.classification,
            rk.gender, rk.top5_avg_seconds, rk.avg_speed_rating, rk.meet_count
     FROM schools s
-    LEFT JOIN school_classifications sc ON sc.school_id = s.id AND sc.season_year = ?
+    LEFT JOIN school_classifications sc ON sc.id = (
+      SELECT sc2.id FROM school_classifications sc2
+      WHERE sc2.school_id = s.id AND sc2.season_year <= ?
+      ORDER BY sc2.season_year DESC LIMIT 1
+    )
     LEFT JOIN rankings rk ON rk.school_id = s.id AND rk.season_year = ?
     WHERE s.is_wa_school = 1
     ORDER BY s.name ASC
@@ -362,12 +375,43 @@ export async function getTopSpeedRatings(
 
 // ─── Teams ──────────────────────────────────────────────────────────────────
 
+// Display order for WIAA classifications: 4A, 3A, 2A, 1A, 2B, 1B.
+export function sortDivisions(divisions: string[]) {
+  return [...divisions].sort((a, b) => {
+    const pa = a.match(/^(\d)([AB])$/i);
+    const pb = b.match(/^(\d)([AB])$/i);
+    if (pa && pb) {
+      return Number(pb[1]) - Number(pa[1]) || (pa[2].toUpperCase() === 'A' ? -1 : 1);
+    }
+    if (pa) return -1;
+    if (pb) return 1;
+    return b.localeCompare(a);
+  });
+}
+
 // Distinct classifications with a ranking for the given season, e.g.
-// ['1A','2A','3A','4A'] — drives /rankings' division tabs/links.
+// ['1A','2A','3A','4A'] — drives /rankings' division tabs/links. When a
+// season has no published rankings yet, fall back to the latest
+// classification snapshot so the division pages still exist (with honest
+// empty states) instead of 404ing from footer links.
 export async function getDivisions(seasonYear?: number) {
   const season = seasonYear ?? (await latestSeasonYear());
-  const rows = await all(`SELECT DISTINCT division FROM rankings WHERE season_year = ? ORDER BY division ASC`, [season]);
-  return rows.map((row: any) => row.division as string);
+  const rows = await all(
+    `SELECT DISTINCT division FROM rankings
+     WHERE season_year = ? AND division IS NOT NULL AND division <> ''
+     ORDER BY division ASC`,
+    [season]
+  );
+  if (rows.length > 0) return sortDivisions(rows.map((row: any) => row.division as string));
+
+  const fallback = await all(
+    `SELECT DISTINCT classification AS division FROM school_classifications
+     WHERE season_year = (SELECT MAX(season_year) FROM school_classifications WHERE season_year <= ?)
+       AND classification IS NOT NULL AND classification <> ''
+     ORDER BY classification ASC`,
+    [season]
+  );
+  return sortDivisions(fallback.map((row: any) => row.division as string));
 }
 
 // `seasonYear` defaults to the most recent season in the DB — pass one
@@ -379,7 +423,13 @@ export async function getAllTeams(division: string | null = null, seasonYear?: n
   let sql = `
     SELECT s.*, sc.classification, sc.division
     FROM schools s
-    LEFT JOIN school_classifications sc ON sc.school_id = s.id AND sc.season_year = ?
+    LEFT JOIN school_classifications sc ON sc.id = (
+      SELECT sc2.id
+      FROM school_classifications sc2
+      WHERE sc2.school_id = s.id AND sc2.season_year <= ?
+      ORDER BY sc2.season_year DESC
+      LIMIT 1
+    )
     WHERE s.is_wa_school = 1
   `;
   const params: any[] = [season];
@@ -527,7 +577,7 @@ function mapResultBase(row: any) {
 // hero stat row, but with a district-level breakdown alongside them.
 export async function getSiteStats(seasonYear?: number) {
   const season = seasonYear ?? (await latestSeasonYear());
-  const [schools, meets, athletes, divisions] = await Promise.all([
+  const [schools, meets, athletes, divisions, courses, districts, results] = await Promise.all([
     get(`SELECT COUNT(*) AS n FROM schools WHERE is_wa_school = 1`),
     get(`SELECT COUNT(*) AS n FROM meets WHERE season_year = ? AND published = 1`, [season]),
     get(
@@ -535,6 +585,9 @@ export async function getSiteStats(seasonYear?: number) {
       [season]
     ),
     get(`SELECT COUNT(DISTINCT division) AS n FROM rankings WHERE season_year = ?`, [season]),
+    get(`SELECT COUNT(*) AS n FROM course_corrections`),
+    get(`SELECT COUNT(DISTINCT COALESCE(district, 'Unknown')) AS n FROM schools WHERE is_wa_school = 1`),
+    get(`SELECT COUNT(*) AS n FROM results`),
   ]);
   return {
     season,
@@ -542,6 +595,9 @@ export async function getSiteStats(seasonYear?: number) {
     meetsThisSeason: meets?.n ?? 0,
     athletesTracked: athletes?.n ?? 0,
     divisionsRanked: divisions?.n ?? 0,
+    coursesCalibrated: courses?.n ?? 0,
+    districtsCovered: districts?.n ?? 0,
+    resultsRecorded: results?.n ?? 0,
   };
 }
 

@@ -1,0 +1,58 @@
+---
+// src/components/Logo.astro
+// The XCReport lockup: a finish-line XC mark plus a condensed wordmark.
+// Used in the navigation and footer so the identity stays one thing.
+
+interface Props {
+  href?: string;
+  size?: 'sm' | 'md';
+}
+
+const { href = '/', size = 'md' } = Astro.props;
+---
+
+<a href={href} class={`brand brand-${size}`} aria-label="XCReport — home">
+  <span class="brand-mark" aria-hidden="true">
+    <svg viewBox="0 0 32 32" role="presentation" focusable="false">
+      <rect width="32" height="32" fill="var(--accent)" />
+      <path d="M5 10 11 16 5 22" fill="none" stroke="var(--accent-ink)" stroke-width="2.9" stroke-linecap="square" />
+      <path d="M11 10 17 16 11 22" fill="none" stroke="var(--accent-ink)" stroke-width="2.9" stroke-linecap="square" />
+      <path d="M24 12.5a5.5 5.5 0 1 0 0 7" fill="none" stroke="var(--accent-ink)" stroke-width="2.9" stroke-linecap="square" />
+    </svg>
+  </span>
+  <span class="brand-word">Report</span>
+</a>
+
+<style>
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+    text-decoration: none;
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    display: block;
+    flex-shrink: 0;
+    transition: transform 0.18s var(--ease-out);
+  }
+  .brand-mark svg { display: block; width: 100%; height: 100%; }
+  .brand:hover .brand-mark { transform: translateY(-1px); }
+
+  .brand-word {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-transform: uppercase;
+    padding-top: 0.08em;
+  }
+
+  .brand-sm .brand-mark { width: 24px; height: 24px; }
+  .brand-sm .brand-word { font-size: 1.15rem; }
+</style>

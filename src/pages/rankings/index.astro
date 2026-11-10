@@ -1,9 +1,10 @@
 ---
 // src/pages/rankings/index.astro  →  xcreport.com/rankings/
 import Base from '../../layouts/Base.astro';
-import { getDivisions, getRankings, latestSeasonYear } from '../../lib/db';
+import { getDivisions, getRankings, latestSeasonYear, latestRankingsSeason } from '../../lib/db';
 
-const season = await latestSeasonYear();
+const season = await latestRankingsSeason();
+const currentSeason = await latestSeasonYear();
 const divisions = await getDivisions(season);
 
 const boards = await Promise.all(
@@ -14,42 +15,63 @@ const boards = await Promise.all(
   }))
 );
 
-function formatTime(seconds: number) {
-  const m = Math.floor(seconds / 60);
-  const s = String(seconds % 60).padStart(2, '0');
-  return `${m}:${s}`;
-}
+const seasonLabel = `${season}–${String((season + 1) % 100).padStart(2, '0')}`;
+const isFinal = season < currentSeason;
+const hasAnyRankings = boards.some(({ boys, girls }) => boys.length > 0 || girls.length > 0);
 ---
 
 <Base title="Rankings" description="Washington State cross country team rankings by division — XCReport.">
   <div class="page-wrap">
     <div class="page-hd">
-      <div class="eyebrow">// {season} Season</div>
       <h1 class="page-title">Rankings</h1>
+      <p class="page-desc">
+        {seasonLabel} season · {hasAnyRankings
+          ? 'top three teams per division, by top-five average.'
+          : 'boards publish once a division has three scored meets.'}
+        {isFinal && hasAnyRankings && ` The ${currentSeason}–${String((currentSeason + 1) % 100).padStart(2, '0')} boards publish after the first scored meets.`}
+      </p>
     </div>
 
-    {boards.length === 0 ? (
-      <p class="empty">No rankings yet for {season}.</p>
+    {!hasAnyRankings ? (
+      <div class="empty-panel">
+        <p class="empty-state">
+          No rankings are published yet. They appear once a division has three scored meets;
+          until then, the division pages show the current board status.
+        </p>
+        <div class="division-links">
+          {boards.map(({ division }) => (
+            <a href={`/rankings/${division.toLowerCase()}`}>{division}</a>
+          ))}
+        </div>
+        <div class="empty-actions">
+          <a class="btn" href="/meets">Browse meet results</a>
+          <a class="btn" href="/speed-ratings">Speed ratings</a>
+        </div>
+      </div>
     ) : (
       <div class="division-grid">
         {boards.map(({ division, boys, girls }) => (
-          <a href={`/rankings/${division.toLowerCase()}`} class="division-card">
-            <div class="division-title">{division}</div>
+          <a
+            href={`/rankings/${division.toLowerCase()}`}
+            class="division-card"
+            aria-label={`Full ${division} rankings`}
+          >
+            <h2 class="division-title">{division}</h2>
             <div class="gender-cols">
               <div>
-                <div class="gender-label">Boys</div>
+                <h3 class="gender-label">Boys</h3>
                 {boys.length > 0 ? boys.map((r, i) => (
                   <div class="team-line"><span class="rank">{i + 1}</span> {r.schools.name}</div>
                 )) : <div class="team-line empty-line">No data yet</div>}
               </div>
               <div>
-                <div class="gender-label">Girls</div>
+                <h3 class="gender-label">Girls</h3>
                 {girls.length > 0 ? girls.map((r, i) => (
                   <div class="team-line"><span class="rank">{i + 1}</span> {r.schools.name}</div>
                 )) : <div class="team-line empty-line">No data yet</div>}
               </div>
             </div>
-            <div class="view-all">Full {division} Rankings →</div>
+            <div class="view-all">Full {division} rankings →</div>
           </a>
         ))}
       </div>
@@ -58,20 +80,86 @@ function formatTime(seconds: number) {
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 1100px; margin: 0 auto; }
-  .page-hd { margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
-  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
-  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.04em; line-height: 1; }
+  .page-wrap { max-width: 1100px; }
 
   .division-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-  .division-card { display: block; background: #131315; border: 1px solid #272729; padding: 1.25rem; text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s; }
-  .division-card:hover { border-color: rgba(244,99,30,0.3); background: #1a1a1d; }
-  .division-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.75rem; letter-spacing: 0.04em; color: #f4631e; margin-bottom: 0.75rem; }
-  .gender-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem; }
-  .gender-label { font-family: 'DM Mono', monospace; font-size: 0.55rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.4rem; }
-  .team-line { font-size: 0.78rem; margin-bottom: 0.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .team-line.empty-line { color: #6e6e78; font-family: 'DM Mono', monospace; font-size: 0.65rem; }
-  .rank { font-family: 'DM Mono', monospace; color: #6e6e78; margin-right: 0.35rem; }
-  .view-all { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #f4631e; letter-spacing: 0.1em; text-transform: uppercase; padding-top: 0.6rem; border-top: 1px solid #272729; }
-  .empty { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: #6e6e78; padding: 2rem 0; }
+  .division-card {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.25rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .division-card:hover { border-color: rgb(var(--accent-rgb) / 0.35); background: var(--surface-2); }
+  .division-card:hover .division-title { color: var(--ink); }
+  .division-title {
+    font-family: var(--font-display);
+    font-size: 1.9rem;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--accent);
+    margin-bottom: 0.85rem;
+    transition: color 0.15s;
+  }
+  .gender-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.85rem; }
+  .gender-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.45rem;
+  }
+  .team-line {
+    font-size: var(--text-base);
+    margin-bottom: 0.35rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
+  }
+  .team-line.empty-line { color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); }
+  .rank { font-family: var(--font-mono); color: var(--muted); margin-right: 0.35rem; }
+  .view-all {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .empty-panel {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 1.5rem;
+    max-width: 560px;
+  }
+  .empty-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+  .division-links { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 1rem; }
+  .division-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 38px;
+    padding: 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    color: var(--muted-strong);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .division-links a:hover { color: var(--accent); border-color: rgb(var(--accent-rgb) / 0.45); }
+
+  @media (max-width: 380px) {
+    .gender-cols { grid-template-columns: 1fr; gap: 0.75rem; }
+  }
 </style>

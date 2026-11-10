@@ -1,0 +1,384 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   XCReport design tokens + global primitives
+   One source of truth for colour, type, focus, motion and browser surfaces.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg:            #0b0b0c;
+  --surface:       #131315;
+  --surface-2:     #1a1a1d;
+  --surface-3:     #222226;
+  --border:        #29292c;
+  --border-strong: #38383d;
+
+  /* Ink */
+  --ink:           #f2efe9;
+  --ink-2:         #d8d5d0;
+  --muted:         #8f8f9a;
+  --muted-strong:  #a9a9b4;
+
+  /* Brand + state */
+  --accent:        #f4631e;
+  --accent-rgb:    244 99 30;
+  --accent-ink:    #100502;
+  --success:       #2ecc71;
+  --success-rgb:   46 204 113;
+  --danger:        #e74c3c;
+  --danger-rgb:    231 76 60;
+  --info:          #3498db;
+  --info-rgb:      52 152 219;
+  --warning:       #f1c40f;
+  --warning-rgb:   241 196 15;
+  --purple:        #b07cc6;
+  --purple-rgb:    176 124 198;
+  --gold:          #f1c40f;
+  --silver:        #bdc3c7;
+  --bronze:        #cd7f32;
+
+  /* Type */
+  --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
+  --font-body:    'Barlow', system-ui, -apple-system, sans-serif;
+  --font-mono:    'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --text-xs:   0.75rem;  /* 12px — floor for functional micro type */
+  --text-sm:   0.78rem;
+  --text-base: 0.9rem;
+  --text-md:   1rem;
+  --text-lg:   1.15rem;
+  --text-xl:   1.4rem;
+  --text-2xl:  1.9rem;
+  --text-3xl:  2.75rem;
+  --text-4xl:  3.6rem;
+
+  /* Density */
+  --gutter:   clamp(1rem, 3.2vw, 2rem);
+  --measure:  62ch;
+  --radius:   2px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+* { margin: 0; padding: 0; }
+
+[hidden] { display: none !important; }
+
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Paper grain: a texture, not a layer users can interact with. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+}
+
+img, svg, video { max-width: 100%; height: auto; }
+
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+button, input, select, textarea { font: inherit; }
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Browser surfaces belong to the design too. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg);
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 2px solid var(--bg);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+
+/* Utility: visually hidden but available to assistive tech. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1000;
+  transform: translateY(-200%);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.06em;
+  padding: 0.65rem 0.9rem;
+  text-decoration: none;
+  transition: transform 0.15s var(--ease-out);
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* Shared page furniture -------------------------------------------------- */
+
+.page-wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2rem) var(--gutter) 3rem;
+}
+
+.page-hd {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5vw, var(--text-3xl));
+  font-weight: 400;
+  letter-spacing: 0.035em;
+  line-height: 0.95;
+}
+
+.page-desc {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.75;
+  letter-spacing: 0.015em;
+  max-width: 62ch;
+  margin-top: 0.55rem;
+}
+.page-desc a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--accent-rgb) / 0.4);
+  text-underline-offset: 3px;
+}
+.page-desc a:hover { text-decoration-color: var(--accent); }
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  padding: 1.5rem 0 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  scroll-margin-top: 5.5rem;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.section-label .count {
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+/* Tables: keep wide data readable and scrollable rather than clipped. */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+table { font-variant-numeric: tabular-nums; }
+
+/* Meet page: WA-only is the default result view. Kept global because the
+   rows live inside ResultsTable's own component scope. */
+.results-area.is-wa .oos-row { display: none; }
+
+/* Shared link + button vocabulary ---------------------------------------- */
+
+.link-sm {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.link-sm:hover { color: var(--ink); text-decoration: underline; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.55rem 0.95rem;
+  cursor: pointer;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: transparent;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.btn:hover { background: rgb(var(--accent-rgb) / 0.1); }
+.btn-filled {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-filled:hover { background: #ff7a3b; color: var(--accent-ink); }
+
+/* Empty + error states teach the interface. */
+.empty-state {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  padding: 1.25rem 0;
+  letter-spacing: 0.02em;
+  line-height: 1.75;
+}
+.empty-state a { color: var(--accent); }
+
+/* Badges */
+.badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  padding: 2px 5px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* Homepage rankings panel is re-rendered client-side, so its row styles
+   live here rather than in the page's scoped style block. */
+#rankings-list .team-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  margin-bottom: 0.3rem;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+#rankings-list .team-row:hover {
+  border-color: rgb(var(--accent-rgb) / 0.3);
+  background: rgb(var(--accent-rgb) / 0.04);
+}
+#rankings-list .team-rank {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--accent);
+  width: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+#rankings-list .team-info { flex: 1; min-width: 0; }
+#rankings-list .team-name {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#rankings-list .team-detail {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#rankings-list .team-time { text-align: right; flex-shrink: 0; }
+#rankings-list .team-avg { font-family: var(--font-mono); font-size: var(--text-sm); }
+#rankings-list .team-avg-lbl {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+/* Page entry is a single authored moment, not a stagger on every block. */
+.fade-up {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fadeUp 0.4s var(--ease-out) forwards;
+}
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 640px) {
+  :root { --text-3xl: 2.35rem; --text-4xl: 2.9rem; }
+  .page-wrap { padding-bottom: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fade-up { opacity: 1; transform: none; }
+}

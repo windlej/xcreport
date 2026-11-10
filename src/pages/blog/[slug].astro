@@ -25,24 +25,121 @@ function formatDate(str: string) {
 ---
 
 <Base title={post.data.title} description={post.data.excerpt ?? `${post.data.title} — XCReport`}>
-  <div class="page-wrap">
-    <a href="/blog" class="back-link">← Blog</a>
-    <div class="post-tag">{post.data.tags?.[0] ?? 'Article'}</div>
+  <article class="page-wrap">
+    <a href="/blog" class="back-link">← All posts</a>
     <h1 class="post-title">{post.data.title}</h1>
-    <div class="post-meta">{formatDate(post.data.published_at)}</div>
+    <div class="post-meta">
+      <span class="post-tag">{post.data.tags?.join(' · ') ?? 'Article'}</span>
+      <span>{formatDate(post.data.published_at)}</span>
+    </div>
     <div class="post-body" set:html={bodyHtml} />
-  </div>
+  </article>
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 700px; margin: 0 auto; }
-  .back-link { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; text-decoration: none; letter-spacing: 0.08em; display: block; margin-bottom: 1rem; transition: color 0.15s; }
-  .back-link:hover { color: #f4631e; }
-  .post-tag { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f4631e; margin-bottom: 0.5rem; }
-  .post-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 0.03em; line-height: 1.05; margin-bottom: 0.5rem; }
-  .post-meta { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #272729; }
-  .post-body { font-size: 0.95rem; line-height: 1.75; color: #d8d5d0; }
-  .post-body :global(h1), .post-body :global(h2) { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.03em; margin: 1.5rem 0 0.5rem; color: #f0ede8; }
-  .post-body :global(p) { margin-bottom: 1rem; }
-  .post-body :global(a) { color: #f4631e; }
+  .page-wrap { max-width: 740px; }
+
+  .back-link {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-bottom: 0.75rem;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+
+  .post-tag {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .post-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    line-height: 0.98;
+    margin-bottom: 0.85rem;
+  }
+  .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .post-meta > span + span::before {
+    content: '·';
+    margin-right: 0.75rem;
+    color: var(--border-strong);
+  }
+
+  .post-body { font-size: 1.05rem; line-height: 1.8; color: var(--ink-2); max-width: var(--measure); }
+  .post-body :global(p) { margin-bottom: 1.1rem; }
+  .post-body :global(h1),
+  .post-body :global(h2),
+  .post-body :global(h3) {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    margin: 2rem 0 0.65rem;
+    line-height: 1.05;
+  }
+  .post-body :global(h1) { font-size: 2rem; }
+  .post-body :global(h2) { font-size: 1.7rem; }
+  .post-body :global(h3) { font-size: 1.35rem; }
+  .post-body :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--accent-rgb) / 0.45);
+    text-underline-offset: 3px;
+  }
+  .post-body :global(a:hover) { text-decoration-color: var(--accent); }
+  .post-body :global(ul),
+  .post-body :global(ol) { margin: 0 0 1.1rem 1.25rem; }
+  .post-body :global(li) { margin-bottom: 0.35rem; }
+  .post-body :global(blockquote) {
+    margin: 1.5rem 0;
+    padding: 0.25rem 0 0.25rem 1rem;
+    border-left: 1px solid var(--border-strong);
+    color: var(--muted-strong);
+    font-style: italic;
+  }
+  .post-body :global(img) { display: block; margin: 1.5rem 0; border: 1px solid var(--border); }
+  .post-body :global(figcaption) { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); margin-top: -1rem; margin-bottom: 1.5rem; }
+  .post-body :global(hr) { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+  .post-body :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+  }
+  .post-body :global(pre) {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem;
+    overflow-x: auto;
+    margin-bottom: 1.25rem;
+  }
+  .post-body :global(pre code) { background: none; border: 0; padding: 0; }
+
+  @media (max-width: 520px) {
+    .post-body { font-size: 1rem; }
+  }
 </style>

@@ -1,5 +1,6 @@
 ---
 // src/components/Footer.astro
+import Logo from './Logo.astro';
 
 const currentYear = new Date().getFullYear();
 
@@ -7,111 +8,159 @@ const columns = [
   {
     title: 'Results',
     links: [
-      { href: '/meets',  label: 'Latest Meets' },
-      { href: '/meets',  label: 'Meet Calendar' },
-      { href: '/state',  label: 'State Coverage' },
+      { href: '/meets',  label: 'All meets' },
+      { href: '/state',  label: 'State coverage' },
+      { href: '/courses', label: 'Course directory' },
     ],
   },
   {
     title: 'Rankings',
     links: [
-      { href: '/rankings/4a',    label: '4A Rankings' },
-      { href: '/rankings/3a',    label: '3A Rankings' },
-      { href: '/speed-ratings',  label: 'Speed Ratings' },
-      { href: '/compare',        label: 'Team Compare' },
-    ],
-  },
-  {
-    title: 'Blog',
-    links: [
-      { href: '/blog',  label: 'Meet Recaps' },
-      { href: '/blog',  label: 'Analysis' },
-      { href: '/blog',  label: 'Season Previews' },
-      { href: '/track', label: 'Track' },
+      { href: '/rankings/4a',   label: '4A rankings' },
+      { href: '/rankings/3a',   label: '3A rankings' },
+      { href: '/rankings/2a',   label: '2A rankings' },
+      { href: '/speed-ratings', label: 'Speed ratings' },
+      { href: '/compare',       label: 'Team compare' },
     ],
   },
   {
     title: 'Site',
     links: [
-      { href: '/about',   label: 'About & Methods' },
-      { href: '/courses', label: 'Course Directory' },
-      { href: '/about',   label: 'Submit Correction' },
+      { href: '/blog',      label: 'Blog' },
+      { href: '/about',     label: 'About & methods' },
+      { href: '/track',     label: 'Track & field' },
+      { href: 'mailto:corrections@xcreport.com', label: 'Submit a correction' },
     ],
   },
 ];
 ---
 
 <footer>
-  <div class="footer-left">
-    <div class="footer-logo">XC<span>Report</span></div>
-    <p class="footer-desc">
-      Deep coverage of Washington State high school cross country.
-      Data sourced from Athletic.net — all times are public record
-      from public school athletic events.
-      <br />
-      Spokane Region · Washington State · {currentYear}
-    </p>
+  <div class="footer-main">
+    <div class="footer-left">
+      <Logo size="sm" />
+      <p class="footer-desc">
+        Deep coverage of Washington State high school cross country.
+        Results sourced from Athletic.net; every meet links back to its source.
+      </p>
+      <p class="footer-note">Spokane region · Washington State</p>
+    </div>
+
+    <nav class="footer-links" aria-label="Footer">
+      {columns.map(col => (
+        <div class="footer-col">
+          <h2 class="col-title">{col.title}</h2>
+          <ul>
+            {col.links.map(l => (
+              <li><a href={l.href}>{l.label}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
   </div>
 
-  <div class="footer-links">
-    {columns.map(col => (
-      <div class="footer-col">
-        <div class="col-title">{col.title}</div>
-        {col.links.map(l => <a href={l.href}>{l.label}</a>)}
-      </div>
-    ))}
+  <div class="footer-base">
+    <span>© {currentYear} XCReport</span>
+    <span>Independent project · Not affiliated with WIAA or any school district</span>
   </div>
 </footer>
 
 <style>
   footer {
-    border-top: 1px solid #272729;
-    padding: 2rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+    padding: 2.25rem var(--gutter) 1.5rem;
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+
+  .footer-main {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     flex-wrap: wrap;
-    gap: 2rem;
+    gap: 2.5rem;
+    padding-bottom: 2rem;
   }
 
-  .footer-left { display: flex; flex-direction: column; gap: 0.6rem; max-width: 300px; }
-
-  .footer-logo {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.15rem;
-    letter-spacing: 0.1em;
-    color: #f0ede8;
+  .footer-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7rem;
+    max-width: 34ch;
   }
-  .footer-logo span { color: #f4631e; }
 
   .footer-desc {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.58rem;
-    color: #6e6e78;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    letter-spacing: 0.01em;
+    line-height: 1.75;
+  }
+  .footer-note {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted-strong);
     letter-spacing: 0.04em;
-    line-height: 1.8;
+    text-transform: uppercase;
   }
 
-  .footer-links { display: flex; gap: 2rem; flex-wrap: wrap; }
-
-  .footer-col { display: flex; flex-direction: column; gap: 0.4rem; }
+  .footer-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(130px, auto));
+    gap: 2.5rem;
+  }
+  .footer-col ul { list-style: none; }
 
   .col-title {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.55rem;
-    color: #f4631e;
-    letter-spacing: 0.15em;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    margin-bottom: 0.15rem;
+    margin-bottom: 0.65rem;
   }
 
   .footer-col a {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.6rem;
-    color: #6e6e78;
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
     text-decoration: none;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.015em;
     transition: color 0.15s;
   }
-  .footer-col a:hover { color: #f0ede8; }
+  .footer-col a:hover { color: var(--ink); text-decoration: underline; }
+
+  .footer-base {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  @media (max-width: 760px) {
+    .footer-links {
+      grid-template-columns: 1fr 1fr;
+      gap: 1.75rem;
+      width: 100%;
+    }
+    .footer-left { max-width: none; }
+  }
+
+  @media (max-width: 420px) {
+    .footer-links { grid-template-columns: 1fr; gap: 1.25rem; }
+  }
 </style>

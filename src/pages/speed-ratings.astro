@@ -1,8 +1,9 @@
 ---
 // src/pages/speed-ratings.astro  →  xcreport.com/speed-ratings/
 import Base from '../layouts/Base.astro';
-import { getTopSpeedRatings } from '../lib/db';
+import { getTopSpeedRatings, latestSeasonYear } from '../lib/db';
 
+const season = await latestSeasonYear();
 const boys = await getTopSpeedRatings('M', null, 50);
 const girls = await getTopSpeedRatings('F', null, 50);
 
@@ -11,59 +12,58 @@ function formatTime(seconds: number) {
   const s = String(seconds % 60).padStart(2, '0');
   return `${m}:${s}`;
 }
-
-function renderRows(rows: typeof boys) {
-  return rows;
-}
 ---
 
 <Base title="Speed Ratings" description="Course-adjusted speed rating leaderboard — XCReport.">
   <div class="page-wrap">
     <div class="page-hd">
-      <div class="eyebrow">// Season Leaderboard</div>
-      <h1 class="page-title">Speed Ratings</h1>
+      <h1 class="page-title">Speed ratings</h1>
       <p class="page-desc">
-        Speed Ratings adjust each runner's time for course and race-day conditions, so
-        performances across different meets and courses can be compared directly.
-        Formula: (1560 − time_seconds − race_correction) ÷ 3. <a href="/about">Learn more →</a>
+        Each runner's time is adjusted for course and race-day conditions, so
+        performances across different meets can be compared directly.
+        Formula: (1560 − time in seconds − race correction) ÷ 3.
+        <a href="/about">How ratings work →</a>
       </p>
     </div>
 
-    <div class="gender-toggle" id="gender-toggle">
-      <button class="gtab active" data-gender="M">Boys</button>
-      <button class="gtab" data-gender="F">Girls</button>
+    <div class="gender-toggle" id="gender-toggle" role="group" aria-label="Gender">
+      <button type="button" class="gtab active" data-gender="M" aria-pressed="true">Boys</button>
+      <button type="button" class="gtab" data-gender="F" aria-pressed="false">Girls</button>
     </div>
 
     {[{ gender: 'M', rows: boys }, { gender: 'F', rows: girls }].map(({ gender, rows }) => (
-      <div data-gender-panel={gender} style={gender === 'F' ? 'display:none' : ''}>
+      <div data-gender-panel={gender} hidden={gender === 'F'}>
         {rows.length > 0 ? (
-          <table class="sr-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Athlete</th>
-                <th>Course</th>
-                <th class="num">Time</th>
-                <th class="num">SR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
+          <div class="table-wrap">
+            <table class="sr-table">
+              <caption class="sr-only">{gender === 'M' ? 'Boys' : 'Girls'} speed rating leaderboard, {season} season</caption>
+              <thead>
                 <tr>
-                  <td><span class={`place place-${Math.min(i + 1, 4)}`}>{i + 1}</span></td>
-                  <td>
-                    <div class="rname"><a href={`/athletes/${r.athletes.slug}`}>{r.athletes.name}</a></div>
-                    <div class="rschool">{r.schools.name} · {r.schools.classification ?? '—'}</div>
-                  </td>
-                  <td><div class="course-name">{r.meets?.courses?.name ?? '—'}</div></td>
-                  <td class="num time-col">{formatTime(r.time_seconds)}</td>
-                  <td class="num"><div class="sr-big">{r.speed_rating}</div></td>
+                  <th scope="col"><span class="sr-only">Place</span><span aria-hidden="true">#</span></th>
+                  <th scope="col">Athlete</th>
+                  <th scope="col" class="course-col">Course</th>
+                  <th scope="col" class="num">Time</th>
+                  <th scope="col" class="num">SR</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr>
+                    <td><span class={`place place-${Math.min(i + 1, 4)}`}>{i + 1}</span></td>
+                    <td>
+                      <div class="rname"><a href={`/athletes/${r.athletes.slug}`}>{r.athletes.name}</a></div>
+                      <div class="rschool">{r.schools.name}{r.schools.classification ? ` · ${r.schools.classification}` : ''}</div>
+                    </td>
+                    <td class="course-col"><div class="course-name">{r.meets?.courses?.name ?? '—'}</div></td>
+                    <td class="num time-col">{formatTime(r.time_seconds)}</td>
+                    <td class="num"><div class="sr-big">{r.speed_rating}</div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
-          <p class="empty">No rated races yet this season.</p>
+          <p class="empty-state">No rated races yet this season. Ratings appear after course corrections are calibrated.</p>
         )}
       </div>
     ))}
@@ -71,43 +71,74 @@ function renderRows(rows: typeof boys) {
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 800px; margin: 0 auto; }
-  .page-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
-  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
-  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 0.6rem; }
-  .page-desc { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; line-height: 1.7; letter-spacing: 0.02em; max-width: 560px; }
-  .page-desc a { color: #f4631e; text-decoration: none; }
+  .page-wrap { max-width: 920px; }
 
   .gender-toggle { display: flex; gap: 0.25rem; margin-bottom: 1.25rem; }
-  .gtab { font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 14px; border: 1px solid #333337; background: transparent; color: #6e6e78; cursor: pointer; transition: all 0.15s; }
-  .gtab.active { background: #1a1a1d; color: #f0ede8; border-color: #333337; }
+  .gtab {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    min-height: 40px;
+    padding: 0 1rem;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .gtab:hover { color: var(--ink); border-color: var(--muted); }
+  .gtab.active { background: var(--surface-3); color: var(--ink); border-color: var(--border-strong); }
 
-  .sr-table { width: 100%; border-collapse: collapse; }
-  .sr-table th { font-family: 'DM Mono', monospace; font-size: 0.57rem; color: #6e6e78; letter-spacing: 0.1em; text-transform: uppercase; text-align: left; padding: 0 0.5rem 0.5rem 0; border-bottom: 1px solid #272729; }
+  .sr-table { width: 100%; border-collapse: collapse; min-width: 420px; }
+  .sr-table th {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 0 0.5rem 0.55rem 0;
+    border-bottom: 1px solid var(--border);
+  }
   .sr-table th.num { text-align: right; }
-  .sr-table td { padding: 0.55rem 0.5rem 0.55rem 0; font-size: 0.83rem; border-bottom: 1px solid rgba(39,39,41,0.6); vertical-align: middle; }
+  .sr-table td {
+    padding: 0.6rem 0.5rem 0.6rem 0;
+    font-size: var(--text-base);
+    border-bottom: 1px solid rgb(41 41 44 / 0.7);
+    vertical-align: middle;
+  }
   .sr-table td.num { text-align: right; }
-  .sr-table tr:hover td { background: #1a1a1d; }
-  .place { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: #6e6e78; }
-  .place-1 { color: #f1c40f; } .place-2 { color: #bdc3c7; } .place-3 { color: #cd7f32; }
-  .rname a { font-weight: 600; font-size: 0.83rem; color: #f0ede8; text-decoration: none; }
-  .rname a:hover { color: #f4631e; }
-  .rschool { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #6e6e78; margin-top: 1px; }
-  .course-name { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #9a9aa8; }
-  .time-col { font-family: 'DM Mono', monospace; }
-  .sr-big { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: #f4631e; line-height: 1; }
-  .empty { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; padding: 1.5rem 0; }
+  .sr-table tbody tr:hover td { background: var(--surface-2); }
+  .place { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--muted); }
+  .place-1 { color: var(--gold); } .place-2 { color: var(--silver); } .place-3 { color: var(--bronze); }
+  .rname a { font-weight: 600; font-size: var(--text-base); color: var(--ink); text-decoration: none; }
+  .rname a:hover { color: var(--accent); text-decoration: underline; }
+  .rschool { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); margin-top: 2px; line-height: 1.5; }
+  .course-name { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted-strong); }
+  .time-col { font-family: var(--font-mono); font-weight: 500; white-space: nowrap; }
+  .sr-big { font-family: var(--font-display); font-size: 1.55rem; color: var(--accent); line-height: 1; }
+
+  @media (max-width: 560px) {
+    .course-col { display: none; }
+    .sr-table { min-width: 300px; }
+  }
 </style>
 
 <script>
-  const tabs = document.querySelectorAll('#gender-toggle .gtab');
+  const tabs = document.querySelectorAll<HTMLButtonElement>('#gender-toggle .gtab');
   tabs.forEach((tab) => {
-    tab.addEventListener('click', function () {
-      tabs.forEach((t) => t.classList.remove('active'));
-      this.classList.add('active');
-      const gender = (this as HTMLElement).dataset.gender;
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-pressed', String(on));
+      });
+      const gender = tab.dataset.gender;
       document.querySelectorAll<HTMLElement>('[data-gender-panel]').forEach((panel) => {
-        panel.style.display = panel.dataset.genderPanel === gender ? '' : 'none';
+        panel.hidden = panel.dataset.genderPanel !== gender;
       });
     });
   });

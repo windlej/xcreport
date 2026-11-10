@@ -38,7 +38,7 @@ if (teamScores.length > 0) {
 
   const byTeam = new Map<string, number[]>();
   waResults.forEach((r, i) => {
-    const scoringPosition = i + 1; // place among WA scoring finishers
+    const scoringPosition = i + 1;
     const list = byTeam.get(r.schools.name) ?? [];
     list.push(scoringPosition);
     byTeam.set(r.schools.name, list);
@@ -56,12 +56,23 @@ if (teamScores.length > 0) {
 const chartId = `team-score-${gender}`;
 const genderLabel = gender === 'M' ? 'Boys' : 'Girls';
 const hasOfficial = teamScores.length > 0;
+const summary = teamScoresData.length > 0
+  ? `${genderLabel} team scores: ${teamScoresData.slice(0, 5).map((t) => `${t.team} ${t.score}`).join(', ')}${teamScoresData.length > 5 ? ', and more' : ''}.`
+  : `${genderLabel} team scores are not available.`;
 ---
 
 {teamScoresData.length > 0 ? (
   <div class="tsc-wrap">
-    <div class="tsc-label">{genderLabel} Team Scores{!hasOfficial ? ' (approx)' : ''}</div>
-    <div id={chartId} class="tsc-chart" data-scores={JSON.stringify(teamScoresData)}></div>
+    <div class="tsc-label">
+      {genderLabel} team scores{!hasOfficial ? ' (approximate)' : ''}
+    </div>
+    <div
+      id={chartId}
+      class="tsc-chart"
+      data-scores={JSON.stringify(teamScoresData)}
+      role="img"
+      aria-label={summary}
+    ></div>
   </div>
 ) : (
   <p class="tsc-empty">Not enough WA scoring teams (5+ finishers) to compute team scores.</p>
@@ -70,46 +81,71 @@ const hasOfficial = teamScores.length > 0;
 <style>
   .tsc-wrap { margin-top: 0.5rem; }
   .tsc-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.6rem;
-    letter-spacing: 0.15em;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #6e6e78;
+    color: var(--muted);
     margin-bottom: 0.65rem;
   }
-  .tsc-chart { width: 100%; height: 260px; }
-  .tsc-empty { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 1rem 0; }
+  .tsc-chart { width: 100%; height: 280px; }
+  .tsc-empty {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    padding: 1rem 0;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 640px) {
+    .tsc-chart { height: 320px; }
+  }
 </style>
 
 <script>
-  // Lazily loaded per-chart so the homepage/meet page don't pay the ECharts
-  // cost unless a chart is actually on the page.
   async function renderTeamScoreCharts() {
     const nodes = document.querySelectorAll<HTMLElement>('.tsc-chart');
     if (nodes.length === 0) return;
     const echarts = await import('echarts');
 
+    const tokens = getComputedStyle(document.documentElement);
+    const accent = tokens.getPropertyValue('--accent').trim() || '#f4631e';
+    const ink = tokens.getPropertyValue('--ink').trim() || '#f2efe9';
+    const muted = tokens.getPropertyValue('--muted').trim() || '#8f8f9a';
+    const border = tokens.getPropertyValue('--border').trim() || '#29292c';
+
     nodes.forEach((el) => {
       const scores: { team: string; score: number }[] = JSON.parse(el.dataset.scores ?? '[]');
       const chart = echarts.init(el, null, { renderer: 'svg' });
-      const sorted = [...scores].reverse(); // best team at top of horizontal bar
+      const sorted = [...scores].reverse();
       chart.setOption({
         backgroundColor: 'transparent',
-        grid: { left: 110, right: 30, top: 10, bottom: 10 },
-        xAxis: { type: 'value', axisLabel: { color: '#6e6e78', fontFamily: 'DM Mono, monospace', fontSize: 10 }, splitLine: { lineStyle: { color: '#272729' } } },
+        grid: { left: 118, right: 32, top: 10, bottom: 10 },
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: '#1a1a1d',
+          borderColor: border,
+          textStyle: { color: ink, fontFamily: 'DM Mono, monospace', fontSize: 11 },
+          formatter: (params: any) => `${params.name}<br/>${params.value} points`,
+        },
+        xAxis: {
+          type: 'value',
+          axisLabel: { color: muted, fontFamily: 'DM Mono, monospace', fontSize: 10 },
+          splitLine: { lineStyle: { color: border } },
+        },
         yAxis: {
           type: 'category',
           data: sorted.map((s) => s.team),
-          axisLabel: { color: '#f0ede8', fontFamily: 'Barlow, sans-serif', fontSize: 11 },
-          axisLine: { lineStyle: { color: '#272729' } },
+          axisLabel: { color: ink, fontFamily: 'Barlow, sans-serif', fontSize: 11, width: 100, overflow: 'truncate' },
+          axisLine: { lineStyle: { color: border } },
         },
         series: [
           {
             type: 'bar',
             data: sorted.map((s) => s.score),
-            itemStyle: { color: '#f4631e' },
-            label: { show: true, position: 'right', color: '#9a9aa8', fontFamily: 'DM Mono, monospace', fontSize: 10 },
-            barMaxWidth: 18,
+            itemStyle: { color: accent, borderRadius: [0, 2, 2, 0] },
+            label: { show: true, position: 'right', color: muted, fontFamily: 'DM Mono, monospace', fontSize: 10 },
+            barMaxWidth: 16,
           },
         ],
       });

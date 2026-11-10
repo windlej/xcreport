@@ -6,17 +6,17 @@ import { getCourseCorrections } from '../lib/db';
 const corrections = await getCourseCorrections();
 
 function correctionLabel(sec: number) {
-  if (sec === 0) return { text: 'Reference', color: '#2ecc71' };
-  if (sec > 0) return { text: `+${sec}s (fast)`, color: '#2ecc71' };
-  return { text: `${sec}s (slow)`, color: '#e74c3c' };
+  if (sec === 0) return { text: 'Reference', color: 'var(--success)' };
+  if (sec > 0) return { text: `+${sec}s (fast)`, color: 'var(--success)' };
+  return { text: `${sec}s (slow)`, color: 'var(--danger)' };
 }
 ---
 
 <Base title="About & Methods" description="What XCReport is, where its data comes from, and how corrections work.">
   <div class="page-wrap">
     <div class="page-hd">
-      <div class="eyebrow">// About</div>
-      <h1 class="page-title">About & Methods</h1>
+      <h1 class="page-title">About & methods</h1>
+      <p class="page-desc">Independent coverage, public results, and the method behind the numbers.</p>
     </div>
 
     <section class="prose">
@@ -36,7 +36,7 @@ function correctionLabel(sec: number) {
       <h2>Speed ratings</h2>
       <p>
         Course conditions and race-day weather make raw times hard to compare across
-        meets. Speed Ratings adjust for that: each race gets a correction (how much
+        meets. Speed ratings adjust for that: each race gets a correction (how much
         faster or slower it ran than a standard race), and Speed Rating = (1560 −
         time in seconds − that correction) ÷ 3. The correction itself is estimated two
         independent ways — comparing runners a race shares with earlier races, and
@@ -47,14 +47,14 @@ function correctionLabel(sec: number) {
       <h2>Corrections</h2>
       <p>
         Found an error — a wrong time, the wrong school, a misspelled name, a course
-        correction that looks off? Email <a href="mailto:corrections@xcreport.com">corrections@xcreport.com</a> with
-        the meet and what's wrong, and it'll get fixed.
+        correction that looks off? Send the meet and what's wrong, and it'll get fixed.
       </p>
+      <a class="btn" href="mailto:corrections@xcreport.com?subject=XCReport%20correction">Email a correction</a>
     </section>
 
     {corrections.length > 0 && (
       <>
-        <div class="section-label"><span>—</span> Current Course Corrections</div>
+        <h2 class="section-label">Current course corrections</h2>
         <div class="corr-list">
           {corrections.map((c) => {
             const { text, color } = correctionLabel(c.correction_seconds);
@@ -72,22 +72,31 @@ function correctionLabel(sec: number) {
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 700px; margin: 0 auto; }
-  .page-hd { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
-  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
-  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.75rem; letter-spacing: 0.04em; line-height: 1; }
+  .page-wrap { max-width: 780px; }
 
-  .prose { font-size: 0.9rem; line-height: 1.75; color: #d8d5d0; }
-  .prose h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 0.03em; color: #f0ede8; margin: 1.5rem 0 0.5rem; }
-  .prose p { margin-bottom: 0.75rem; }
-  .prose a { color: #f4631e; text-decoration: none; }
-  .prose a:hover { text-decoration: underline; }
-
-  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: #6e6e78; padding: 1.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.75rem; }
-  .section-label span { color: #f4631e; }
-  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
+  .prose { font-size: var(--text-md); line-height: 1.8; color: var(--ink-2); max-width: var(--measure); }
+  .prose h2 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; letter-spacing: 0.03em; color: var(--ink); margin: 2rem 0 0.65rem; }
+  .prose p { margin-bottom: 0.9rem; }
+  .prose a { color: var(--accent); text-decoration: underline; text-decoration-color: rgb(var(--accent-rgb) / 0.45); text-underline-offset: 3px; }
+  .prose a:hover { text-decoration-color: var(--accent); }
+  .prose .btn { margin-top: 0.5rem; }
 
   .corr-list { display: flex; flex-direction: column; gap: 0.25rem; }
-  .corr-row { display: flex; justify-content: space-between; padding: 0.5rem 0.75rem; background: #131315; border: 1px solid #272729; font-family: 'DM Mono', monospace; font-size: 0.68rem; }
-  .corr-name { color: #9a9aa8; }
+  .corr-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+  .corr-name { color: var(--muted-strong); }
+  .corr-val { white-space: nowrap; }
+
+  @media (max-width: 520px) {
+    .prose { font-size: 1rem; }
+    .corr-row { align-items: flex-start; }
+  }
 </style>

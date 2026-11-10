@@ -15,8 +15,8 @@ function formatDate(str: string) {
 <Base title="Blog" description="Meet recaps, analysis, and season previews — XCReport.">
   <div class="page-wrap">
     <div class="page-hd">
-      <div class="eyebrow">// Recaps & Analysis</div>
       <h1 class="page-title">Blog</h1>
+      <p class="page-desc">Meet recaps, analysis, and season previews from around Washington.</p>
     </div>
 
     {posts.length > 0 ? (
@@ -24,30 +24,43 @@ function formatDate(str: string) {
         {posts.map((post) => (
           <a href={`/blog/${post.slug}`} class="post-card">
             <div class="post-tag">{post.tags?.[0] ?? 'Article'}</div>
-            <div class="post-title">{post.title}</div>
-            {post.excerpt && <div class="post-excerpt">{post.excerpt}</div>}
+            <h2 class="post-title">{post.title}</h2>
+            {post.excerpt && <p class="post-excerpt">{post.excerpt}</p>}
             <div class="post-meta">{formatDate(post.published_at)}</div>
           </a>
         ))}
       </div>
     ) : (
-      <p class="empty">No posts yet — check back after the first meet of the season.</p>
+      <p class="empty-state">No posts yet — the first meet recap will land here after the season opens.</p>
     )}
   </div>
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 800px; margin: 0 auto; }
-  .page-hd { margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
-  .eyebrow { font-family: 'DM Mono', monospace; font-size: 0.63rem; color: #f4631e; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
-  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.04em; line-height: 1; }
+  .page-wrap { max-width: 840px; }
 
   .post-list { display: flex; flex-direction: column; gap: 0.5rem; }
-  .post-card { display: block; background: #131315; border: 1px solid #272729; padding: 1.25rem; text-decoration: none; color: inherit; transition: border-color 0.15s, background 0.15s; }
-  .post-card:hover { border-color: rgba(244,99,30,0.3); background: #1a1a1d; }
-  .post-tag { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f4631e; margin-bottom: 0.4rem; }
-  .post-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.03em; line-height: 1.15; margin-bottom: 0.4rem; }
-  .post-excerpt { font-size: 0.85rem; color: #9a9aa8; line-height: 1.55; margin-bottom: 0.6rem; }
-  .post-meta { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: #6e6e78; }
-  .empty { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: #6e6e78; padding: 2rem 0; }
+  .post-card {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.25rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .post-card:hover { border-color: rgb(var(--accent-rgb) / 0.35); background: var(--surface-2); }
+  .post-card:hover .post-title { color: var(--accent); }
+  .post-tag { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.45rem; }
+  .post-title {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+    margin-bottom: 0.45rem;
+    transition: color 0.15s;
+  }
+  .post-excerpt { font-size: var(--text-md); color: var(--muted-strong); line-height: 1.6; margin-bottom: 0.65rem; max-width: var(--measure); }
+  .post-meta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); }
 </style>

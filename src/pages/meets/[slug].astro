@@ -97,48 +97,53 @@ function formatDate(str: string) {
     </div>
 
     <!-- Toggle: WA Only / All Finishers -->
-    <div class="view-toggle" id="view-toggle">
-      <button class="vtab active" data-view="wa">WA Only</button>
-      <button class="vtab"        data-view="all">All Finishers</button>
+    <div class="view-toggle" id="view-toggle" role="group" aria-label="Result scope">
+      <button type="button" class="vtab active" data-view="wa" aria-pressed="true">WA only</button>
+      <button type="button" class="vtab" data-view="all" aria-pressed="false">All finishers</button>
     </div>
-
-    {isSimplePair ? (
-      <>
-        <div class="results-split">
-          <div>
-            <ResultsTable results={boysResults}  gender="M" showSR={true} />
-          </div>
-          <div>
-            <ResultsTable results={girlsResults} gender="F" showSR={true} />
-          </div>
-        </div>
-
-        <div class="section-label"><span>—</span> Team Scores</div>
-        <div class="results-split">
-          <div>
-            <TeamScoreChart results={boysResults} gender="M" teamScores={boysTeamScores} />
-          </div>
-          <div>
-            <TeamScoreChart results={girlsResults} gender="F" teamScores={girlsTeamScores} />
-          </div>
-        </div>
-      </>
-    ) : raceBlocks.length > 0 ? (
-      raceBlocks.map(({ race, results, teamScores }) => (
-        <div class="race-block">
-          <div class="section-label"><span>—</span> {race.heat_label}</div>
-          <ResultsTable results={results} gender={race.gender} showSR={true} />
-          <div class="section-label" style="margin-top:1rem"><span>—</span> Team Scores</div>
-          <TeamScoreChart results={results} gender={race.gender} teamScores={teamScores} />
-        </div>
-      ))
-    ) : (
-      <p class="empty-note">No races have been scraped for this meet yet.</p>
+    {oosSchools.length > 0 && (
+      <p class="scope-note">The WA-only view hides out-of-state finishers; places still reflect the full race.</p>
     )}
+
+    <div class="results-area is-wa" id="results-area">
+      {isSimplePair ? (
+        <>
+          <div class="results-split">
+            <div>
+              <ResultsTable results={boysResults}  gender="M" showSR={true} />
+            </div>
+            <div>
+              <ResultsTable results={girlsResults} gender="F" showSR={true} />
+            </div>
+          </div>
+
+          <h2 class="section-label">Team scores</h2>
+          <div class="results-split">
+            <div>
+              <TeamScoreChart results={boysResults} gender="M" teamScores={boysTeamScores} />
+            </div>
+            <div>
+              <TeamScoreChart results={girlsResults} gender="F" teamScores={girlsTeamScores} />
+            </div>
+          </div>
+        </>
+      ) : raceBlocks.length > 0 ? (
+        raceBlocks.map(({ race, results, teamScores }) => (
+          <div class="race-block">
+            <h2 class="section-label">{race.heat_label}</h2>
+            <ResultsTable results={results} gender={race.gender} showSR={true} />
+            <h2 class="section-label">Team scores</h2>
+            <TeamScoreChart results={results} gender={race.gender} teamScores={teamScores} />
+          </div>
+        ))
+      ) : (
+        <p class="empty-state">No races have been scraped for this meet yet.</p>
+      )}
+    </div>
 
     {oosSchools.length > 0 && (
       <div class="oos-footer">
-        <div class="section-label"><span>—</span> Participating Out-of-State Teams</div>
+        <h2 class="section-label">Participating out-of-state teams</h2>
         <p class="oos-note">These schools traveled in for this meet; their results don't count toward WA rankings or speed ratings.</p>
         <div class="oos-list">
           {oosSchools.map(s => (
@@ -155,80 +160,164 @@ function formatDate(str: string) {
 </Base>
 
 <style>
-  .page-wrap { padding: 2rem; max-width: 1200px; margin: 0 auto; }
-  .meet-hd { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #272729; }
-  .back-link { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: #6e6e78; text-decoration: none; letter-spacing: 0.08em; display: block; margin-bottom: 0.5rem; transition: color 0.15s; }
-  .back-link:hover { color: #f4631e; }
-  .meet-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 0.04em; line-height: 1; }
-  .meet-meta { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; letter-spacing: 0.06em; margin-top: 6px; }
-  .course-note { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #9a9aa8; margin-top: 4px; letter-spacing: 0.04em; }
+  .page-wrap { max-width: 1200px; }
+  .meet-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .back-link {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-bottom: 0.35rem;
+    transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--accent); }
+  .meet-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 5vw, 2.9rem);
+    font-weight: 400;
+    letter-spacing: 0.035em;
+    line-height: 0.98;
+  }
+  .meet-meta {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    margin-top: 7px;
+    line-height: 1.6;
+  }
+  .course-note {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted-strong);
+    margin-top: 4px;
+    letter-spacing: 0.02em;
+  }
   .tag-row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: flex-start; padding-top: 0.25rem; }
-  .tag { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 7px; border: 1px solid #333337; color: #6e6e78; }
-  .tag-orange { border-color: rgba(244,99,30,0.4); color: #f4631e; background: rgba(244,99,30,0.08); }
-  .tag-green  { border-color: rgba(46,204,113,0.3); color: #2ecc71; background: rgba(46,204,113,0.08); }
-  .tag-link   { text-decoration: none; cursor: pointer; transition: border-color 0.15s; }
-  .tag-link:hover { border-color: #f4631e; color: #f4631e; }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+  }
+  .tag-orange { border-color: rgb(var(--accent-rgb) / 0.42); color: var(--accent); background: rgb(var(--accent-rgb) / 0.08); }
+  .tag-green  { border-color: rgb(var(--success-rgb) / 0.34); color: var(--success); background: rgb(var(--success-rgb) / 0.08); }
+  .tag-link   { text-decoration: none; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+  .tag-link:hover { border-color: var(--accent); color: var(--accent); }
 
   .view-toggle { display: flex; gap: 0.25rem; margin-bottom: 1.25rem; }
-  .vtab { font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 14px; border: 1px solid #333337; background: transparent; color: #6e6e78; cursor: pointer; transition: all 0.15s; }
-  .vtab.active { background: #1a1a1d; color: #f0ede8; border-color: #333337; }
+  .vtab {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    min-height: 40px;
+    padding: 0 1rem;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .vtab:hover { color: var(--ink); border-color: var(--muted); }
+  .vtab.active { background: var(--surface-3); color: var(--ink); border-color: var(--border-strong); }
 
-  .results-split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .scope-note {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    line-height: 1.7;
+    margin: -0.75rem 0 1.25rem;
+    max-width: 58ch;
+  }
 
-  .race-block { padding: 1.5rem 0; border-bottom: 1px solid #272729; }
+  .results-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+
+  .race-block { padding: 1.5rem 0; border-bottom: 1px solid var(--border); }
   .race-block:last-child { border-bottom: none; }
+  .race-block .section-label:first-child { padding-top: 0; }
 
   .section-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.6rem;
-    letter-spacing: 0.2em;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #6e6e78;
-    padding: 1.5rem 0 0.75rem;
+    color: var(--ink-2);
+    padding: 1.5rem 0 0.8rem;
     display: flex;
     align-items: center;
     gap: 0.75rem;
   }
-  .section-label span { color: #f4631e; }
-  .section-label::after { content: ''; flex: 1; height: 1px; background: #272729; }
-
-  .empty-note { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: #6e6e78; padding: 2rem 0; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
   .oos-footer { padding-top: 1rem; }
-  .oos-note { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: #6e6e78; letter-spacing: 0.04em; margin: 0 0 0.75rem; }
+  .oos-note {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    letter-spacing: 0.01em;
+    line-height: 1.7;
+    margin: 0 0 0.75rem;
+  }
   .oos-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .oos-chip {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.62rem;
-    color: #9a9aa8;
-    border: 1px solid rgba(155,89,182,0.25);
-    background: rgba(155,89,182,0.05);
-    padding: 4px 9px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--muted-strong);
+    border: 1px solid rgb(var(--purple-rgb) / 0.3);
+    background: rgb(var(--purple-rgb) / 0.06);
+    padding: 5px 9px;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    line-height: 1.5;
   }
-  .oos-chip a { color: #f0ede8; text-decoration: none; }
-  .oos-chip a:hover { color: #f4631e; }
-  .oos-count { font-size: 0.52rem; color: #6e6e78; letter-spacing: 0.05em; text-transform: uppercase; }
+  .oos-chip a { color: var(--ink); text-decoration: none; }
+  .oos-chip a:hover { color: var(--accent); text-decoration: underline; }
+  .oos-count { font-size: var(--text-xs); color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; }
+
+  @media (max-width: 860px) {
+    .results-split { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  }
+
+  @media (max-width: 560px) {
+    .meet-hd { gap: 0.75rem; }
+  }
 </style>
 
 <script>
-  // WA Only / All Finishers toggle
-  // Rows with class .oos-row are out-of-state athletes
-  const tabs = document.querySelectorAll('.vtab');
-  tabs.forEach(tab => {
-    tab.addEventListener('click', function() {
-      tabs.forEach(t => t.classList.remove('active'));
-      this.classList.add('active');
-      const showAll = this.dataset.view === 'all';
-      document.querySelectorAll('.oos-row').forEach(row => {
-        (row as HTMLElement).style.display = showAll ? '' : 'none';
+  // WA-only / all-finishers toggle. The WA-only state is the server-rendered
+  // default so there is no flash of out-of-state rows before hydration.
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.vtab');
+  const area = document.getElementById('results-area');
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-pressed', String(on));
       });
+      const showAll = tab.dataset.view === 'all';
+      area?.classList.toggle('is-wa', !showAll);
     });
-  });
-  // Default: hide OOS rows
-  document.querySelectorAll('.oos-row').forEach(row => {
-    (row as HTMLElement).style.display = 'none';
   });
 </script>
