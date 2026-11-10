@@ -66,6 +66,15 @@ interface Args extends Omit<WriteArgs, 'gender' | 'heatLabel'> {
   file: string;
   gender?: 'M' | 'F';
   heatLabel?: string;
+  includeMiddleSchool: boolean;
+}
+
+// XCReport is a high-school site — middle-school races are excluded by
+// default. They share meet pages with varsity/JV at some invites (e.g.
+// Okanogan's "1.5 Miles Middle School") and otherwise inflate athlete
+// counts, enrollment history, and rankings with 6th–8th graders.
+function isMiddleSchoolRace(label: string): boolean {
+  return /\b(middle school|junior high|jr\.? high|ms)\b/i.test(label);
 }
 
 function parseArgs(argv: string[]): Args {
@@ -92,6 +101,7 @@ function parseArgs(argv: string[]): Args {
     course: get('course'),
     level: get('level') ?? 'invitational',
     season: Number(get('season') ?? new Date(date).getFullYear()),
+    includeMiddleSchool: argv.includes('--include-middle-school'),
     dryRun: argv.includes('--dry-run'),
   };
 }
@@ -244,7 +254,17 @@ function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatL
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const text = readFileSync(args.file, 'utf-8');
-  const blocks = splitIntoRaceBlocks(text, { gender: args.gender, heatLabel: args.heatLabel });
+  const parsedBlocks = splitIntoRaceBlocks(text, { gender: args.gender, heatLabel: args.heatLabel });
+  const skippedMiddleSchool = parsedBlocks
+    .filter((b) => !args.includeMiddleSchool && isMiddleSchoolRace(b.heatLabel))
+    .reduce((n, b) => n + b.rows.length, 0);
+  const blocks = parsedBlocks.filter((b) => args.includeMiddleSchool || !isMiddleSchoolRace(b.heatLabel));
+
+  if (skippedMiddleSchool > 0) {
+    console.log(
+      `Skipped ${skippedMiddleSchool} middle-school result(s) (default). Pass --include-middle-school to keep them.`
+    );
+  }
 
   if (blocks.length === 0) {
     console.error(

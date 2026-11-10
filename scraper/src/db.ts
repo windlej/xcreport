@@ -22,7 +22,22 @@ const REPO_ROOT = path.join(__dirname, '../../');
 const LOCAL_DB_PATH = path.join(REPO_ROOT, 'data/xcreport.db');
 const SCHEMA_PATH = path.join(REPO_ROOT, 'data/schema.sql');
 
+let _targetLogged = false;
+
+// Printed once per process, before the first write, so a forgotten
+// `source .env` (which silently falls back to the local dev file) is obvious.
+function logDatabaseTarget(): void {
+  if (_targetLogged) return;
+  _targetLogged = true;
+  if (process.env.TURSO_DATABASE_URL) {
+    console.log('[db] target: Turso (remote)');
+  } else {
+    console.warn(`[db] target: LOCAL FILE ONLY — ${LOCAL_DB_PATH} (TURSO_DATABASE_URL is not set)`);
+  }
+}
+
 export async function openDb(): Promise<Client> {
+  logDatabaseTarget();
   const db = process.env.TURSO_DATABASE_URL
     ? createClient({
         url: process.env.TURSO_DATABASE_URL,

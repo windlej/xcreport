@@ -12,6 +12,7 @@
     "discover:meet-races": "tsx src/discoverMeetRaces.ts",
     "seed:teams": "tsx src/seedTeams.ts",
     "parse:pasted": "tsx src/parsePastedResults.ts",
+    "parse:html": "tsx src/parseSavedHtml.ts",
     "compute:ratings": "tsx src/ratings/computeSpeedRatings.ts"
   },
   "dependencies": {

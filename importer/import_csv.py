@@ -104,6 +104,11 @@ def parse_args():
     p.add_argument("--classification", help="Fallback WIAA classification only for races whose header has none (e.g. invitational heats); multi-division meets get each race's division from its own header")
     p.add_argument("--gender", choices=["M", "F"])
     p.add_argument("--heat-label")
+    p.add_argument(
+        "--include-middle-school",
+        action="store_true",
+        help="Keep middle-school races (skipped by default — this is a high-school site)",
+    )
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
 
@@ -146,6 +151,14 @@ def _iso_date(raw):
 def parse_meet_id(url):
     m = re.search(r"/meet/(\d+)", url)
     return m.group(1) if m else None
+
+
+def is_middle_school_race(label):
+    """XCReport is a high-school site — skip middle-school races by default.
+    They share meet pages with varsity/JV at some invites (e.g. Okanogan's
+    '1.5 Miles Middle School') and otherwise inflate athlete counts,
+    enrollment history, and rankings with 6th–8th graders."""
+    return re.search(r"\b(middle school|junior high|jr\.? high|ms)\b", label or "", re.IGNORECASE) is not None
 
 
 _school_cache = {}
@@ -294,6 +307,24 @@ def main():
             f'(e.g. "5,000 Meters Boys Varsity"), pass --gender M|F (and optionally --heat-label).',
             file=sys.stderr,
         )
+        sys.exit(1)
+
+    skipped_middle_school = 0
+    if not args.include_middle_school:
+        kept = []
+        for b in blocks:
+            if is_middle_school_race(b.get("heat_label", "")):
+                skipped_middle_school += len(b.get("rows", []))
+            else:
+                kept.append(b)
+        blocks = kept
+    if skipped_middle_school:
+        print(
+            f"Skipped {skipped_middle_school} middle-school result(s) (default). "
+            f"Pass --include-middle-school to keep them."
+        )
+    if not blocks:
+        print("No high-school races left to import.", file=sys.stderr)
         sys.exit(1)
 
     print(f"Meet: {args.meet} ({args.date})")

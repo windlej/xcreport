@@ -1,0 +1,105 @@
+name: Import saved Athletic.net HTML
+
+# Imports one saved Athletic.net results page (File → Save As → "Webpage,
+# Complete") straight into Turso. Unlike the CSV workflow, this keeps the
+# athlete/school IDs from the saved page's hyperlinks and avoids Google
+# Sheets entirely.
+#
+# Commit the .html file first (the companion _files/ folder is page assets
+# and is NOT needed by the importer), then run:
+#
+#   gh workflow run import-html.yml \
+#     -f file="2026-meets/Okanogan Invite 2026 - Results - Cross Country Meet.html" \
+#     -f url="https://www.athletic.net/CrossCountry/meet/277823/results/all" \
+#     -f meet="Okanogan Invite" \
+#     -f date="2026-09-15" \
+#     -f course="Okanogan Valley Golf Course" \
+#     -f level="invitational" \
+#     -f season="2026"
+#
+# `file` is relative to the scraper/ directory.
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Saved .html path relative to scraper/ (commit it first)"
+        required: true
+      url:
+        description: "Athletic.net meet URL (used for meet ID dedup)"
+        required: true
+      meet:
+        description: "Meet name"
+        required: true
+      date:
+        description: "Meet date (YYYY-MM-DD)"
+        required: true
+      course:
+        description: "Course name (existing course row or new course to create)"
+        required: false
+      level:
+        description: "Meet level (league/invitational/district/regional/state/other)"
+        required: false
+        default: invitational
+      season:
+        description: "Season year (defaults to the meet date's year)"
+        required: false
+      classification:
+        description: "Fallback classification for races whose header has none"
+        required: false
+      ratings:
+        description: "Speed-rating recompute scope"
+        type: choice
+        default: current-season
+        options:
+          - current-season
+          - all
+          - none
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+
+      - name: Install scraper dependencies
+        working-directory: scraper
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: scraper
+        run: npx playwright install --with-deps chromium
+
+      - name: Import saved HTML into Turso
+        working-directory: scraper
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          ARGS=(--file "${{ inputs.file }}" --url "${{ inputs.url }}" --meet "${{ inputs.meet }}" --date "${{ inputs.date }}")
+          if [ -n "${{ inputs.course }}" ]; then ARGS+=(--course "${{ inputs.course }}"); fi
+          if [ -n "${{ inputs.level }}" ]; then ARGS+=(--level "${{ inputs.level }}"); fi
+          if [ -n "${{ inputs.season }}" ]; then ARGS+=(--season "${{ inputs.season }}"); fi
+          if [ -n "${{ inputs.classification }}" ]; then ARGS+=(--classification "${{ inputs.classification }}"); fi
+          npm run parse:html -- "${ARGS[@]}"
+
+      - name: Recompute speed ratings
+        working-directory: scraper
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          case "${{ inputs.ratings }}" in
+            all)   npm run compute:ratings -- --all ;;
+            none)  echo "Skipping speed rating recompute (ratings=none)." ;;
+            *)     npm run compute:ratings -- --season $(date +%Y) ;;
+          esac
+
+      - name: Trigger Cloudflare Pages rebuild
+        run: curl -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}"

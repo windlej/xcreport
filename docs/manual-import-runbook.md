@@ -190,6 +190,49 @@ What the parser handles:
   dedup for athletes/schools and store the Athletic.net result ID per row.
   Rows with a missing/empty ID fall back to name-only matching.
 
+### Path C — saved Athletic.net HTML (`parse:html`, recommended when you want IDs without Google Sheets)
+
+Use this when you want the Athletic.net athlete/school/result IDs (ID-based dedup,
+same as the live scraper) but don't want to fight Google Sheets' formula
+extraction, time auto-reformatting, or per-row ID misalignment.
+
+1. Open the meet's `results/all` page in your normal browser and wait for it to
+   fully render.
+2. Save the page: **File → Save As → "Webpage, Complete"** (e.g. `meet.html`).
+   The saved file keeps every result row's hyperlink, so the IDs survive intact.
+   Only the `.html` file is needed — the companion `_files/` folder is just
+   page assets and can be ignored by the importer.
+3. Dry-run first, then run for real:
+
+```bash
+cd scraper
+npm run parse:html -- \
+  --file meet.html \
+  --url "https://www.athletic.net/CrossCountry/meet/999999/results/all" \
+  --meet "Central Valley Invitational" --date 2026-08-09 \
+  --course "Plantes Ferry Sports Complex" --level invitational \
+  --season 2026 --dry-run        # drop --dry-run for the real run
+```
+
+`--url` supplies the meet ID used for dedup; races dedupe by
+`(meet, gender, heat label)` since a `/results/all` URL has no per-race ID.
+Add `--classification 4A` for classification-scored races. If the dry-run finds
+**no race blocks** and the file has no Athletic.net race-header lines, pass
+`--gender M|F` (and optionally `--heat-label`) to treat the whole file as one
+race.
+
+**Middle-school races are skipped by default** (`"1.5 Miles Middle School"`,
+`"Junior High"`, etc.) — pass `--include-middle-school` if you ever need them.
+The same default applies to `parse:pasted` and `importer/import_csv.py`.
+
+What this avoids vs. Path B:
+- No spreadsheet paste, no `FORMULATEXT`/`REGEXEXTRACT` formulas, no
+  "Paste special → Values only" step.
+- Times stay as plain `MM:SS.ff` text in the saved HTML — no spreadsheet
+  duration reformatting.
+- IDs come straight from the saved DOM's `href` attributes, so there is no
+  per-row drag/alignment failure mode.
+
 ### Either path — shared notes
 
 - `--dry-run` prints the parsed race blocks and writes **nothing**. Always

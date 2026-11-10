@@ -68,8 +68,10 @@ class _Bulk:
 def connect():
     turso_url = os.environ.get("TURSO_DATABASE_URL")
     if turso_url:
+        print("[db] target: Turso (remote)")
         conn = libsql.connect(database=turso_url, auth_token=os.environ.get("TURSO_AUTH_TOKEN"))
     else:
+        print(f"[db] target: LOCAL FILE ONLY — {LOCAL_DB_PATH} (TURSO_DATABASE_URL is not set)")
         conn = libsql.connect(str(LOCAL_DB_PATH))
     _apply_schema(conn)
     return conn
