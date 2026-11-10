@@ -5,6 +5,12 @@ import { getAllCourses } from '../../lib/db';
 
 const courses = await getAllCourses();
 
+// Course notes come from the database with em-dash separators. Render them
+// as a colon so the visible copy follows the site's editorial rules.
+function formatNotes(notes: string | null) {
+  return notes ? notes.replace(/\s*—\s*/g, ': ') : notes;
+}
+
 function correctionLabel(c: { correction_seconds: number | null; confidence: string | null; is_reference_course: boolean }) {
   if (c.is_reference_course) return { text: 'Reference', color: 'var(--success)' };
   if (c.correction_seconds == null) return { text: 'Not yet calibrated', color: 'var(--muted)' };
@@ -16,14 +22,14 @@ function correctionLabel(c: { correction_seconds: number | null; confidence: str
 }
 ---
 
-<Base title="Course Directory" description="Every cross country course XCReport tracks, with course corrections vs the reference course.">
+<Base title="Course Directory" description="Cross country courses XCReport tracks, with corrections measured against the reference course.">
   <div class="page-wrap">
     <div class="page-hd">
       <h1 class="page-title">Courses</h1>
       <p class="page-desc">
-        Corrections are relative to the reference course (Sun Willows GC, the WIAA
-        State venue). Early-season priors are replaced with measured values as races
-        with shared athletes accumulate. <a href="/about">How corrections work →</a>
+        XCReport measures each correction against the reference course (Sun Willows
+        GC, the WIAA State venue). It replaces early-season priors with measured values
+        once races with shared athletes accumulate. <a href="/about">Correction method →</a>
       </p>
     </div>
 
@@ -48,7 +54,7 @@ function correctionLabel(c: { correction_seconds: number | null; confidence: str
                 {c.terrain_type && ` · ${c.terrain_type}`}
                 {c.distance_meters && ` · ${(c.distance_meters / 1000).toFixed(1)}k`}
               </div>
-              {c.notes && <div class="course-notes">{c.notes}</div>}
+              {c.notes && <div class="course-notes">{formatNotes(c.notes)}</div>}
             </div>
             <div class="course-correction" style={`color:${color}`}>{text}</div>
           </div>

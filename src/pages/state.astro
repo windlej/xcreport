@@ -7,14 +7,13 @@ const stats = await getSiteStats();
 const districts = await getDistrictBreakdown();
 ---
 
-<Base title="State Coverage" description="XCReport's Washington State cross country coverage, by the numbers.">
+<Base title="State Coverage" description="Washington high school cross country coverage from XCReport.">
   <div class="page-wrap">
     <div class="page-hd">
       <h1 class="page-title">State coverage</h1>
       <p class="page-desc">
         {stats.season}–{String((stats.season + 1) % 100).padStart(2, '0')} season.
-        XCReport started in the Spokane region and is expanding across Washington
-        season by season.
+        XCReport started in Spokane and adds more of Washington each season.
       </p>
     </div>
 

@@ -36,7 +36,7 @@ function formatTime(seconds: number) {
 }
 ---
 
-<Base title={team.name} description={`Season results and history for ${team.name} — XCReport.`}>
+<Base title={team.name} description={`${team.name} cross country results and history.`}>
   <div class="page-wrap">
     <div class="team-hd">
       <a href="/teams" class="back-link">← All teams</a>
@@ -88,8 +88,8 @@ function formatTime(seconds: number) {
                 <tr>
                   <td>{r.season_year}</td>
                   <td>{r.gender === 'M' ? 'Boys' : 'Girls'}</td>
-                  <td>{r.division ?? '—'}</td>
-                  <td class="num">{r.top5_avg_seconds ? formatTime(r.top5_avg_seconds) : '—'}</td>
+                  <td>{r.division ?? 'n/a'}</td>
+                  <td class="num">{r.top5_avg_seconds ? formatTime(r.top5_avg_seconds) : 'n/a'}</td>
                 </tr>
               ))}
             </tbody>

@@ -107,9 +107,9 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
     <div class="hero-inner">
       <h1>Results.<br /><span class="accent">Rankings.</span><br />Analysis.</h1>
       <p class="hero-desc">
-        Deep coverage of Washington State high school cross country — meet results,
-        course-adjusted speed ratings, team comparisons, and division rankings.
-        Built in Spokane, expanding statewide.
+        Meet results, course-adjusted speed ratings, team comparisons, and division
+        rankings for Washington high school cross country. XCReport started in Spokane
+        and now covers the state.
       </p>
       <div class="hero-actions">
         <a class="btn btn-filled" href="#latest">Latest results <span aria-hidden="true">↓</span></a>
@@ -168,13 +168,13 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
         </div>
       ) : (
         <div class="empty-state">
-          No results yet — check back after the first meet of the season.
+          No results yet. Check back after the first meet of the season.
         </div>
       )}
 
       <!-- SECTION: Speed Ratings Spotlight -->
       <div class="section-head">
-        <h2 class="section-title">Speed ratings — season best</h2>
+        <h2 class="section-title">Season-best speed ratings</h2>
         <a href="/speed-ratings" class="link-sm">Full leaderboard →</a>
       </div>
 
@@ -200,7 +200,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
                       <div class="rname"><a href={`/athletes/${r.athletes.slug}`}>{r.athletes.name}</a></div>
                       <div class="rschool">{r.schools.name}{r.schools.classification ? ` · ${r.schools.classification}` : ''} · {r.gender === 'M' ? 'Boys' : 'Girls'}</div>
                     </td>
-                    <td class="course-col"><div class="course-name">{r.meets?.courses?.name ?? '—'}</div></td>
+                    <td class="course-col"><div class="course-name">{r.meets?.courses?.name ?? 'n/a'}</div></td>
                     <td class="num time-col">{formatTime(r.time_seconds)}</td>
                     <td class="num"><div class="sr-big">{r.speed_rating}</div></td>
                   </tr>
@@ -209,12 +209,12 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
             </table>
           </div>
         ) : (
-          <p class="empty-state">Speed ratings will appear after course corrections are calibrated (typically after 2–3 meets).</p>
+          <p class="empty-state">XCReport publishes speed ratings after it calibrates course corrections, once two or three meets have run.</p>
         )}
 
         <div class="sr-explainer">
-          Speed ratings are course-adjusted: (1560 − time in seconds − course correction) ÷ 3.
-          Reference course: Sun Willows GC (WIAA State). <a href="/about">How ratings work</a>
+          XCReport adjusts each speed rating for course conditions: (1560 − time in seconds − course correction) ÷ 3.
+          Reference course: Sun Willows GC (WIAA State). <a href="/about">Rating method</a>
         </div>
       </div>
 
@@ -236,7 +236,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
           </a>
         )) : (
           <div class="empty-state" style="grid-column:1 / -1">
-            No posts yet — the first meet recap will land here.
+            No posts yet. XCReport will post the first meet recap here.
           </div>
         )}
       </div>
@@ -250,7 +250,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
       <div class="compare-cta">
         <div class="cta-kicker">Head-to-head</div>
         <div class="cta-title">Team compare</div>
-        <div class="cta-desc">Stack any two WA teams side by side — top-five averages, speed ratings, and current-season form.</div>
+        <div class="cta-desc">Compare two WA teams on top-five averages and speed ratings.</div>
         <a href="/compare" class="btn">Compare teams →</a>
       </div>
 
@@ -298,7 +298,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
             <p class="empty-state">
               {hasRankings
                 ? 'No rankings in this division yet.'
-                : 'Rankings publish once a division has enough scored meets. In the meantime, browse results and speed ratings.'}
+                : 'XCReport publishes rankings once a division has enough scored meets. Until then, browse results and speed ratings.'}
             </p>
           )}
         </div>
@@ -331,7 +331,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
             </a>
           );
         }) : (
-          <p class="empty-state">No upcoming meets scheduled. <a href="/meets">Browse past results →</a></p>
+          <p class="empty-state">The calendar has no upcoming meets. <a href="/meets">Browse past results →</a></p>
         )}
       </div>
 
@@ -341,7 +341,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
           <h2 class="card-title">Course corrections</h2>
           <a href="/courses" class="link-sm">All courses →</a>
         </div>
-        <p class="corr-note">Relative to Sun Willows GC (State)</p>
+        <p class="corr-note">Measured against Sun Willows GC (State)</p>
         <div class="corr-list">
           {corrections.slice(0, 5).map(c => {
             const { text, color } = correctionLabel(c.correction_seconds);
@@ -353,7 +353,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
             );
           })}
           {corrections.length === 0 && (
-            <p class="empty-state">Course corrections appear after athletes race two or more venues.</p>
+            <p class="empty-state">XCReport publishes course corrections after athletes race two or more venues.</p>
           )}
         </div>
       </div>

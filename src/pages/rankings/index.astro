@@ -20,23 +20,24 @@ const isFinal = season < currentSeason;
 const hasAnyRankings = boards.some(({ boys, girls }) => boys.length > 0 || girls.length > 0);
 ---
 
-<Base title="Rankings" description="Washington State cross country team rankings by division — XCReport.">
+<Base title="Rankings" description="Washington high school cross country team rankings by division.">
   <div class="page-wrap">
     <div class="page-hd">
       <h1 class="page-title">Rankings</h1>
       <p class="page-desc">
         {seasonLabel} season · {hasAnyRankings
           ? 'top three teams per division, by top-five average.'
-          : 'boards publish once a division has three scored meets.'}
-        {isFinal && hasAnyRankings && ` The ${currentSeason}–${String((currentSeason + 1) % 100).padStart(2, '0')} boards publish after the first scored meets.`}
+          : 'XCReport publishes boards once a division has three scored meets.'}
+        {isFinal && hasAnyRankings && ` XCReport publishes the ${currentSeason}–${String((currentSeason + 1) % 100).padStart(2, '0')} boards after the first scored meets.`}
       </p>
     </div>
 
     {!hasAnyRankings ? (
       <div class="empty-panel">
         <p class="empty-state">
-          No rankings are published yet. They appear once a division has three scored meets;
-          until then, the division pages show the current board status.
+          XCReport has not published rankings yet. It publishes a division board once
+          that division has three scored meets. Until then, the division pages show the
+          current status.
         </p>
         <div class="division-links">
           {boards.map(({ division }) => (

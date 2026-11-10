@@ -29,14 +29,15 @@ function formatTime(seconds: number) {
 }
 ---
 
-<Base title={`${division} Rankings`} description={`${division} Washington State cross country team rankings — XCReport.`}>
+<Base title={`${division} Rankings`} description={`${division} Washington high school cross country team rankings.`}>
   <div class="page-wrap">
     <div class="page-hd">
       <a href="/rankings" class="back-link">← All rankings</a>
       <h1 class="page-title">{division} rankings</h1>
       <p class="page-desc">
-        {seasonLabel} {isFinal ? 'final standings' : 'season'} · ranked by top-five average time.
-        {isFinal && ` ${currentSeasonLabel} boards publish after the first scored meets.`}
+        {seasonLabel} {isFinal ? 'final standings' : 'season'} · XCReport ranks teams by
+        top-five average time.
+        {isFinal && ` XCReport publishes the ${currentSeasonLabel} boards after the first scored meets.`}
       </p>
     </div>
 

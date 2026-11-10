@@ -6,11 +6,11 @@
 import Base from '../layouts/Base.astro';
 ---
 
-<Base title="Compare Teams" description="Head-to-head comparison of any two Washington State cross country teams — XCReport.">
+<Base title="Compare Teams" description="Compare two Washington high school cross country teams side by side.">
   <div class="page-wrap">
     <div class="page-hd">
       <h1 class="page-title">Compare teams</h1>
-      <p class="page-desc">Pick any two WA teams to compare their current-season standing, boys and girls.</p>
+      <p class="page-desc">Pick two WA teams to compare their current-season standings for boys and girls.</p>
     </div>
 
     <div class="picker" aria-busy="true" id="picker">
@@ -141,7 +141,7 @@ import Base from '../layouts/Base.astro';
   type Team = { slug: string; name: string; city: string | null; classification: string | null; boys: TeamGenderStats; girls: TeamGenderStats };
 
   function formatTime(seconds: number | null) {
-    if (seconds == null) return '—';
+    if (seconds == null) return 'n/a';
     const total = Math.round(seconds);
     const m = Math.floor(total / 60);
     const s = String(total % 60).padStart(2, '0');
@@ -175,7 +175,7 @@ import Base from '../layouts/Base.astro';
     if (!team.boys && !team.girls) {
       const missing = document.createElement('p');
       missing.className = 'compare-missing';
-      missing.textContent = 'No current-season ranking data yet. This team will appear once it has a scored meet.';
+      missing.textContent = 'XCReport has no current-season ranking data for this team yet. The page will show it after the team\'s first scored meet.';
       col.append(name, sub, missing);
       return col;
     }
@@ -193,12 +193,12 @@ import Base from '../layouts/Base.astro';
       sub,
       boys,
       statRow('Top-5 avg', formatTime(team.boys?.top5AvgSeconds ?? null)),
-      statRow('Avg speed rating', team.boys?.avgSpeedRating?.toFixed(1) ?? '—'),
-      statRow('Meets run', String(team.boys?.meetCount ?? '—')),
+      statRow('Avg speed rating', team.boys?.avgSpeedRating?.toFixed(1) ?? 'n/a'),
+      statRow('Meets run', String(team.boys?.meetCount ?? 'n/a')),
       girls,
       statRow('Top-5 avg', formatTime(team.girls?.top5AvgSeconds ?? null)),
-      statRow('Avg speed rating', team.girls?.avgSpeedRating?.toFixed(1) ?? '—'),
-      statRow('Meets run', String(team.girls?.meetCount ?? '—')),
+      statRow('Avg speed rating', team.girls?.avgSpeedRating?.toFixed(1) ?? 'n/a'),
+      statRow('Meets run', String(team.girls?.meetCount ?? 'n/a')),
     );
     return col;
   }
@@ -220,7 +220,7 @@ import Base from '../layouts/Base.astro';
       teams = [...data.teams].sort((a, b) => a.name.localeCompare(b.name));
     } catch {
       picker.setAttribute('aria-busy', 'false');
-      empty.textContent = 'Team data could not load. Refresh the page to try again.';
+      empty.textContent = 'The team data failed to load. Refresh the page to try again.';
       empty.classList.add('compare-error');
       return;
     }
@@ -236,7 +236,7 @@ import Base from '../layouts/Base.astro';
     const hasAnyData = teams.some((t) => t.boys?.top5AvgSeconds != null || t.girls?.top5AvgSeconds != null);
     if (!hasAnyData) {
       note.hidden = false;
-      note.textContent = 'Current-season rankings have not been published yet. Comparisons will populate automatically once the first rankings land.';
+      note.textContent = 'XCReport has not published current-season rankings yet. Once it does, this page will show each team\'s numbers.';
     }
 
     const params = new URLSearchParams(location.search);

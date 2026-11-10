@@ -12,11 +12,11 @@ function formatDate(str: string) {
 }
 ---
 
-<Base title="Blog" description="Meet recaps, analysis, and season previews — XCReport.">
+<Base title="Blog" description="Analysis and meet recaps from Washington high school cross country.">
   <div class="page-wrap">
     <div class="page-hd">
       <h1 class="page-title">Blog</h1>
-      <p class="page-desc">Meet recaps, analysis, and season previews from around Washington.</p>
+      <p class="page-desc">Analysis and meet recaps from around Washington.</p>
     </div>
 
     {posts.length > 0 ? (
@@ -31,7 +31,7 @@ function formatDate(str: string) {
         ))}
       </div>
     ) : (
-      <p class="empty-state">No posts yet — the first meet recap will land here after the season opens.</p>
+      <p class="empty-state">No posts yet. XCReport will post the first meet recap here after the season opens.</p>
     )}
   </div>
 </Base>

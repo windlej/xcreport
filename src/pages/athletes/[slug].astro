@@ -44,7 +44,7 @@ function formatDate(str: string) {
 
 <Base
   title={athlete.name}
-  description={`Race history and career progression for ${athlete.name} — XCReport`}
+  description={`${athlete.name} race history and career progression.`}
 >
   <div class="page-wrap">
     <div class="athlete-hd">
@@ -58,11 +58,11 @@ function formatDate(str: string) {
       </div>
       <div class="pr-stats">
         <div class="pr-stat">
-          <div class="pr-n">{rawPR != null ? formatTime(rawPR) : '—'}</div>
+          <div class="pr-n">{rawPR != null ? formatTime(rawPR) : 'n/a'}</div>
           <div class="pr-l">Personal best</div>
         </div>
         <div class="pr-stat">
-          <div class="pr-n accent">{bestSpeedRating != null ? bestSpeedRating.toFixed(1) : '—'}</div>
+          <div class="pr-n accent">{bestSpeedRating != null ? bestSpeedRating.toFixed(1) : 'n/a'}</div>
           <div class="pr-l">Best speed rating</div>
         </div>
         <div class="pr-stat">

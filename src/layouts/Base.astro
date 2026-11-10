@@ -15,12 +15,12 @@ interface Props {
 
 const {
   title,
-  description = 'Deep coverage of Washington State high school cross country — meet results, speed ratings, team comparisons, and division rankings.',
+  description = 'Washington high school cross country results, course-adjusted speed ratings, team comparisons, and division rankings.',
   ogImage = '/og-default.png',
 } = Astro.props;
 
 const fullTitle = title === 'Home'
-  ? 'XCReport — Washington State Cross Country'
+  ? 'XCReport · Washington State Cross Country'
   : `${title} · XCReport`;
 
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://xcreport.com');

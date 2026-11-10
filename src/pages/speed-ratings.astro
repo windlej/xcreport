@@ -14,15 +14,15 @@ function formatTime(seconds: number) {
 }
 ---
 
-<Base title="Speed Ratings" description="Course-adjusted speed rating leaderboard — XCReport.">
+<Base title="Speed Ratings" description="Course-adjusted speed ratings for Washington high school cross country.">
   <div class="page-wrap">
     <div class="page-hd">
       <h1 class="page-title">Speed ratings</h1>
       <p class="page-desc">
-        Each runner's time is adjusted for course and race-day conditions, so
-        performances across different meets can be compared directly.
+        XCReport adjusts each runner's time for course and race-day conditions so you
+        can compare performances across meets.
         Formula: (1560 − time in seconds − race correction) ÷ 3.
-        <a href="/about">How ratings work →</a>
+        <a href="/about">Rating method →</a>
       </p>
     </div>
 
@@ -54,7 +54,7 @@ function formatTime(seconds: number) {
                       <div class="rname"><a href={`/athletes/${r.athletes.slug}`}>{r.athletes.name}</a></div>
                       <div class="rschool">{r.schools.name}{r.schools.classification ? ` · ${r.schools.classification}` : ''}</div>
                     </td>
-                    <td class="course-col"><div class="course-name">{r.meets?.courses?.name ?? '—'}</div></td>
+                    <td class="course-col"><div class="course-name">{r.meets?.courses?.name ?? 'n/a'}</div></td>
                     <td class="num time-col">{formatTime(r.time_seconds)}</td>
                     <td class="num"><div class="sr-big">{r.speed_rating}</div></td>
                   </tr>
@@ -63,7 +63,7 @@ function formatTime(seconds: number) {
             </table>
           </div>
         ) : (
-          <p class="empty-state">No rated races yet this season. Ratings appear after course corrections are calibrated.</p>
+          <p class="empty-state">No rated races yet this season. XCReport publishes ratings once it has calibrated course corrections.</p>
         )}
       </div>
     ))}

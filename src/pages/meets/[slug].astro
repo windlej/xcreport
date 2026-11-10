@@ -67,7 +67,7 @@ function formatDate(str: string) {
 
 <Base
   title={meet.name}
-  description={`Full results for ${meet.name} — ${formatDate(meet.date)} — XCReport`}
+  description={`${meet.name} results from ${formatDate(meet.date)}.`}
 >
   <div class="page-wrap">
     <div class="meet-hd">
@@ -137,7 +137,7 @@ function formatDate(str: string) {
           </div>
         ))
       ) : (
-        <p class="empty-state">No races have been scraped for this meet yet.</p>
+        <p class="empty-state">XCReport has not scraped any races for this meet yet.</p>
       )}
     </div>
 
