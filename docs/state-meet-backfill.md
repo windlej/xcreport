@@ -1,5 +1,9 @@
 # Backfilling past WIAA State meets (2018 → 2025)
 
+> **Current import path is saved HTML.** See `docs/manual-import-runbook.md`.
+> The Google Sheets → CSV steps below are legacy and should be converted to
+> saved-HTML imports when you pick this backfill back up.
+
 Purpose: import every classification's WIAA State XC Championships results as
 background data so athlete career pages, PRs, and the reference-course speed
 ratings cover a full history, not just 2025.

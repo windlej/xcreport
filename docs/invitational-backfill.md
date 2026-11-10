@@ -1,5 +1,9 @@
 # Backfilling old invitationals (the 2026 season's venues, historically)
 
+> **Current import path is saved HTML.** See `docs/manual-import-runbook.md`.
+> The Google Sheets → CSV steps below are legacy; use saved HTML for new
+> backfill work.
+
 Same machinery as `docs/state-meet-backfill.md` — paste → enriched CSV →
 `meets/` → push → `ratings=all` — with one extra step: **the venue has to
 exist in `courses` before its results are useful**, or ratings stay masked.

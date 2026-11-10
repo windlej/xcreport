@@ -1,5 +1,11 @@
 # importer/ — CSV-based results import
 
+> **Legacy path. Do not use for new imports.** The current manual workflow is
+> saved Athletic.net HTML: `scraper/` `npm run parse:html`, documented in
+> **`docs/manual-import-runbook.md`**. This CSV tool is retained for existing
+> spreadsheets and historical backfills; its Google Sheets ID-extraction
+> formulas are the known source of the 2023–2025 school-misalignment bug.
+
 A standalone Python tool for importing one meet's results at a time from
 a spreadsheet-exported CSV — no Node/TypeScript involved. Built as a
 fallback/complement to `scraper/` (the Playwright-based scraper) for
