@@ -7,7 +7,8 @@
     "heatLabel": "Varsity Boys",
     "course": "Plantes Ferry Sports Complex",
     "level": "invitational",
-    "season": 2025
+    "season": 2025,
+    "distanceMeters": 5000
   },
   {
     "url": "https://www.athletic.net/CrossCountry/meet/REPLACE/results/REPLACE",
@@ -17,7 +18,8 @@
     "heatLabel": "Varsity Girls",
     "course": "Plantes Ferry Sports Complex",
     "level": "invitational",
-    "season": 2025
+    "season": 2025,
+    "distanceMeters": 5000
   },
   {
     "url": "https://www.athletic.net/CrossCountry/meet/REPLACE/results/REPLACE",
@@ -28,6 +30,7 @@
     "classification": "4A",
     "course": "Sun Willows Golf Course",
     "level": "state",
-    "season": 2025
+    "season": 2025,
+    "distanceMeters": 5000
   }
 ]

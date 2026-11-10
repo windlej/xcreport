@@ -13,6 +13,12 @@ Usage:
     --course "Plantes Ferry Sports Complex" --level league --season 2025 \
     [--classification 4A] [--dry-run]
 
+Scope defaults come from data/race-filters.json: only 5,000 m high-school
+races are kept; middle-school and club/open/community/exhibition labels are
+skipped. Use --distance 5000 for a no-header single race, and the
+--include-non-5k / --include-club / --include-middle-school flags only for
+intentional exceptions.
+
 Meet metadata (name/date/course_id/url) is normally read from the enriched CSV's
 header rows (see parse_csv.py) — the --meet/--date/--course flags are then
 optional overrides. A meet with no header rows in the file falls back to the
@@ -41,6 +47,7 @@ from pathlib import Path
 
 import db
 from parse_csv import parse_race_blocks, parse_meet_meta
+from race_filters import describe_skip_reason, evaluate_race, format_distance
 
 
 # ─── WA school registry ────────────────────────────────────────────────
@@ -105,9 +112,24 @@ def parse_args():
     p.add_argument("--gender", choices=["M", "F"])
     p.add_argument("--heat-label")
     p.add_argument(
+        "--distance",
+        type=int,
+        help="Distance in meters for races whose header has none (e.g. a no-header single-race file)",
+    )
+    p.add_argument(
         "--include-middle-school",
         action="store_true",
         help="Keep middle-school races (skipped by default — this is a high-school site)",
+    )
+    p.add_argument(
+        "--include-club",
+        action="store_true",
+        help="Keep club/open/community/exhibition/college/etc. races (skipped by default)",
+    )
+    p.add_argument(
+        "--include-non-5k",
+        action="store_true",
+        help="Keep races that are not 5,000 m (skipped by default)",
     )
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
@@ -151,14 +173,6 @@ def _iso_date(raw):
 def parse_meet_id(url):
     m = re.search(r"/meet/(\d+)", url)
     return m.group(1) if m else None
-
-
-def is_middle_school_race(label):
-    """XCReport is a high-school site — skip middle-school races by default.
-    They share meet pages with varsity/JV at some invites (e.g. Okanogan's
-    '1.5 Miles Middle School') and otherwise inflate athlete counts,
-    enrollment history, and rankings with 6th–8th graders."""
-    return re.search(r"\b(middle school|junior high|jr\.? high|ms)\b", label or "", re.IGNORECASE) is not None
 
 
 _school_cache = {}
@@ -309,28 +323,49 @@ def main():
         )
         sys.exit(1)
 
-    skipped_middle_school = 0
-    if not args.include_middle_school:
-        kept = []
-        for b in blocks:
-            if is_middle_school_race(b.get("heat_label", "")):
-                skipped_middle_school += len(b.get("rows", []))
-            else:
-                kept.append(b)
-        blocks = kept
-    if skipped_middle_school:
-        print(
-            f"Skipped {skipped_middle_school} middle-school result(s) (default). "
-            f"Pass --include-middle-school to keep them."
+    kept = []
+    skipped = []
+    for b in blocks:
+        verdict = evaluate_race(
+            b.get("heat_label", ""),
+            b.get("distance_meters"),
+            include_middle_school=args.include_middle_school,
+            include_club=args.include_club,
+            include_non_5k=args.include_non_5k,
+            fallback_distance=args.distance,
         )
+        if verdict["keep"]:
+            if b.get("distance_meters") is None and verdict["distance_meters"] is not None:
+                b["distance_meters"] = verdict["distance_meters"]
+            kept.append(b)
+        else:
+            skipped.append((b, verdict["reason"]))
+
+    if skipped:
+        skipped_rows = sum(len(b.get("rows", [])) for b, _ in skipped)
+        print(f"Skipped {len(skipped)} race(s) / {skipped_rows} row(s) as out of scope:")
+        for b, reason in skipped:
+            print(
+                f"  {b.get('heat_label', '')} ({b['gender']}) — "
+                f"{len(b.get('rows', []))} row(s) — {describe_skip_reason(reason)}"
+            )
+
+    blocks = kept
     if not blocks:
-        print("No high-school races left to import.", file=sys.stderr)
-        sys.exit(1)
+        print(
+            "No eligible 5,000 m high-school races left to import. "
+            "Pass --include-non-5k to keep other distances, or --include-club for open/club/exhibition races.",
+            file=sys.stderr,
+        )
+        return
 
     print(f"Meet: {args.meet} ({args.date})")
-    print(f"Found {len(blocks)} race(s) in {args.file}:")
+    print(f"Found {len(blocks)} eligible race(s) in {args.file}:")
     for b in blocks:
-        print(f"  {b['heat_label']} ({b['gender']}) — {len(b['rows'])} row(s)")
+        print(
+            f"  {b['heat_label']} ({b['gender']}) — {len(b['rows'])} row(s)"
+            + (f" — {format_distance(b.get('distance_meters'))}" if b.get("distance_meters") is not None else "")
+        )
 
     if args.dry_run:
         for b in blocks:

@@ -12,6 +12,13 @@ fallback/complement to `scraper/` (the Playwright-based scraper) for
 whenever a results page won't cooperate with automated scraping, and as
 the simplest path for an agent (human or AI) to run repeatably.
 
+The CSV importer now reads the same scope rules as the saved-HTML/live
+scraper from `data/race-filters.json`. By default it keeps only **5,000 m**
+high-school races and skips middle-school and club/open/community/
+exhibition labels. Use `--include-non-5k`, `--include-club`,
+`--include-middle-school`, and `--distance` only for intentional
+exceptions; see `docs/manual-import-runbook.md` section 0.
+
 ## Workflow
 
 > For the full end-to-end flow (season discovery → per-meet import →

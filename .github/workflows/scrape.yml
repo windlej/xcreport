@@ -1,5 +1,10 @@
 name: Scrape results
 
+# Reads scraper/seasons/<year>.json. Every live entry should set
+# "distanceMeters": 5000 — the shared scope filter in data/race-filters.json
+# skips unknown/non-5K distances and middle-school or club/open/exhibition
+# races before any page is fetched.
+
 on:
   schedule:
     # Sundays at 13:00 UTC (~6am Pacific), during the WA XC season (Aug-Nov)

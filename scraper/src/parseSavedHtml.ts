@@ -9,8 +9,11 @@
 // the enriched-CSV path has historically suffered.
 //
 // Workflow:
-//   1. Open the meet's /results/all page in your normal browser, wait for it
-//      to fully render, then Save As → "Webpage, Complete" (e.g. meet.html).
+//   1. Capture the meet first: `npm run capture:meet -- --url <meet> --file
+//      <out.html>` (or `--manifest 2026-meets/manifest.json`). The current
+//      site no longer renders a complete /results/all page, so saving that
+//      URL only gets the Angular/Cloudflare shell. An individual race page
+//      can still be saved manually as "Webpage, Complete".
 //   2. Dry-run, then run for real:
 //        cd scraper
 //        npm run parse:html -- \
@@ -32,11 +35,19 @@
 // IDs are parsed with parseAthleticNetId from db.ts, exactly like the live
 // scraper — so this path produces the same ID-quality rows as scrapeMeet,
 // just from a saved snapshot instead of a live (Cloudflare-gated) request.
+//
+// Scope: every race goes through scraper/src/raceFilters.ts, which reads
+// data/race-filters.json. Defaults are 5,000 m only and no middle-school or
+// club/open/community/exhibition labels. Pass --include-non-5k,
+// --include-club, or --include-middle-school only for intentional exceptions.
+// No row-level grade filter is applied: an 8th grader running for a
+// high-school team in a high-school race is kept.
 
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { writeResults, type Args as WriteArgs, type ParsedRow } from './scrapeMeet.js';
 import { parseAthleticNetId, parseTimeToSeconds, distanceMetersFromHeader } from './db.js';
+import { describeSkipReason, evaluateRace, formatDistance, type RaceSkipReason } from './raceFilters.js';
 
 interface ExtractedRow {
   placeText: string;
@@ -52,6 +63,7 @@ interface ExtractedRace {
   gender: 'M' | 'F';
   heatLabel: string;
   headerText: string;
+  classification: string | null;
   rows: ExtractedRow[];
 }
 
@@ -59,11 +71,37 @@ interface Extracted {
   races: ExtractedRace[];
 }
 
-interface Args extends Omit<WriteArgs, 'gender' | 'heatLabel'> {
+export interface Args extends Omit<WriteArgs, 'gender' | 'heatLabel'> {
   file: string;
   gender?: 'M' | 'F';
   heatLabel?: string;
   includeMiddleSchool: boolean;
+  includeClub: boolean;
+  includeNon5k: boolean;
+}
+
+export interface ParseHtmlResult {
+  file: string;
+  keptRaces: number;
+  keptRows: number;
+  skippedRaces: number;
+  skippedRows: number;
+  writtenRaces: number;
+  writtenRows: number;
+  dryRun: boolean;
+}
+
+interface RaceBlock {
+  gender: 'M' | 'F';
+  heatLabel: string;
+  distanceMeters: number | null;
+  classification?: string | null;
+  rows: ParsedRow[];
+}
+
+interface SkippedRace {
+  block: RaceBlock;
+  reason: RaceSkipReason;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -90,17 +128,12 @@ function parseArgs(argv: string[]): Args {
     course: get('course'),
     level: get('level') ?? 'invitational',
     season: Number(get('season') ?? new Date(date).getFullYear()),
+    distanceMeters: get('distance') ? Number(get('distance')) : undefined,
     includeMiddleSchool: argv.includes('--include-middle-school'),
+    includeClub: argv.includes('--include-club'),
+    includeNon5k: argv.includes('--include-non-5k'),
     dryRun: argv.includes('--dry-run'),
   };
-}
-
-// XCReport is a high-school site — middle-school races are excluded by
-// default. They share meet pages with varsity/JV at some invites (e.g.
-// Okanogan's "1.5 Miles Middle School") and otherwise inflate athlete
-// counts, enrollment history, and rankings with 6th–8th graders.
-function isMiddleSchoolRace(label: string): boolean {
-  return /\b(middle school|junior high|jr\.? high|ms)\b/i.test(label);
 }
 
 const RACE_HEADER_PATTERN = /^[\d,.]+\s*(?:Meters?|Miles?|K|km)\s+(.+)$/i;
@@ -128,11 +161,11 @@ async function extractFromHtml(html: string, fallback: { gender?: 'M' | 'F'; hea
   try {
     await page.setContent(html, { waitUntil: 'domcontentloaded' });
     const codeBody = `
-      const RACE_HEADER_RE = /^[\\d,.]+\\s*(?:Meters?|Miles?|K|km)\\s+(.+)$/i;
+      const RACE_HEADER_RE = /^((?:Men|Women|Boy|Girl)['’]?s?\\s+)?[\\d,.]+\\s*(?:Meters?|Miles?|K|km)\\s+(.+)$/i;
       const genderFromHeaderPhrase = (phrase) => {
         for (const t of phrase.split(/[^A-Za-z]+/)) {
-          if (/^(Boys|Men)$/i.test(t)) return 'M';
-          if (/^(Girls|Women)$/i.test(t)) return 'F';
+          if (/^(Boys|Boy|Mens|Men)$/i.test(t)) return 'M';
+          if (/^(Girls|Girl|Womens|Women)$/i.test(t)) return 'F';
         }
         return null;
       };
@@ -140,6 +173,13 @@ async function extractFromHtml(html: string, fallback: { gender?: 'M' | 'F'; hea
         const s = joined.trim().toLowerCase().replace(/[’']/g, "'");
         if (!/^(?:men(?:'s|s)?|women(?:'s|s)?|boy(?:'s|s)?|girl(?:'s|s)?)\\s+results\\b/.test(s)) return null;
         return s.startsWith('men') || s.startsWith('boy') ? 'M' : 'F';
+      };
+      const CLASSIFICATION_RE = /^\\d[AB](?:\\/\\d[AB])?$/i;
+      const classificationFromHeaderPhrase = (phrase) => {
+        for (const t of phrase.split(/[^A-Za-z0-9/]+/)) {
+          if (CLASSIFICATION_RE.test(t)) return t.toUpperCase();
+        }
+        return null;
       };
 
       const races = [];
@@ -152,6 +192,7 @@ async function extractFromHtml(html: string, fallback: { gender?: 'M' | 'F'; hea
         const el = walker.currentNode;
         const text = (el.textContent || '').trim();
         if (!text) continue;
+        if (el.getClientRects && el.getClientRects().length === 0) continue;
 
         const section = genderFromSectionHeader(text);
         if (section) {
@@ -161,26 +202,66 @@ async function extractFromHtml(html: string, fallback: { gender?: 'M' | 'F'; hea
           continue;
         }
 
-        const headerMatch = text.match(RACE_HEADER_RE);
-        if (headerMatch) {
-          const phrase = headerMatch[1].trim();
-          const gender = genderFromHeaderPhrase(phrase) || sectionGender || fallback.gender;
-          if (gender) {
-            races.push({ gender: gender, heatLabel: phrase, headerText: text, rows: [] });
-            current = races.length - 1;
+        // Race headers are short headings/links. Restricting to those avoids
+        // matching an ancestor container whose text happens to start with the
+        // same distance (the old Angular pages repeated the header text in
+        // wrappers and footer video strips).
+        const isHeading = el.matches && el.matches('h1,h2,h3,h4,h5,h6');
+        const isShortLink = el.matches && el.matches('a') && text.length <= 80;
+        if ((isHeading || isShortLink) && text.length <= 160) {
+          const headerMatch = text.match(RACE_HEADER_RE);
+          if (headerMatch) {
+            const genderPrefix = (headerMatch[1] || '').trim();
+            const phrase = headerMatch[2].trim();
+            const gender = genderFromHeaderPhrase(genderPrefix) || genderFromHeaderPhrase(phrase) || sectionGender || fallback.gender;
+            if (gender) {
+              races.push({
+                gender: gender,
+                heatLabel: phrase,
+                headerText: text,
+                classification: classificationFromHeaderPhrase(phrase),
+                rows: [],
+              });
+              current = races.length - 1;
+              continue;
+            }
             continue;
           }
-          continue;
         }
 
-        if (el.matches && el.matches('tr') && el.querySelector('td.athlete-name')) {
-          const placeText = (el.querySelector('td:nth-child(1)')?.textContent || '').trim();
-          const gradeText = (el.querySelector('td:nth-child(2)')?.textContent || '').trim();
-          const nameA = el.querySelector('td.athlete-name a');
-          const schoolA = el.querySelector('td.td-truncate a');
-          const timeText = (el.querySelector('td:nth-child(5)')?.textContent || '').trim();
-          const name = (nameA?.textContent || '').trim();
-          const school = (schoolA?.textContent || '').trim();
+        const isLegacyRow = el.matches && el.matches('tr') && el.querySelector('td.athlete-name');
+        const isCurrentRow = el.matches && el.matches('div.result-row');
+        if (isLegacyRow || isCurrentRow) {
+          let placeText = '';
+          let gradeText = '';
+          let nameA = null;
+          let schoolA = null;
+          let timeText = '';
+          let name = '';
+          let school = '';
+
+          if (isLegacyRow) {
+            placeText = (el.querySelector('td:nth-child(1)')?.textContent || '').trim();
+            gradeText = (el.querySelector('td:nth-child(2)')?.textContent || '').trim();
+            nameA = el.querySelector('td.athlete-name a');
+            schoolA = el.querySelector('td.td-truncate a');
+            timeText = (el.querySelector('td:nth-child(5)')?.textContent || '').trim();
+            name = (nameA?.textContent || '').trim();
+            school = (schoolA?.textContent || '').trim();
+          } else {
+            placeText = (el.querySelector('.place-column')?.textContent || '').trim();
+            const gradeSpan = [...el.querySelectorAll('.tertiary-content span')]
+              .map((s) => (s.textContent || '').trim())
+              .find((t) => /^Yr:\\s*\\d+/i.test(t));
+            gradeText = gradeSpan ? gradeSpan.replace(/^Yr:\\s*/i, '') : '';
+            nameA = el.querySelector('.title a[href*="/athlete/"]') || el.querySelector('.title a');
+            schoolA = el.querySelector('.subtitle.team a[href*="/team/"]') || el.querySelector('.subtitle.team a');
+            const timeLink = el.querySelector('.secondary .title a[href*="/result/"]');
+            timeText = (timeLink?.textContent || el.querySelector('.secondary .title')?.textContent || '').trim();
+            name = (nameA?.textContent || el.querySelector('.title')?.textContent || '').trim();
+            school = (schoolA?.textContent || el.querySelector('.subtitle.team')?.textContent || '').trim();
+          }
+
           if (!name || !timeText) continue;
 
           if (current === null && (sectionGender || fallback.gender) && !usedFallback) {
@@ -188,6 +269,7 @@ async function extractFromHtml(html: string, fallback: { gender?: 'M' | 'F'; hea
               gender: sectionGender || fallback.gender,
               heatLabel: fallback.heatLabel || 'Unlabeled',
               headerText: '',
+              classification: null,
               rows: [],
             });
             current = races.length - 1;
@@ -222,59 +304,108 @@ function parseExtractedRow(row: ExtractedRow): ParsedRow | null {
   if (!timeSeconds) return null;
   const place = parseInt(row.placeText.replace(/\D/g, ''), 10);
   if (!Number.isFinite(place)) return null;
-  const grade = parseInt(row.gradeText, 10);
+  const gradeDigits = row.gradeText.match(/\d+/)?.[0];
+  const grade = gradeDigits ? parseInt(gradeDigits, 10) : NaN;
+  // results.grade has a CHECK (6..12); an open/college/post-grad entry in
+  // an otherwise high-school race must store NULL rather than abort the import.
+  const highSchoolGrade = Number.isFinite(grade) && grade >= 6 && grade <= 12 ? grade : null;
   return {
     place,
     name: row.name,
     athleticNetAthleteId: parseAthleticNetId(row.nameHref, 'athlete'),
     school: row.school,
     athleticNetSchoolId: parseAthleticNetId(row.schoolHref, 'team'),
-    grade: Number.isFinite(grade) ? grade : null,
+    grade: highSchoolGrade,
     timeSeconds,
   };
 }
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2));
+export async function runParseSavedHtml(args: Args): Promise<ParseHtmlResult> {
   const html = readFileSync(args.file, 'utf-8');
   const extracted = await extractFromHtml(html, { gender: args.gender, heatLabel: args.heatLabel });
 
-  const blocks: { gender: 'M' | 'F'; heatLabel: string; distanceMeters?: number; rows: ParsedRow[] }[] = [];
-  let skippedMiddleSchool = 0;
+  const candidates: RaceBlock[] = [];
   for (const race of extracted.races) {
-    if (!args.includeMiddleSchool && isMiddleSchoolRace(race.heatLabel)) {
-      skippedMiddleSchool += race.rows.length;
-      continue;
-    }
     const rows = race.rows.map(parseExtractedRow).filter((r): r is ParsedRow => r !== null);
     if (rows.length === 0) continue;
-    const distance = distanceMetersFromHeader(race.headerText || race.heatLabel);
-    blocks.push({
+    const headerForDistance = (race.headerText || race.heatLabel).replace(/^(?:Men|Women|Boy|Girl)['’]?s?\s+/i, '');
+    const parsedDistance = distanceMetersFromHeader(headerForDistance);
+    candidates.push({
       gender: race.gender,
       heatLabel: race.heatLabel,
-      distanceMeters: distance ?? undefined,
+      distanceMeters: parsedDistance ?? args.distanceMeters ?? null,
+      classification: race.classification,
       rows,
     });
   }
 
-  if (skippedMiddleSchool > 0) {
-    console.log(
-      `Skipped ${skippedMiddleSchool} middle-school result(s) (default). Pass --include-middle-school to keep them.`
+  if (candidates.length === 0) {
+    throw new Error(
+      `No race data recognized in ${args.file}. If it doesn't contain Athletic.net-style race header lines (e.g. "5,000 Meters Boys Varsity"), pass --gender M|F (and optionally --heat-label) so every row is treated as one race. If it is a saved page, re-save it after the results table has fully rendered.`
     );
   }
 
-  if (blocks.length === 0) {
-    console.error(
-      `No race data recognized in ${args.file}. If it doesn't contain Athletic.net-style race header lines (e.g. "5,000 Meters Boys Varsity"), pass --gender M|F (and optionally --heat-label) so every row is treated as one race.`
+  const kept: RaceBlock[] = [];
+  const skipped: SkippedRace[] = [];
+  for (const block of candidates) {
+    const verdict = evaluateRace(
+      { heatLabel: block.heatLabel, distanceMeters: block.distanceMeters },
+      {
+        includeMiddleSchool: args.includeMiddleSchool,
+        includeClub: args.includeClub,
+        includeNon5k: args.includeNon5k,
+        fallbackDistanceMeters: args.distanceMeters,
+      }
     );
-    process.exit(1);
+    if (verdict.keep) {
+      kept.push({ ...block, distanceMeters: verdict.distanceMeters });
+    } else {
+      skipped.push({ block, reason: verdict.reason! });
+    }
   }
 
-  console.log(`Found ${blocks.length} race(s) in ${args.file}:`);
-  console.table(blocks.map((b) => ({ gender: b.gender, heatLabel: b.heatLabel, distanceMeters: b.distanceMeters ?? '', rows: b.rows.length })));
+  const skippedRows = skipped.reduce((n, s) => n + s.block.rows.length, 0);
+  if (skipped.length > 0) {
+    console.log(`Skipped ${skipped.length} race(s) / ${skippedRows} row(s) as out of scope:`);
+    console.table(
+      skipped.map(({ block, reason }) => ({
+        gender: block.gender,
+        heatLabel: block.heatLabel,
+        distance: formatDistance(block.distanceMeters),
+        rows: block.rows.length,
+        reason: describeSkipReason(reason),
+      }))
+    );
+  }
 
-  const missingIds = blocks.reduce((n, b) => n + b.rows.filter((r) => !r.athleticNetAthleteId).length, 0);
-  const totalRows = blocks.reduce((n, b) => n + b.rows.length, 0);
+  if (kept.length === 0) {
+    console.warn(
+      `No eligible 5,000 m high-school races left in ${args.file}. Pass --include-non-5k to keep other distances, or --include-club for open/club/exhibition races.`
+    );
+    return {
+      file: args.file,
+      keptRaces: 0,
+      keptRows: 0,
+      skippedRaces: skipped.length,
+      skippedRows,
+      writtenRaces: 0,
+      writtenRows: 0,
+      dryRun: args.dryRun,
+    };
+  }
+
+  console.log(`Found ${kept.length} eligible race(s) in ${args.file}:`);
+  console.table(
+    kept.map((b) => ({
+      gender: b.gender,
+      heatLabel: b.heatLabel,
+      distanceMeters: b.distanceMeters ?? '',
+      rows: b.rows.length,
+    }))
+  );
+
+  const missingIds = kept.reduce((n, b) => n + b.rows.filter((r) => !r.athleticNetAthleteId).length, 0);
+  const totalRows = kept.reduce((n, b) => n + b.rows.length, 0);
   if (missingIds > 0) {
     console.warn(
       `${missingIds}/${totalRows} rows had no parseable Athletic.net athlete ID — those athletes will fall back to name-based dedup. Check that the saved file was a fully-rendered "Webpage, Complete" capture.`
@@ -283,7 +414,9 @@ async function main() {
     console.log(`All ${totalRows} rows carried Athletic.net athlete IDs — ID-based dedup will be used.`);
   }
 
-  for (const block of blocks) {
+  let writtenRaces = 0;
+  let writtenRows = 0;
+  for (const block of kept) {
     console.log(`\n${block.heatLabel} (${block.gender}) — ${block.rows.length} row(s):`);
     console.table(block.rows.slice(0, 5));
 
@@ -291,16 +424,39 @@ async function main() {
       console.log('--dry-run set, not writing to database.');
       continue;
     }
-    await writeResults(block.rows, {
+    const outcome = await writeResults(block.rows, {
       ...args,
       gender: block.gender,
       heatLabel: block.heatLabel,
-      distanceMeters: block.distanceMeters,
+      classification: block.classification ?? args.classification,
+      distanceMeters: block.distanceMeters ?? undefined,
     });
+    if (outcome.written > 0) {
+      writtenRaces += 1;
+      writtenRows += outcome.written;
+    }
   }
+
+  return {
+    file: args.file,
+    keptRaces: kept.length,
+    keptRows: totalRows,
+    skippedRaces: skipped.length,
+    skippedRows,
+    writtenRaces,
+    writtenRows,
+    dryRun: args.dryRun,
+  };
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  await runParseSavedHtml(args);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

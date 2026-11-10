@@ -5,6 +5,14 @@ Entry format matches `../meets.example.json` — find real meet URLs with
 `npm run discover:meets`, validate selectors with `scrape:meet --dry-run`
 first (see `scraper/src/scrapeMeet.ts`'s header), then add entries here.
 
+Every entry must include `"distanceMeters": 5000` (the live scraper cannot
+read a distance from the per-race URL before scraping). The shared scope
+filter in `data/race-filters.json` skips anything that is not 5,000 m, any
+middle-school race, and club/open/community/exhibition/non-high-school
+labels. Add `"includeNon5k": true`, `"includeClub": true`, or
+`"includeMiddleSchool": true` to an individual entry only when you
+intentionally need an out-of-scope race.
+
 ## Import order
 
 Start with the most recently **completed** season and work backward —

@@ -3,6 +3,9 @@ name: Import meet results CSV
 # Runs importer/import_csv.py (the enriched Google Sheets export — see
 # importer/README.md) against the Turso database using the same secret env
 # vars as scrape.yml. Triggered manually; the CSV must live in the repo.
+# Only 5,000 m high-school races are kept by default (data/race-filters.json);
+# 3-mile/other distances, middle-school races, and club/open/exhibition
+# labels are skipped. The include_* inputs are intentional overrides.
 #
 #   gh workflow run import-csv.yml -f file="importer/examples/2025-WIAA-XC.csv"
 #   # or, from the GitHub UI: Actions → "Import meet results CSV" → Run workflow
@@ -27,6 +30,21 @@ on:
       classification:
         description: Fallback WIAA classification for races whose header has none — leave empty on multi-division meets (each race's division comes from its own header, e.g. "5,000 Meters 4A Boys")
         required: false
+      distance:
+        description: Distance in meters for races whose header has none (e.g. 5000)
+        required: false
+      include_non_5k:
+        description: Keep races that are not 5,000 m
+        type: boolean
+        default: false
+      include_club:
+        description: Keep club/open/community/exhibition/college races
+        type: boolean
+        default: false
+      include_middle_school:
+        description: Keep middle-school races
+        type: boolean
+        default: false
 
 jobs:
   import:
@@ -52,4 +70,8 @@ jobs:
           if [ -n "${{ inputs.level }}" ]; then ARGS+=(--level "${{ inputs.level }}"); fi
           if [ -n "${{ inputs.season }}" ]; then ARGS+=(--season "${{ inputs.season }}"); fi
           if [ -n "${{ inputs.classification }}" ]; then ARGS+=(--classification "${{ inputs.classification }}"); fi
+          if [ -n "${{ inputs.distance }}" ]; then ARGS+=(--distance "${{ inputs.distance }}"); fi
+          if [ "${{ inputs.include_non_5k }}" = "true" ]; then ARGS+=(--include-non-5k); fi
+          if [ "${{ inputs.include_club }}" = "true" ]; then ARGS+=(--include-club); fi
+          if [ "${{ inputs.include_middle_school }}" = "true" ]; then ARGS+=(--include-middle-school); fi
           python importer/import_csv.py "${ARGS[@]}"

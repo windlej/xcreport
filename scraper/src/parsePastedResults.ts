@@ -56,25 +56,26 @@
 // --gender/--heat-label are optional overrides, only used as a fallback
 // when no race header line is found anywhere in the file (e.g. someone
 // pastes a single race's rows without Athletic.net's own header text) —
-// normally gender + heat label come from each race's header line.
+// normally gender, heat label, and classification (4A, 1B/2B) come from
+// each race's header line.
+//
+// Scope: races go through scraper/src/raceFilters.ts (data/race-filters.json).
+// Defaults are 5,000 m only and no middle-school or club/open/community/
+// exhibition labels; pass --distance 5000 for a no-header single race, or
+// the --include-* flags for an intentional exception.
 
 import { readFileSync } from 'node:fs';
 import { writeResults, type Args as WriteArgs, type ParsedRow } from './scrapeMeet.js';
 import { parseTimeToSeconds, distanceMetersFromHeader } from './db.js';
+import { describeSkipReason, evaluateRace, formatDistance, type RaceSkipReason } from './raceFilters.js';
 
 interface Args extends Omit<WriteArgs, 'gender' | 'heatLabel'> {
   file: string;
   gender?: 'M' | 'F';
   heatLabel?: string;
   includeMiddleSchool: boolean;
-}
-
-// XCReport is a high-school site — middle-school races are excluded by
-// default. They share meet pages with varsity/JV at some invites (e.g.
-// Okanogan's "1.5 Miles Middle School") and otherwise inflate athlete
-// counts, enrollment history, and rankings with 6th–8th graders.
-function isMiddleSchoolRace(label: string): boolean {
-  return /\b(middle school|junior high|jr\.? high|ms)\b/i.test(label);
+  includeClub: boolean;
+  includeNon5k: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -101,7 +102,10 @@ function parseArgs(argv: string[]): Args {
     course: get('course'),
     level: get('level') ?? 'invitational',
     season: Number(get('season') ?? new Date(date).getFullYear()),
+    distanceMeters: get('distance') ? Number(get('distance')) : undefined,
     includeMiddleSchool: argv.includes('--include-middle-school'),
+    includeClub: argv.includes('--include-club'),
+    includeNon5k: argv.includes('--include-non-5k'),
     dryRun: argv.includes('--dry-run'),
   };
 }
@@ -164,7 +168,17 @@ interface RaceBlock {
   gender: 'M' | 'F';
   heatLabel: string;
   distanceMeters?: number;
+  classification?: string | null;
   rows: ParsedRow[];
+}
+
+const CLASSIFICATION_PATTERN = /^\d[AB](?:\/\d[AB])?$/i;
+
+function classificationFromHeaderPhrase(phrase: string): string | null {
+  for (const token of phrase.split(/[^A-Za-z0-9/]+/)) {
+    if (CLASSIFICATION_PATTERN.test(token)) return token.toUpperCase();
+  }
+  return null;
 }
 
 function genderFromHeaderPhrase(phrase: string): 'M' | 'F' | null {
@@ -199,7 +213,10 @@ function genderFromSectionHeader(joined: string): 'M' | 'F' | null {
 // to detect race boundaries and derive gender/heat label. Falls back to
 // treating the whole file as a single block (using --gender/--heat-label)
 // when no header line is recognized.
-function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatLabel?: string }): RaceBlock[] {
+function splitIntoRaceBlocks(
+  text: string,
+  fallback: { gender?: 'M' | 'F'; heatLabel?: string; distanceMeters?: number }
+): RaceBlock[] {
   const lines = text.split('\n');
   const blocks: RaceBlock[] = [];
   let current: RaceBlock | null = null;
@@ -221,7 +238,12 @@ function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatL
       const phrase = headerMatch[1].trim();
       const gender = genderFromHeaderPhrase(phrase) ?? sectionGender;
       if (gender) {
-        current = { gender, heatLabel: phrase, rows: [] };
+        current = {
+          gender,
+          heatLabel: phrase,
+          classification: classificationFromHeaderPhrase(phrase),
+          rows: [],
+        };
         const distance = distanceMetersFromHeader(joined);
         if (distance != null) current.distanceMeters = distance;
         blocks.push(current);
@@ -240,6 +262,8 @@ function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatL
       current = {
         gender: sectionGender ?? fallback.gender!,
         heatLabel: fallback.heatLabel ?? 'Unlabeled',
+        distanceMeters: fallback.distanceMeters,
+        classification: null,
         rows: [],
       };
       blocks.push(current);
@@ -254,32 +278,65 @@ function splitIntoRaceBlocks(text: string, fallback: { gender?: 'M' | 'F'; heatL
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const text = readFileSync(args.file, 'utf-8');
-  const parsedBlocks = splitIntoRaceBlocks(text, { gender: args.gender, heatLabel: args.heatLabel });
-  const skippedMiddleSchool = parsedBlocks
-    .filter((b) => !args.includeMiddleSchool && isMiddleSchoolRace(b.heatLabel))
-    .reduce((n, b) => n + b.rows.length, 0);
-  const blocks = parsedBlocks.filter((b) => args.includeMiddleSchool || !isMiddleSchoolRace(b.heatLabel));
+  const parsedBlocks = splitIntoRaceBlocks(text, {
+    gender: args.gender,
+    heatLabel: args.heatLabel,
+    distanceMeters: args.distanceMeters,
+  });
 
-  if (skippedMiddleSchool > 0) {
-    console.log(
-      `Skipped ${skippedMiddleSchool} middle-school result(s) (default). Pass --include-middle-school to keep them.`
-    );
-  }
-
-  if (blocks.length === 0) {
+  if (parsedBlocks.length === 0) {
     console.error(
       `No race data recognized in ${args.file}. If it doesn't contain an Athletic.net-style race header line (e.g. "5,000 Meters Boys Varsity"), pass --gender M|F (and optionally --heat-label) so every row is treated as one race.`
     );
     process.exit(1);
   }
 
-console.log(`Found ${blocks.length} race(s) in ${args.file}:`);
-    console.table(blocks.map((b) => ({ gender: b.gender, heatLabel: b.heatLabel, distanceMeters: b.distanceMeters ?? '', rows: b.rows.length })));
+  const kept: RaceBlock[] = [];
+  const skipped: { block: RaceBlock; reason: RaceSkipReason }[] = [];
+  for (const block of parsedBlocks) {
+    const verdict = evaluateRace(
+      { heatLabel: block.heatLabel, distanceMeters: block.distanceMeters ?? null },
+      {
+        includeMiddleSchool: args.includeMiddleSchool,
+        includeClub: args.includeClub,
+        includeNon5k: args.includeNon5k,
+        fallbackDistanceMeters: args.distanceMeters,
+      }
+    );
+    if (verdict.keep) kept.push({ ...block, distanceMeters: verdict.distanceMeters ?? undefined });
+    else skipped.push({ block, reason: verdict.reason! });
+  }
+
+  if (skipped.length > 0) {
+    const skippedRows = skipped.reduce((n, s) => n + s.block.rows.length, 0);
+    console.log(`Skipped ${skipped.length} race(s) / ${skippedRows} row(s) as out of scope:`);
+    console.table(
+      skipped.map(({ block, reason }) => ({
+        gender: block.gender,
+        heatLabel: block.heatLabel,
+        distance: formatDistance(block.distanceMeters),
+        rows: block.rows.length,
+        reason: describeSkipReason(reason),
+      }))
+    );
+  }
+
+  if (kept.length === 0) {
+    console.warn(
+      `No eligible 5,000 m high-school races left in ${args.file}. Pass --include-non-5k to keep other distances, or --include-club for open/club/exhibition races.`
+    );
+    return;
+  }
+
+  console.log(`Found ${kept.length} eligible race(s) in ${args.file}:`);
+  console.table(
+    kept.map((b) => ({ gender: b.gender, heatLabel: b.heatLabel, distanceMeters: b.distanceMeters ?? '', rows: b.rows.length }))
+  );
   console.warn(
     'Pasted rows carry no Athletic.net athlete/school IDs — athletes are matched by name only for this import, which risks merging same-named athletes from different schools. Prefer the live scraper when it works; use this as a fallback.'
   );
 
-  for (const block of blocks) {
+  for (const block of kept) {
     console.log(`\n${block.heatLabel} (${block.gender}) — ${block.rows.length} row(s):`);
     console.table(block.rows.slice(0, 5));
 
@@ -291,6 +348,7 @@ console.log(`Found ${blocks.length} race(s) in ${args.file}:`);
       ...args,
       gender: block.gender,
       heatLabel: block.heatLabel,
+      classification: block.classification ?? args.classification,
       distanceMeters: block.distanceMeters,
     });
   }

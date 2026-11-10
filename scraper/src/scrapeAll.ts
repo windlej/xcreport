@@ -45,13 +45,27 @@ async function main() {
   }
 
   console.log(`Scraping ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} for ${season}...`);
+  let written = 0;
+  let skipped = 0;
+  let failed = 0;
+
   for (const [i, entry] of entries.entries()) {
-    await runScrapeMeet({ ...entry, dryRun: false });
+    try {
+      const result = await runScrapeMeet({ ...entry, dryRun: false });
+      if (result.skipped) skipped += 1;
+      else written += 1;
+    } catch (err) {
+      failed += 1;
+      console.error(`Failed to scrape ${entry.url}:`, err instanceof Error ? err.message : err);
+    }
     if (i < entries.length - 1) {
       console.log(`Waiting ${Math.round(POLITE_DELAY_MS / 1000)}s before the next meet...`);
       await sleep(POLITE_DELAY_MS);
     }
   }
+
+  console.log(`\nScrape summary: ${written} written, ${skipped} skipped by scope filters, ${failed} failed.`);
+  if (failed > 0) process.exitCode = 1;
 }
 
 main().catch((err) => {

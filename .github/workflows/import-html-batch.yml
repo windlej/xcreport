@@ -1,0 +1,101 @@
+name: Import saved Athletic.net HTML (manifest)
+
+# Batch version of import-html.yml: reads a manifest of saved /results/all
+# pages and imports every one in a single run, then recomputes ratings once.
+#
+# Commit the .html files and scraper/2026-meets/manifest.json first (the
+# companion _files/ folders are NOT needed), then:
+#
+#   gh workflow run import-html-batch.yml
+#   gh workflow run import-html-batch.yml -f dry_run=true
+#
+# Every import still applies the shared scope filters in data/race-filters.json:
+# only 5,000 m high-school races are kept; middle-school and club/open/
+# exhibition races are skipped. Use the include_* inputs only when you
+# intentionally need an out-of-scope race.
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: "Manifest path relative to scraper/"
+        required: false
+        default: "2026-meets/manifest.json"
+      dry_run:
+        description: "Parse and filter only; write nothing and skip ratings"
+        type: boolean
+        default: false
+      include_non_5k:
+        description: "Keep races that are not 5,000 m"
+        type: boolean
+        default: false
+      include_club:
+        description: "Keep club/open/community/exhibition/college races"
+        type: boolean
+        default: false
+      include_middle_school:
+        description: "Keep middle-school races"
+        type: boolean
+        default: false
+      ratings:
+        description: "Speed-rating recompute scope"
+        type: choice
+        default: current-season
+        options:
+          - current-season
+          - all
+          - none
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+
+      - name: Install scraper dependencies
+        working-directory: scraper
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: scraper
+        run: npx playwright install --with-deps chromium
+
+      - name: Validate saved HTML files
+        working-directory: scraper
+        run: npm run check:html -- --manifest "${{ inputs.manifest }}"
+
+      - name: Import manifest into Turso
+        working-directory: scraper
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          ARGS=(--manifest "${{ inputs.manifest }}")
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS+=(--dry-run); fi
+          if [ "${{ inputs.include_non_5k }}" = "true" ]; then ARGS+=(--include-non-5k); fi
+          if [ "${{ inputs.include_club }}" = "true" ]; then ARGS+=(--include-club); fi
+          if [ "${{ inputs.include_middle_school }}" = "true" ]; then ARGS+=(--include-middle-school); fi
+          npm run import:manifest -- "${ARGS[@]}"
+
+      - name: Recompute speed ratings
+        if: ${{ !inputs.dry_run }}
+        working-directory: scraper
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          case "${{ inputs.ratings }}" in
+            all)   npm run compute:ratings -- --all ;;
+            none)  echo "Skipping speed rating recompute (ratings=none)." ;;
+            *)     npm run compute:ratings -- --season $(date +%Y) ;;
+          esac
+
+      - name: Trigger Cloudflare Pages rebuild
+        if: ${{ !inputs.dry_run }}
+        run: curl -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}"

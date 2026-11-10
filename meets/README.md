@@ -29,6 +29,12 @@ meet_name,meet_date,course_id,meet_url,,,,,athlete_id,result_id,school_id
   meet.
 - Race header rows like `"5,000 Meters Boys Varsity"` split the file into
   one race per block and carry gender/heat/classification/distance.
+- The importer applies the shared scope rules in `data/race-filters.json`:
+  only **5,000 m** high-school races are kept by default. 3-mile/other
+  distances, middle-school races, and club/open/community/exhibition
+  labels are skipped. See `docs/manual-import-runbook.md` section 0 for the
+  overrides (`--include-non-5k`, `--include-club`,
+  `--include-middle-school`, `--distance`).
 - `athlete_id`/`result_id`/`school_id` are optional, from the enriched
   sheet; rows without them fall back to name-based dedup.
 - A school that isn't in the database yet and has no `school_id` cell is

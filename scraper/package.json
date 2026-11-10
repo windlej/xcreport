@@ -13,6 +13,10 @@
     "seed:teams": "tsx src/seedTeams.ts",
     "parse:pasted": "tsx src/parsePastedResults.ts",
     "parse:html": "tsx src/parseSavedHtml.ts",
+    "capture:meet": "tsx src/captureMeet.ts",
+    "capture:manifest": "tsx src/captureMeet.ts",
+    "import:manifest": "tsx src/importManifest.ts",
+    "check:html": "tsx src/checkSavedHtml.ts",
     "compute:ratings": "tsx src/ratings/computeSpeedRatings.ts"
   },
   "dependencies": {

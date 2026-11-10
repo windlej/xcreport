@@ -1,0 +1,38 @@
+{
+  "standardDistanceMeters": 5000,
+  "middleSchoolLabelPatterns": [
+    "\\bmiddle school\\b",
+    "\\bjunior high\\b",
+    "\\bjr\\.? high\\b",
+    "\\bms\\b",
+    "\\b[6-8]th\\b",
+    "\\b6[-–]8\\b"
+  ],
+  "excludedRaceLabelPatterns": [
+    "\\bopen\\b",
+    "\\bcommunity\\b",
+    "\\balumni\\b",
+    "\\bcoach(?:es)?\\b",
+    "\\bmasters?\\b",
+    "\\bclub\\b",
+    "\\bunattached\\b",
+    "\\bexhibition\\b",
+    "\\bunified\\b",
+    "\\brelay\\b",
+    "\\btime trial\\b",
+    "\\bintrasquad\\b",
+    "\\bjamboree\\b",
+    "\\belementary\\b",
+    "\\bprimary\\b",
+    "\\byouth\\b",
+    "\\bcollege\\b",
+    "\\bcollegiate\\b",
+    "\\bncaa\\b",
+    "\\badult\\b",
+    "\\bwheelchair\\b",
+    "\\badaptive\\b",
+    "\\bspecial olympics\\b",
+    "\\bcoed\\b"
+  ],
+  "notes": "Race-level ingestion scope shared by the TypeScript scraper and Python importer. By default only 5,000 m races in high-school divisions are kept. Races whose label matches middleSchoolLabelPatterns are skipped unless includeMiddleSchool is set; excludedRaceLabelPatterns covers club/open/exhibition/college/community/etc. and is bypassed by includeClub. There is intentionally no row-level grade filter: an 8th grader running for a high-school team in a high-school race is kept."
+}

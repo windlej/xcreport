@@ -46,7 +46,14 @@
 //     --meet "Central Valley Invitational" --date 2025-09-13 --gender M \
 //     --heat-label "Varsity Boys" \
 //     --course "Plantes Ferry Sports Complex" --level invitational --season 2025 \
-//     [--classification 4A] [--dry-run]
+//     --distance 5000 [--classification 4A] [--dry-run]
+//
+// Every race is checked against scraper/src/raceFilters.ts
+// (data/race-filters.json). The live path cannot read a distance from the
+// per-race URL, so `--distance 5000` (or `"distanceMeters": 5000` in the
+// season JSON) is required; without it the race is skipped as unknown
+// distance. --include-non-5k / --include-club / --include-middle-school are
+// intentional escape hatches.
 
 import { launchContext, gotoWithRetry, sleep } from './browser.js';
 import {
@@ -63,6 +70,7 @@ import {
   parseMeetAndRaceId,
   parseTimeToSeconds,
 } from './db.js';
+import { describeSkipReason, evaluateRace, type RaceSkipReason } from './raceFilters.js';
 
 // ── CONFIG: verified against a real results page, see header comment ──
 const RESULT_ROW_SELECTOR = 'tr:has(td.athlete-name)';
@@ -87,6 +95,9 @@ export interface Args {
   level?: string;
   season: number;
   dryRun: boolean;
+  includeMiddleSchool?: boolean;
+  includeClub?: boolean;
+  includeNon5k?: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -114,6 +125,9 @@ function parseArgs(argv: string[]): Args {
     level: get('level') ?? 'invitational',
     season: Number(get('season') ?? new Date(date).getFullYear()),
     dryRun: argv.includes('--dry-run'),
+    includeMiddleSchool: argv.includes('--include-middle-school'),
+    includeClub: argv.includes('--include-club'),
+    includeNon5k: argv.includes('--include-non-5k'),
   };
 }
 
@@ -175,7 +189,8 @@ async function scrapeRows(url: string): Promise<ParsedRow[]> {
           athleticNetAthleteId: parseAthleticNetId(r.nameHref, 'athlete'),
           school: r.school,
           athleticNetSchoolId: parseAthleticNetId(r.schoolHref, 'team'),
-          grade: Number.isFinite(grade) ? grade : null,
+          // results.grade is CHECK (6..12); keep out-of-range as unknown.
+          grade: Number.isFinite(grade) && grade >= 6 && grade <= 12 ? grade : null,
           timeSeconds,
         };
       })
@@ -185,26 +200,54 @@ async function scrapeRows(url: string): Promise<ParsedRow[]> {
   }
 }
 
-// Shared by scrapeMeet.ts (live-scraped rows) and parsePastedResults.ts
-// (rows parsed from copy-pasted text) — both produce the same ParsedRow[]
-// shape and write it the same way. args.url is still used even for pasted
-// results when supplied: it's what parseMeetAndRaceId reads to get the
-// real Athletic.net meet/race IDs for dedup, since a human copying visible
-// results text still has the page URL in their address bar.
-export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>) {
+export interface WriteResultsOutcome {
+  written: number;
+  skipped?: RaceSkipReason;
+}
+
+export interface RunScrapeMeetResult {
+  skipped: boolean;
+  reason?: RaceSkipReason;
+  written: number;
+}
+
+function defaultHeatLabel(args: Pick<Args, 'gender' | 'classification'>): string {
+  return `${args.gender === 'M' ? 'Boys' : 'Girls'}${args.classification ? ` ${args.classification}` : ''}`;
+}
+
+// Shared by scrapeMeet.ts (live-scraped rows), parseSavedHtml.ts, and
+// parsePastedResults.ts — all produce the same ParsedRow[] shape and write it
+// the same way. args.url is still used even for pasted results when supplied:
+// it's what parseMeetAndRaceId reads to get the real Athletic.net meet/race
+// IDs for dedup, since a human copying visible results text still has the page
+// URL in their address bar.
+export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>): Promise<WriteResultsOutcome> {
+  const heatLabel = args.heatLabel ?? defaultHeatLabel(args);
+  const verdict = evaluateRace(
+    { heatLabel, distanceMeters: args.distanceMeters ?? null },
+    {
+      includeMiddleSchool: args.includeMiddleSchool,
+      includeClub: args.includeClub,
+      includeNon5k: args.includeNon5k,
+    }
+  );
+  if (!verdict.keep) {
+    console.log(`Skipping "${heatLabel}" — ${describeSkipReason(verdict.reason)}.`);
+    return { written: 0, skipped: verdict.reason };
+  }
+  if (rows.length === 0) {
+    console.warn('No rows to write for this race — skipping.');
+    return { written: 0 };
+  }
+
   const missingIds = rows.filter((r) => !r.athleticNetAthleteId).length;
   if (missingIds > 0) {
     console.warn(
       `${missingIds}/${rows.length} rows had no parseable Athletic.net athlete ID — those athletes will fall back to name-based dedup, which risks merging same-named athletes from different schools.`
     );
   }
-  if (rows.length === 0) {
-    console.error('No rows to write.');
-    process.exit(1);
-  }
 
   const { meetId: athleticNetMeetId, raceId: athleticNetRaceId } = parseMeetAndRaceId(args.url ?? '');
-  const heatLabel = args.heatLabel ?? `${args.gender === 'M' ? 'Boys' : 'Girls'}${args.classification ? ` ${args.classification}` : ''}`;
 
   const db = await openDb();
   try {
@@ -224,7 +267,7 @@ export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>
       gender: args.gender,
       classification: args.classification,
       heatLabel,
-      distanceMeters: args.distanceMeters,
+      distanceMeters: verdict.distanceMeters ?? undefined,
     });
 
     // Sequential (not batched) — each row is a handful of read-then-write
@@ -232,7 +275,9 @@ export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>
     // the extra round-trips don't matter. See db.ts's file header.
     for (const r of rows) {
       const schoolId = await upsertSchool(db, { name: r.school, athleticNetId: r.athleticNetSchoolId ?? undefined });
-      if (args.classification) {
+      // A combined header like "1B/2B" tells us the schools raced together
+      // but not which school is which — keep it on the race, not the school.
+      if (args.classification && !args.classification.includes('/')) {
         await upsertSchoolClassification(db, { schoolId, seasonYear: args.season, classification: args.classification });
       }
       const athleteId = await upsertAthlete(db, {
@@ -257,9 +302,24 @@ export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>
   } finally {
     db.close();
   }
+  return { written: rows.length };
 }
 
-export async function runScrapeMeet(args: Args) {
+export async function runScrapeMeet(args: Args): Promise<RunScrapeMeetResult> {
+  const heatLabel = args.heatLabel ?? defaultHeatLabel(args);
+  const verdict = evaluateRace(
+    { heatLabel, distanceMeters: args.distanceMeters ?? null },
+    {
+      includeMiddleSchool: args.includeMiddleSchool,
+      includeClub: args.includeClub,
+      includeNon5k: args.includeNon5k,
+    }
+  );
+  if (!verdict.keep) {
+    console.log(`Skipping ${args.url} — ${describeSkipReason(verdict.reason)}.`);
+    return { skipped: true, reason: verdict.reason, written: 0 };
+  }
+
   console.log(`Scraping ${args.gender === 'M' ? 'boys' : 'girls'} results from ${args.url}`);
 
   const rows = await scrapeRows(args.url);
@@ -268,14 +328,14 @@ export async function runScrapeMeet(args: Args) {
 
   if (args.dryRun) {
     console.log('--dry-run set, not writing to database.');
-    return;
+    return { skipped: false, written: 0 };
   }
   if (rows.length === 0) {
-    console.error('No rows parsed — check RESULT_ROW_SELECTOR/CELL selectors against the live page before re-running.');
-    process.exit(1);
+    throw new Error('No rows parsed — check RESULT_ROW_SELECTOR/CELL selectors against the live page before re-running.');
   }
 
-  await writeResults(rows, args);
+  const outcome = await writeResults(rows, args);
+  return { skipped: Boolean(outcome.skipped), reason: outcome.skipped, written: outcome.written };
 }
 
 async function main() {
