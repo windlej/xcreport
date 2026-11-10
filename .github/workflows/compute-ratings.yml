@@ -1,0 +1,59 @@
+name: Compute speed ratings
+
+# Manual ratings-only run — reuses the exact rating code in scraper/ (Method A
+# trimmed mean, JV anchor weighting, Method B, blend) without re-importing a
+# meet. Use this after changing rating logic or course corrections.
+#
+#   gh workflow run compute-ratings.yml -f scope=current-season -f season=2026
+#   gh workflow run compute-ratings.yml -f scope=all
+#
+# `all` is the right choice after a historical backfill or a rating-algorithm
+# change that affects older seasons. `current-season` is the normal
+# steady-state rerun.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Ratings scope"
+        type: choice
+        default: current-season
+        options:
+          - current-season
+          - all
+      season:
+        description: "Season year for current-season (blank = current year)"
+        required: false
+
+jobs:
+  ratings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scraper/package-lock.json
+
+      - name: Install scraper dependencies
+        working-directory: scraper
+        run: npm ci
+
+      - name: Compute speed ratings
+        working-directory: scraper
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          if [ "${{ inputs.scope }}" = "all" ]; then
+            npm run compute:ratings -- --all
+          else
+            SEASON="${{ inputs.season }}"
+            if [ -z "$SEASON" ]; then SEASON=$(date +%Y); fi
+            npm run compute:ratings -- --season "$SEASON"
+          fi
+
+      - name: Trigger Cloudflare Pages rebuild
+        run: curl -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}"

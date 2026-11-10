@@ -29,11 +29,13 @@ import type { Client } from '@libsql/client';
 interface RaceRow extends RaceInfo {
   meetName: string;
   distanceMeters: number | null;
+  heatLabel: string | null;
 }
 
 async function racesToProcess(db: Client, season: number | null): Promise<RaceRow[]> {
   const sql = `
-    SELECT r.id, r.gender, r.distance_meters AS distanceMeters, m.date, m.course_id AS courseId, m.season_year AS seasonYear, m.name AS meetName
+    SELECT r.id, r.gender, r.distance_meters AS distanceMeters, r.heat_label AS heatLabel,
+           m.date, m.course_id AS courseId, m.season_year AS seasonYear, m.name AS meetName
     FROM races r JOIN meets m ON r.meet_id = m.id
     ${season != null ? 'WHERE m.season_year = ?' : ''}
     ORDER BY m.date ASC, m.id ASC, r.id ASC
@@ -43,6 +45,7 @@ async function racesToProcess(db: Client, season: number | null): Promise<RaceRo
     id: row.id,
     gender: row.gender,
     distanceMeters: row.distanceMeters != null ? Number(row.distanceMeters) : null,
+    heatLabel: row.heatLabel ?? null,
     date: row.date,
     courseId: row.courseId,
     seasonYear: row.seasonYear,
