@@ -33,22 +33,41 @@ are created exactly as spelled in the CSV.
 Only safe for files whose school-name column is trustworthy (state/district
 uploads). Idempotent: re-running after a partial fix converges.
 
+The meet is found by season + "name LIKE '%State%'" unless --meet names one
+explicitly — invitationals have no state meet to anchor to, and silently
+repairing nothing is worse than failing loudly (that fallback is what let the
+2026 Barbero corruption sit unnoticed).
+
+CSV rows are matched to DB results by result_id, then athlete-name slug, then
+place. A result_id that the spreadsheet fill-downed onto several rows is not
+trustworthy, so it is dropped from matching for that race and the row falls
+through to slug/place; when a match still can't be resolved the row is
+reported rather than guessed at.
+
 Usage:
   python repair_schools.py --file importer/examples/2023-WIAA-XC.csv --season 2023 --dry-run
   python repair_schools.py --file importer/examples/2023-WIAA-XC.csv --season 2023
+  python repair_schools.py --file importer/examples/2026-Barbero-Border-Clash.csv \
+      --season 2026 --meet "Barbero Border Clash"
   # runs against Turso when TURSO_DATABASE_URL/TURSO_AUTH_TOKEN are set, else local
 """
 
 import argparse
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import db
+from import_csv import is_wa_school_name
 from parse_csv import parse_race_blocks
 
 _BATCH = 100
+
+# Placeholder/garbled values that appear in the name column when a spreadsheet
+# row has shifted; never a real athlete.
+_JUNK_NAMES = {"-", "--", "n/a", "na", "unknown", "xxx", "tbd"}
 
 _KEY_SUFFIXES = {
     "hs", "high-school", "senior-high", "jr-sr-high", "jr-high", "jhs",
@@ -72,19 +91,60 @@ def chunks(seq, n):
         yield seq[i : i + n]
 
 
+def resolve_meet(conn, season, name=None):
+    """Find the meet to repair. Without --meet we keep the original
+    state-meet default, but an explicit name also accepts a numeric id so the
+    caller can paste either. A miss lists the season's meets instead of
+    exiting on a bare 'nothing to repair'."""
+    if name:
+        row = db._one(conn, "SELECT id, name FROM meets WHERE season_year = ? AND name = ?", (season, name))
+        if row is None and str(name).isdigit():
+            row = db._one(conn, "SELECT id, name FROM meets WHERE id = ?", (int(name),))
+        if row is None:
+            print(f"No meet named {name!r} in season {season}.")
+            _list_meets(conn, season)
+        return row
+
+    row = db._one(
+        conn, "SELECT id, name FROM meets WHERE season_year = ? AND name LIKE '%State%' ORDER BY id", (season,)
+    )
+    if row is None:
+        print(f"No state meet found for season {season} — pass --meet to name the meet to repair.")
+        _list_meets(conn, season)
+    return row
+
+
+def _list_meets(conn, season):
+    rows = conn.execute("SELECT id, name FROM meets WHERE season_year = ? ORDER BY date, id", (season,)).fetchall()
+    if not rows:
+        print(f"  (no meets imported for season {season})")
+        return
+    print(f"  meets in season {season}:")
+    for mid, mname in rows:
+        print(f"    {mid}\t{mname}")
+
+
 def main():
     p = argparse.ArgumentParser(description="Repair school mappings from a trustworthy-name CSV.")
     p.add_argument("--file", required=True)
     p.add_argument("--season", type=int, required=True)
+    p.add_argument(
+        "--meet",
+        help="Meet name (or numeric id) within --season. Defaults to the season's state meet.",
+    )
+    p.add_argument(
+        "--allow-new-schools",
+        action="store_true",
+        help="Create schools the CSV names that aren't in the DB yet. Off by default: a "
+        "corrupt school cell (a real name bled into the school column) would otherwise "
+        "become a permanent junk school.",
+    )
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
 
     conn = db.connect()
-    meet = db._one(
-        conn, "SELECT id, name FROM meets WHERE season_year = ? AND name LIKE '%State%' ORDER BY id", (args.season,)
-    )
+    meet = resolve_meet(conn, args.season, args.meet)
     if meet is None:
-        print(f"No state meet found for season {args.season} — nothing to repair.")
         conn.close()
         sys.exit(1)
     meet_id, meet_name = meet
@@ -111,11 +171,14 @@ def main():
     # New schools discovered in the CSV get a negative token during planning;
     # tokens are replaced with real ids at apply time (distinct per school).
     new_school_token = {}  # school_name -> token (negative int)
+    unknown_school = {}    # school_name -> True, when we may not create it
     _next_token = [-1]
 
     def school_id_for(school_name):
         if school_name in new_school_token:
             return new_school_token[school_name]
+        if school_name in unknown_school:
+            return None
         sid = school_id_by_slug.get(db.slugify(school_name))
         if sid is None:
             cands = school_key_to_ids.get(school_name_key(school_name), [])
@@ -124,6 +187,9 @@ def main():
             # len(cands) > 1 is ambiguous (e.g. Evergreen Seattle vs Vancouver) — create exact row.
         if sid is not None:
             return sid
+        if not args.allow_new_schools:
+            unknown_school[school_name] = True
+            return None
         token = _next_token[0]
         _next_token[0] -= 1
         new_school_token[school_name] = token
@@ -133,6 +199,9 @@ def main():
     result_fixes = []       # (race_id, athlete_id, correct_school_id)  — one per result row
     enroll_by_athlete = {}  # athlete_id -> correct_school_id           — one per athlete
     unmatched = 0
+    dropped_ids = 0
+    conflicts = 0
+    pending = {}            # (race_id, athlete_id) -> correct_school_id, to catch double-matches
 
     for b in blocks:
         race = db._one(
@@ -156,13 +225,30 @@ def main():
         by_slug = {r[5]: r for r in db_rows if r[5]}
         by_place = {r[2]: r for r in db_rows if r[2] is not None}
 
+        # A result_id the spreadsheet fill-downed across several rows can't
+        # identify a result — matching on it would send every row in the block
+        # to whichever athlete happens to hold it.
+        id_counts = Counter(r["result_id"] for r in b["rows"] if r.get("result_id"))
+        untrusted = {rid for rid, n in id_counts.items() if n > 1}
+        if untrusted:
+            dropped_ids += sum(id_counts[rid] for rid in untrusted)
+            print(f"  !! race #{race_id}: {len(untrusted)} fill-down result_id(s) ignored for matching")
+
         for row in b["rows"]:
+            # A row whose own name is blank is a shifted/garbled spreadsheet
+            # row — its school cell is part of the athlete name, so trusting it
+            # would invent a school.
+            if not row["name"].strip() or row["name"].strip() in _JUNK_NAMES:
+                print(f"  !! race #{race_id}: CSV row {row['place']} has unusable name {row['name']!r} — skip")
+                unmatched += 1
+                continue
             db_row = None
-            if row.get("result_id"):
-                db_row = by_result_id.get(row["result_id"])
+            rid = row.get("result_id")
+            if rid and rid not in untrusted:
+                db_row = by_result_id.get(rid)
             if db_row is None:
                 grad_year = args.season + (12 - row["grade"]) if row["grade"] else None
-                slug = f"{db.slugify(row['name'])}-{grad_year}" if grad_year else db.slugify(row["name"])
+                slug = f"{db.slugify(row['name'])}-{grad_year}" if grad_year else db.slugify(row['name'])
                 db_row = by_slug.get(slug)
             if db_row is None:
                 db_row = by_place.get(row["place"])
@@ -172,9 +258,32 @@ def main():
                 continue
             athlete_id, cur_school_id = db_row[0], db_row[1]
             correct_school = school_id_for(row["school"])
+            if correct_school is None:
+                print(
+                    f"  !! race #{race_id}: row {row['place']} {row['name']} names unknown school "
+                    f"{row['school']!r} — pass --allow-new-schools to create it"
+                )
+                unmatched += 1
+                continue
+
+            # Two CSV rows landing on one DB result is a bad match, not two
+            # facts — emitting both would make the applied value depend on
+            # dict order, so report it and leave the row alone.
+            key = (race_id, athlete_id)
+            if key in pending:
+                if pending[key] != correct_school:
+                    print(
+                        f"  !! race #{race_id}: rows disagree on school for athlete #{athlete_id} "
+                        f"(#{pending[key]} vs #{correct_school}) — leaving both unchanged"
+                    )
+                    conflicts += 1
+                continue
+            pending[key] = correct_school
+
             if cur_school_id != correct_school:
                 result_fixes.append((race_id, athlete_id, correct_school))
             enroll_by_athlete[athlete_id] = correct_school
+
 
     enroll_fixes = []
     for athlete_id, correct_school in enroll_by_athlete.items():
@@ -185,7 +294,9 @@ def main():
 
     print(
         f"\nPlanned: {len(result_fixes)} result remaps, {len(enroll_fixes)} enrollment fixes, "
-        f"{len(new_school_token)} new school(s), {unmatched} unmatched row(s)."
+        f"{len(new_school_token)} new school(s), {len(unknown_school)} unknown school(s), "
+        f"{unmatched} unmatched row(s), {dropped_ids} row(s) on fill-down result_ids, "
+        f"{conflicts} conflict(s)."
     )
     if args.dry_run:
         for race_id, athlete_id, school_id in result_fixes[:8]:
@@ -203,7 +314,10 @@ def main():
     # Materialize new schools (by name only), then map tokens to real ids.
     token_to_id = {}
     for school_name in new_school_token:
-        sid = db.upsert_school(conn, school_name)
+        # A rename repair can introduce a school the DB didn't have yet; use
+        # the same WA-registry test as import_csv so an out-of-state name at
+        # an open invitational is never created as a WA school.
+        sid = db.upsert_school(conn, school_name, state="WA" if is_wa_school_name(school_name) else "")
         token_to_id[new_school_token[school_name]] = sid
     real = lambda sid: token_to_id.get(sid, sid)
 
@@ -241,13 +355,18 @@ def main():
 
     # Re-write classifications the corrupted import mis-assigned, and drop
     # season classification rows for schools with no results/enrollments left
-    # that season (post-corruption orphans).
+    # that season (post-corruption orphans). Scoped to meets that actually
+    # score by classification: an invitational has no classification to
+    # reconcile, and its orphan sweep would delete preseason rows for schools
+    # that simply haven't raced yet.
     fixed_by_race = {}
     for race_id, _, school_id in result_fixes:
         fixed_by_race.setdefault(race_id, set()).add(real(school_id))
+    scored_races = 0
     for race_id, race_schools in fixed_by_race.items():
         race = db._one(conn, "SELECT classification FROM races WHERE id = ?", (race_id,))
         if race and race[0] and "/" not in race[0]:
+            scored_races += 1
             for chunk in chunks(sorted(race_schools), _BATCH):
                 sql = (
                     """INSERT INTO school_classifications (school_id, season_year, classification)
@@ -256,17 +375,20 @@ def main():
                     % ",".join("(?,?,?)" for _ in chunk)
                 )
                 conn.execute(sql, [v for sid in chunk for v in (sid, args.season, race[0])])
-    conn.execute(
-        """DELETE FROM school_classifications
-           WHERE season_year = ?
-             AND school_id NOT IN (
-               SELECT DISTINCT school_id FROM results r JOIN meets m ON r.meet_id = m.id WHERE m.season_year = ?
-               UNION
-               SELECT DISTINCT school_id FROM athlete_enrollments WHERE season_year = ?
-             )""",
-        (args.season, args.season, args.season),
-    )
-    print("Classifications reconciled.")
+    if scored_races:
+        conn.execute(
+            """DELETE FROM school_classifications
+               WHERE season_year = ?
+                 AND school_id NOT IN (
+                   SELECT DISTINCT school_id FROM results r JOIN meets m ON r.meet_id = m.id WHERE m.season_year = ?
+                   UNION
+                   SELECT DISTINCT school_id FROM athlete_enrollments WHERE season_year = ?
+                 )""",
+            (args.season, args.season, args.season),
+        )
+        print(f"Classifications reconciled ({scored_races} classification-scored race(s)).")
+    else:
+        print("Classifications untouched (no classification-scored races in this meet).")
     conn.commit()
     conn.close()
     print("Done.")

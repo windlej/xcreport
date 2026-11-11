@@ -96,3 +96,10 @@ gh workflow run import-html-batch.yml -f dry_run=true
 The workflow runs `check:html` first and stops if any manifest entry is a
 pre-render shell. Use the single-file `import-html.yml` workflow for a
 partial run while the rest are being re-saved.
+
+To resume after a partial run or a hung connection:
+
+```bash
+gh workflow run import-html-batch.yml -f start=12 -f limit=4
+gh workflow run import-html-batch.yml -f only="District 6"
+```

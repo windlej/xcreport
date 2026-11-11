@@ -145,27 +145,60 @@ export async function upsertSchool(
   db: Client,
   school: { name: string; city?: string; state?: string; athleticNetId?: string }
 ): Promise<number> {
-  if (school.athleticNetId) {
-    const byAnId = await get(db, `SELECT id FROM schools WHERE athletic_net_id = ?`, [school.athleticNetId]);
-    if (byAnId) return byAnId.id;
-  }
-  const slug = slugify(school.name);
-  const existing = await get(db, `SELECT id FROM schools WHERE slug = ?`, [slug]);
-  if (existing) {
-    // Backfill the Athletic.net ID if we have one now and didn't before.
-    if (school.athleticNetId) {
-      await run(db, `UPDATE schools SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?`, [
-        school.athleticNetId,
-        existing.id,
-      ]);
+  // Self-heal a real WA school that was created before the registry check
+  // (e.g. a new Spokane/Tri-Cities school scraped while flagged OOS). Only
+  // promote — never demote here. A name missing from the registry is not
+  // proof it's out-of-state (the registry can lag new schools), so the
+  // periodic audit reports those for human review instead.
+  async function promoteToWa(existing: { id: number; is_wa_school: number }) {
+    if (school.state === 'WA' && existing.is_wa_school === 0) {
+      await run(db, `UPDATE schools SET is_wa_school = 1, state = 'WA' WHERE id = ?`, [existing.id]);
     }
+  }
+
+  // Name is the identity; the team ID is only a hint. Saved captures have
+  // shipped team hrefs shifted one row from the school-name text (e.g.
+  // "Olympia" with Eastmont's /team/510/), so an ID-first lookup writes the
+  // wrong school. Prefer the slug, and only attach an ID when it is unused.
+  const slug = slugify(school.name);
+  const existing = await get(db, `SELECT id, is_wa_school, athletic_net_id FROM schools WHERE slug = ?`, [slug]);
+  if (existing) {
+    if (school.athleticNetId && !existing.athletic_net_id) {
+      const owner = await get(db, `SELECT id FROM schools WHERE athletic_net_id = ?`, [school.athleticNetId]);
+      if (!owner) {
+        await run(db, `UPDATE schools SET athletic_net_id = ? WHERE id = ?`, [school.athleticNetId, existing.id]);
+      }
+    }
+    await promoteToWa(existing);
     return existing.id;
   }
-  const isWa = (school.state ?? 'WA') === 'WA';
+
+  let idToInsert = school.athleticNetId ?? null;
+  if (school.athleticNetId) {
+    const byAnId = await get(db, `SELECT id, name, is_wa_school FROM schools WHERE athletic_net_id = ?`, [
+      school.athleticNetId,
+    ]);
+    if (byAnId) {
+      if (byAnId.name === school.name) {
+        await promoteToWa(byAnId);
+        return byAnId.id;
+      }
+      console.warn(
+        `Athletic.net team ID ${school.athleticNetId} belongs to ${byAnId.name}, not ${school.name}; creating/looking up by name instead.`
+      );
+      idToInsert = null;
+    }
+  }
+
+  // Default to out-of-state/unknown. Callers that actually know the school is
+  // WA (the seed registry, a registry name match) must say so explicitly;
+  // defaulting to WA is what let invitational OOS teams pollute WA boards.
+  const state = school.state ?? '';
+  const isWa = state === 'WA';
   const info = await run(
     db,
     `INSERT INTO schools (name, slug, city, state, is_wa_school, athletic_net_id) VALUES (?, ?, ?, ?, ?, ?)`,
-    [school.name, slug, school.city ?? null, school.state ?? 'WA', isWa ? 1 : 0, school.athleticNetId ?? null]
+    [school.name, slug, school.city ?? null, state, isWa ? 1 : 0, idToInsert]
   );
   return info.lastInsertRowid;
 }
@@ -190,25 +223,42 @@ export async function upsertAthlete(
   db: Client,
   athlete: { name: string; gender: 'M' | 'F'; gradYear?: number; athleticNetId?: string }
 ): Promise<number> {
-  if (athlete.athleticNetId) {
-    const byAnId = await get(db, `SELECT id FROM athletes WHERE athletic_net_id = ?`, [athlete.athleticNetId]);
-    if (byAnId) return byAnId.id;
-  }
+  // Name + grad year (the slug) is the athlete's identity. The Athletic.net ID
+  // is only a dedup hint: the enriched WIAA CSVs and some saved-HTML captures
+  // have shipped ID columns that are shifted relative to the name column
+  // (Miro Parr-Coffin → Quenton Lanese's ID, etc.). Trusting the ID first made
+  // a bad capture rewrite a different athlete's results. So look up by slug
+  // first, and only attach an ID when it is unused or clearly belongs here.
   const slug = `${slugify(athlete.name)}${athlete.gradYear ? `-${athlete.gradYear}` : ''}`;
-  const existing = await get(db, `SELECT id FROM athletes WHERE slug = ?`, [slug]);
-  if (existing) {
-    if (athlete.athleticNetId) {
-      await run(db, `UPDATE athletes SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?`, [
-        athlete.athleticNetId,
-        existing.id,
-      ]);
+  const bySlug = await get(db, `SELECT id, athletic_net_id FROM athletes WHERE slug = ?`, [slug]);
+  if (bySlug) {
+    if (athlete.athleticNetId && !bySlug.athletic_net_id) {
+      const owner = await get(db, `SELECT id FROM athletes WHERE athletic_net_id = ?`, [athlete.athleticNetId]);
+      if (!owner) {
+        await run(db, `UPDATE athletes SET athletic_net_id = ? WHERE id = ?`, [athlete.athleticNetId, bySlug.id]);
+      }
     }
-    return existing.id;
+    return bySlug.id;
   }
+
+  let idToInsert = athlete.athleticNetId ?? null;
+  if (athlete.athleticNetId) {
+    const byAnId = await get(db, `SELECT id, name FROM athletes WHERE athletic_net_id = ?`, [athlete.athleticNetId]);
+    if (byAnId) {
+      if (byAnId.name === athlete.name) return byAnId.id;
+      // The ID points at a different person. That is the signature of a
+      // misaligned ID column, not a reason to merge the two athletes.
+      console.warn(
+        `Athletic.net athlete ID ${athlete.athleticNetId} belongs to ${byAnId.name}, not ${athlete.name}; creating/looking up by name instead.`
+      );
+      idToInsert = null;
+    }
+  }
+
   const info = await run(
     db,
     `INSERT INTO athletes (name, slug, grad_year, gender, athletic_net_id) VALUES (?, ?, ?, ?, ?)`,
-    [athlete.name, slug, athlete.gradYear ?? null, athlete.gender, athlete.athleticNetId ?? null]
+    [athlete.name, slug, athlete.gradYear ?? null, athlete.gender, idToInsert]
   );
   return info.lastInsertRowid;
 }

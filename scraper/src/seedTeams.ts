@@ -45,7 +45,7 @@ async function main() {
   const db = await openDb();
   try {
     for (const entry of entries) {
-      const schoolId = await upsertSchool(db, { name: entry.name, athleticNetId: entry.athleticNetId });
+      const schoolId = await upsertSchool(db, { name: entry.name, state: 'WA', athleticNetId: entry.athleticNetId });
       await upsertSchoolClassification(db, {
         schoolId,
         seasonYear: season,

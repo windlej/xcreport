@@ -180,10 +180,13 @@ a name that matches is created as a Washington school (`is_wa_school=1`,
 eligible for rankings/speed ratings), while any other name is created
 **out-of-state** (`is_wa_school=0`, excluded from rankings/speed ratings) and
 prompts for its 2-letter state — exactly what you want for the out-of-state
-teams that travel into an open invitational. Existing schools keep whatever
-flag they already have, but a school flagged WA that doesn't match the
-registry prints a warning to check with `audit_schools.py`. To see the whole
-picture, run:
+teams that travel into an open invitational. Existing schools are never
+demoted automatically; a school flagged WA that doesn't match the registry
+prints a warning to check with `audit_schools.py`, and an out-of-state row
+that the registry now recognizes is promoted to WA. The scraper
+(`scraper/src/waSchools.ts`) uses the same registry and normalization, so a
+school's WA/OOS status doesn't depend on which import path saw it first. To
+see the whole picture, run:
 
 ```bash
 python audit_schools.py          # report only
@@ -192,6 +195,30 @@ python audit_schools.py --fix    # apply safe WA/OOS corrections from the regist
 
 `scraper/teams/spokane-area.json` from the retired scraper is no longer
 consulted; the registry in `importer/statistics/` is the source of truth.
+
+### Athlete identity and ID columns
+
+The enriched WIAA CSVs have the same problem with the `athlete_id` column
+that they have with `school_id`: the values can be shifted relative to the
+name column (a 2025 row for Miro Parr-Coffin carried Quenton Lanese's ID).
+Athlete identity is therefore **name + grad year** (the slug), not the
+Athletic.net ID. The importer uses the ID only when it agrees with the name,
+and only fills an empty ID on an existing athlete. If an ID points at a
+different person, it is ignored with a warning. The scraper's
+`upsertAthlete`/`upsertSchool` use the same rule, so a shifted saved-HTML
+capture can't silently move results to another athlete or school.
+
+If a bad capture already landed, rebuild the affected season from the saved
+snapshots:
+
+```bash
+python repair_2026_from_html.py --dry-run
+python repair_2026_from_html.py
+```
+
+This replaces each race's results from `scraper/2026-meets/*.html`, matches
+athletes/schools by name, and rebuilds the 2026 Athletic.net ID map from the
+snapshots. It is idempotent — re-running it converges on the snapshot data.
 
 ### Turso
 

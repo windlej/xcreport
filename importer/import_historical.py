@@ -133,7 +133,7 @@ def main():
     with db.bulk(conn):
         for name in sorted(new_schools):
             print(f"  + school stub: {name}")
-            db.upsert_school(conn, name)
+            db.upsert_school(conn, name, state="WA")
 
         # Stub schools didn't exist when _school_rows resolved school_id, so
         # backfill their ids now (championship rows must not be NULL-forked).

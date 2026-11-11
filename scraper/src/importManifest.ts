@@ -19,6 +19,11 @@
 //
 // `file` is relative to the scraper/ directory. dry-run mode parses and
 // filters everything but writes nothing.
+//
+// Resume/partial runs:
+//   npm run import:manifest -- --start 6             # skip the first 6 entries
+//   npm run import:manifest -- --start 6 --limit 3   # import three, then stop
+//   npm run import:manifest -- --only "District 6"   # one matching meet
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -50,12 +55,17 @@ function parseArgs(argv: string[]) {
     return i >= 0 ? argv[i + 1] : undefined;
   };
   const manifest = get('manifest');
+  const start = get('start');
+  const limit = get('limit');
   return {
     manifest: manifest
       ? path.isAbsolute(manifest)
         ? manifest
         : path.resolve(SCRAPER_DIR, manifest)
       : DEFAULT_MANIFEST,
+    start: start != null ? Number(start) : undefined,
+    limit: limit != null ? Number(limit) : undefined,
+    only: get('only'),
     dryRun: argv.includes('--dry-run'),
     includeMiddleSchool: argv.includes('--include-middle-school'),
     includeClub: argv.includes('--include-club'),
@@ -74,9 +84,15 @@ async function main() {
   if (!existsSync(args.manifest)) {
     throw new Error(`Manifest not found: ${args.manifest}`);
   }
-  const entries = readManifest(args.manifest);
+  let entries = readManifest(args.manifest);
+  if (args.only) {
+    const needle = args.only.toLowerCase();
+    entries = entries.filter((entry) => `${entry.meet} ${entry.file}`.toLowerCase().includes(needle));
+  }
+  if (args.start != null) entries = entries.slice(Math.max(0, args.start));
+  if (args.limit != null) entries = entries.slice(0, Math.max(0, args.limit));
   if (entries.length === 0) {
-    console.log(`${args.manifest} is empty — nothing to import.`);
+    console.log(`${args.manifest} has no matching entries — nothing to import.`);
     return;
   }
 

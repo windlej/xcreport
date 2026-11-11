@@ -19,5 +19,6 @@ scraper/.chrome-profile/
 importer/.venv/
 analytics/.venv/
 analytics/output/
+importer/audit-output/
 __pycache__/
 *.pyc

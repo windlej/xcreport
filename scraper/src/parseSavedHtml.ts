@@ -23,6 +23,11 @@
 //          --course "Plantes Ferry Sports Complex" --level invitational \
 //          --season 2026 --dry-run   # drop --dry-run for the real run
 //
+// Pass --replace to delete a race's existing results before writing. Use it
+// to repair a meet whose earlier capture wrote correct times to the wrong
+// athletes (an ID/name mismatch); without it, the new rows would sit
+// alongside the bad ones.
+//
 // The saved page's rendered DOM is parsed with the same selectors as
 // scrapeMeet.ts (tr:has(td.athlete-name), td.athlete-name a, td.td-truncate a,
 // place/grade/time by nth-child). Race boundaries come from the same
@@ -132,6 +137,7 @@ function parseArgs(argv: string[]): Args {
     includeMiddleSchool: argv.includes('--include-middle-school'),
     includeClub: argv.includes('--include-club'),
     includeNon5k: argv.includes('--include-non-5k'),
+    replaceExistingResults: argv.includes('--replace'),
     dryRun: argv.includes('--dry-run'),
   };
 }

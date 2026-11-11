@@ -20,8 +20,11 @@ Compares every school in the DB against the canonical WA registry
 
 Read-only by default. Pass --fix to write the obviously-safe corrections:
 section 2 -> is_wa_school=1 / state='WA'; section 1 -> is_wa_school=0 with
-state cleared (the real state has to be set manually). Runs against Turso
-when TURSO_DATABASE_URL/TURSO_AUTH_TOKEN are set, else the local
+state cleared (the real state has to be set manually). --fix also clears any
+speed_rating still attached to an out-of-state result, so a mislabeled
+invitational team disappears from the leaderboard immediately instead of
+waiting for the next full ratings recompute. Runs against Turso when
+TURSO_DATABASE_URL/TURSO_AUTH_TOKEN are set, else the local
 data/xcreport.db — same as the importer.
 
 Usage:
@@ -118,6 +121,24 @@ def main():
         print(f"  FIXED '{name}' -> out-of-state, state cleared (not in registry; set the real state manually)")
         n += 1
     conn.commit()
+
+    # The speed-rating pipeline used to rate every school. Clear ratings that
+    # were computed while these schools were mislabeled WA so the leaderboard
+    # is clean immediately instead of waiting for the next full recompute.
+    stale = conn.execute(
+        """SELECT COUNT(*) FROM results
+           WHERE speed_rating IS NOT NULL
+             AND school_id IN (SELECT id FROM schools WHERE is_wa_school = 0)"""
+    ).fetchone()[0]
+    if stale:
+        conn.execute(
+            """UPDATE results SET speed_rating = NULL
+               WHERE speed_rating IS NOT NULL
+                 AND school_id IN (SELECT id FROM schools WHERE is_wa_school = 0)"""
+        )
+        conn.commit()
+        print(f"Cleared {stale} out-of-state speed rating(s).")
+
     print(f"\nApplied {n} correction(s). Re-run without --fix to see what remains.")
 
 

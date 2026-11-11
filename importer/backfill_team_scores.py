@@ -104,7 +104,7 @@ def main():
 
     created = {}
     for name, token in new_school.items():
-        created[token] = db.upsert_school(conn, name)
+        created[token] = db.upsert_school(conn, name, state="WA")
     real = lambda sid: created.get(sid, sid)
 
     for chunk in chunks(rows, _BATCH):

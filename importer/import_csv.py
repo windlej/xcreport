@@ -223,6 +223,11 @@ def resolve_school_id(conn, name, athletic_net_id=None):
                 f"  NOTE: existing school '{name}' is flagged WA but matches no name in the WA "
                 f"registry — possibly out-of-state. Verify with importer/audit_schools.py."
             )
+        elif from_state and from_state[0] == 0 and is_wa_school_name(name):
+            # Self-heal a WA school that was created before the registry knew
+            # it (e.g. a new Spokane/Tri-Cities school scraped at an invite).
+            print(f"  NOTE: '{name}' is flagged out-of-state but matches the WA registry — promoting to WA.")
+            db._promote_school_to_wa(conn, existing, from_state[0], "WA")
         _school_cache[key] = existing
         return existing
 

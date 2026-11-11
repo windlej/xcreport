@@ -29,8 +29,7 @@ venue, 5K golf/flat = 0).
 | 2026-09-12 🏁 | [Highlander Invitational](https://www.athletic.net/CrossCountry/meet/274242) | Northport, Chesterton, Chewelah, Freeman, NW Christian, Davenport, Liberty, Reardan, Kettle Falls, Lind-Ritzville, Rogers, Cheney, Shadle Park, Mead, Lewis and Clark |Shadle Park | Shadle Park HS (4327 N Ash St, Spokane, WA 99205) |2.5mi | No ratings too short|
 | 2026-09-12 🏁 | [Melon Fest](https://www.athletic.net/CrossCountry/meet/272500) | Medical Lake, Mt. Spokane | Hermiston |Sandstone MS (400 NE 10th St, Hermiston, OR 97838) |5K | -20s most grass but thick grass with some unduatlition and rocky section|
 | 2026-09-12 🏁 | [Timberlake Invitational](https://www.athletic.net/CrossCountry/meet/272543) | Valley Christian, Liberty, Newport, Lakeside, Riverside, Deer Park, Lewis and Clark, Gonzaga Prep |Timberlake HS (ID) |Farragut state park (13550 ID-54, Athol, ID 83801) |5K |pretty dusty hard dirt with some small gravel sections two loops not crazy truns maybe -20s |
-| 2026-09-15 🏁 | [Okanogan Invite](https://www.athletic.net/CrossCountry/meet/277823) | Republic | | | | |
-| 2026-09-18 🏁 | [45th Annual Woodbridge Cross Country Classic](https://www.athletic.net/CrossCountry/meet/273870) | Mead (CA) |Woodbridge HS (CA) | Great Park (8000 Great Park Blvd, Irvine, CA 92618) | 3mi |super fast like +45-90s compared to 5k state|
+| 2026-09-15 🏁 | [Okanogan Invite](https://www.athletic.net/CrossCountry/meet/277823) | Republic |  | Okanogan Valley Golf Course (105 Danker Cutoff Rd, Okanogan, WA 98840) |  |  |
 | 2026-09-18 🏁 | [Hawk Invite](https://www.athletic.net/CrossCountry/meet/272943) | Colfax, Riverside | College Place HS | Fort Walla Walla Natrual Area (755 NE Myra Rd, Walla Walla, WA 99362) | 5k | unknown |
 | 2026-09-19 🏁 | [Apple Ridge Run Invite - 2A, 3A, 4A](https://www.athletic.net/CrossCountry/meet/272375) | Cheney | Selah HS |Apple Ridge (5000 Naches Heights Rd, Yakima, WA 98908), this venue has multiple course setups so corrections may take a bit to figure out  | 3mi | unknown|
 | 2026-09-19 🏁 | [Bellevue Cross Country Invitational](https://www.athletic.net/CrossCountry/meet/267986) | Lewis and Clark | Bellevue HS|Lake Samammish State Park (2000 NW Sammamish Rd, Issaquah, WA 98027) |5K |faster than state but not sure yet|
@@ -40,35 +39,34 @@ venue, 5K golf/flat = 0).
 | 2026-09-19 🏁 | [Mountain West Classic](https://www.athletic.net/CrossCountry/meet/277015) | Deer Park, East Valley, Shadle Park, Central Valley, University, Gonzaga Prep, Ferris (Missoula MT) |Mountain West Event Managment |University of Montana Golf Course (515 South Ave E, Missoula, MT 59801) | 5k |  race is run at 4000 ft elevation in the air not the fastest but competivie for people going to montana i would say -10s |
 | 2026-09-19 🏁 | [The Mook XC Invitational](https://www.athletic.net/CrossCountry/meet/271536) | Ridgeline | Ultimook Track Club/Tillamook HS| Alderbrook Golf Course (7300 Alderbrook Rd, Tillamook, OR 97141)| 5k |FAST, oregon coast, chill temperatures, manicurued golf club grass net downhill downhill start downhill finish for last .5, really good competition i would say +45s |
 | 2026-09-19 🏁 | [Wenatchee XC Invite](https://www.athletic.net/CrossCountry/meet/272301) | Medical Lake | Wenatchee HS| Walla Walla Point Park (1351 Walla Walla Ave, Wenatchee, WA 98801)|5k | Solid park course pretty flat for the most part maybe -20s from state|
-| 2026-09-25 🏁 | [Nike Bob Firman Invitational XC](https://www.athletic.net/CrossCountry/meet/271947) | 19 teams (Boise ID) | | | | |
-| 2026-09-26 🏁 | [19th King's Cross Invite](https://www.athletic.net/CrossCountry/meet/272003) | NW Christian (Colbert) | | | | |
-| 2026-09-26 🏁 | [2026 Lake Spokane XC Invite](https://www.athletic.net/CrossCountry/meet/273168) | Republic, Chesterton, Colfax, Reardan, Newport, Colville, Lakeside, Deer Park, North Central, Ferris | | | | |
-| 2026-09-26 🏁 | [Connell Invite](https://www.athletic.net/CrossCountry/meet/272207) | Lind-Ritzville | | | | |
-| 2026-09-26 🏁 | [Nike Portland XC](https://www.athletic.net/CrossCountry/meet/269957) | West Valley, Pullman (OR) | | | | |
+| 2026-09-25 🏁 | [Nike Bob Firman Invitational XC](https://www.athletic.net/CrossCountry/meet/271947) | 19 teams (Boise ID) |  | The Course (2520 N Flora Rd, Spokane Valley, WA 99216) |  |  |
+| 2026-09-26 🏁 | [19th King's Cross Invite](https://www.athletic.net/CrossCountry/meet/272003) | NW Christian (Colbert) |  | Kings HS (19303 Fremont Ave N, Seattle, WA 98133) |  |  |
+| 2026-09-26 🏁 | [2026 Lake Spokane XC Invite](https://www.athletic.net/CrossCountry/meet/273168) | Republic, Chesterton, Colfax, Reardan, Newport, Colville, Lakeside, Deer Park, North Central, Ferris |  | Lakeside High School (5909 WA-291, Nine Mile Falls, WA 99026) |  |  |
+| 2026-09-26 🏁 | [Connell Invite](https://www.athletic.net/CrossCountry/meet/272207) | Lind-Ritzville |  | Connell HS (1100 W Clark Rd, Connell, WA 99326) |  |  |
+| 2026-09-26 🏁 | [Nike Portland XC](https://www.athletic.net/CrossCountry/meet/269957) | West Valley, Pullman (OR) |  | Blue Lake Regional Park (21224 NE Blue Lake Rd, Fairview, OR 97024) |  |  |
 
 ## October
 
 | Date | Meet | Tracked teams | Host | Venue | Distance | Correction (s) |
 |---|---|---|---|---|---|---|
-| 2026-10-02 🏁 | [Big Cross Electric Moon Invite](https://www.athletic.net/CrossCountry/meet/273223) | Asotin | | | | |
-| 2026-10-03 🏁 | [HOKA 30th John Payne XC Invite](https://www.athletic.net/CrossCountry/meet/272300) | East Valley, Mt. Spokane, Gonzaga Prep (Tacoma) | | | | |
-| 2026-10-03 🏁 | [Sunfair Invitational](https://www.athletic.net/CrossCountry/meet/268791) | Medical Lake (Yakima) | | | | |
-| 2026-10-08 🏁 | [Live Nation Invitational](https://www.athletic.net/CrossCountry/meet/272352) | Valley Christian | | | | |
-| 2026-10-10 🏁 | [2026 Inland Empire XC Challenge](https://www.athletic.net/CrossCountry/meet/275652) | Asotin | | | | |
-| 2026-10-10 🏁 | [57th Annual Max Jensen/Richland Invitational](https://www.athletic.net/CrossCountry/meet/270044) | Northport, Chewelah, Lind-Ritzville, Lewis and Clark (Richland) | | | | |
-| 2026-10-10 🏁 | [9th Annual Battle for the 509](https://www.athletic.net/CrossCountry/meet/272560) | 31 teams | | | | |
-| 2026-10-10 🏁 | [NIKE -- HOLE IN THE WALL XC INVITATIONAL](https://www.athletic.net/CrossCountry/meet/269885) | Freeman, Medical Lake, Mt. Spokane, Ridgeline, Mead, Gonzaga Prep (Bellingham) | | | | |
-| 2026-10-17 🏁 | [NE2B League Championships](https://www.athletic.net/CrossCountry/meet/282111) | Chewelah, NW Christian, Kettle Falls, Newport | | | | |
-| 2026-10-24 🏁 | [NEA District Meet](https://www.athletic.net/CrossCountry/meet/279191) | Colville | | | | |
-| 2026-10-31 🏁 | [2A GSL District 6 Championships](https://www.athletic.net/CrossCountry/meet/280130) | West Valley, Pullman, Clarkston, East Valley, North Central | | | | |
-| 2026-10-31 🏁 | [D5/D6 Regional Meet](https://www.athletic.net/CrossCountry/meet/279192) | Colville | | | | |
-| 2026-10-31 🏁 | [District 6 Championship](https://www.athletic.net/CrossCountry/meet/272798) | Mt. Spokane, Cheney, Shadle Park, Central Valley, Ridgeline, University, Mead, Lewis and Clark, Gonzaga Prep, Ferris | | | | |
+| 2026-10-02 🏁 | [Big Cross Electric Moon Invite](https://www.athletic.net/CrossCountry/meet/273223) | Asotin |  | Big Cross Disc Golf Course (Pasco, WA 99301) — confirm this is the XC venue |  |  |
+| 2026-10-03 🏁 | [HOKA 30th John Payne XC Invite](https://www.athletic.net/CrossCountry/meet/272300) | East Valley, Mt. Spokane, Gonzaga Prep (Tacoma) |  | Chambers Bay Golf Course (6320 Grandview Dr W, University Place, WA 98467) |  |  |
+| 2026-10-08 🏁 | [Live Nation Invitational](https://www.athletic.net/CrossCountry/meet/272352) | Valley Christian |  | The Gorge Amphitheater (754 Silica Rd NW, Quincy, WA 98848) |  |  |
+| 2026-10-10 🏁 | [2026 Inland Empire XC Challenge](https://www.athletic.net/CrossCountry/meet/275652) | Asotin |  | Lewis-Clark State College XC Course (1239 Warner Ave, Lewiston, ID 83501) — same as Les MacDowell |  |  |
+| 2026-10-10 🏁 | [57th Annual Max Jensen/Richland Invitational](https://www.athletic.net/CrossCountry/meet/270044) | Northport, Chewelah, Lind-Ritzville, Lewis and Clark (Richland) |  | Carmichael MS (620 Thayer Dr, Richland, WA 99352) |  |  |
+| 2026-10-10 🏁 | [9th Annual Battle for the 509](https://www.athletic.net/CrossCountry/meet/272560) | 31 teams |  | Spokane Polo Grounds (7714 W Sunset Hwy, Spokane, WA 99224) |  |  |
+| 2026-10-10 🏁 | [NIKE -- HOLE IN THE WALL XC INVITATIONAL](https://www.athletic.net/CrossCountry/meet/269885) | Freeman, Medical Lake, Mt. Spokane, Ridgeline, Mead, Gonzaga Prep (Bellingham) |  | Lakewood HS, Arlington (17023 11th Ave NE, Arlington, WA 98223) |  |  |
+| 2026-10-17 🏁 | [NE2B League Championships](https://www.athletic.net/CrossCountry/meet/282111) | Chewelah, NW Christian, Kettle Falls, Newport |  | Chewelah Golf & Country Club (2537 Sand Canyon Rd, Chewelah, WA 99109) |  |  |
+| 2026-10-24 🏁 | [NEA District Meet](https://www.athletic.net/CrossCountry/meet/279191) | Colville |  | Colville HS (154 State Rte 20, Colville, WA 99114) |  |  |
+| 2026-10-31 🏁 | [2A GSL District 6 Championships](https://www.athletic.net/CrossCountry/meet/280130) | West Valley, Pullman, Clarkston, East Valley, North Central |  | Beachview Park (Clarkston) |  |  |
+| 2026-10-31 🏁 | [D5/D6 Regional Meet](https://www.athletic.net/CrossCountry/meet/279192) | Colville |  | Apple Ridge (Yakima/Naches) |  |  |
+| 2026-10-31 🏁 | [District 6 Championship](https://www.athletic.net/CrossCountry/meet/272798) | Mt. Spokane, Cheney, Shadle Park, Central Valley, Ridgeline, University, Mead, Lewis and Clark, Gonzaga Prep, Ferris |  | Veterans Memorial GC (201 E Rees Ave, Walla Walla, WA 99362) |  |  |
 
 ## November – December
 
 | Date | Meet | Tracked teams | Host | Venue | Distance | Correction (s) |
 |---|---|---|---|---|---|---|
-| 2026-11-07 🏁 | [2026 WIAA State XC Championships](https://www.athletic.net/CrossCountry/meet/275514) | 24 teams | | | 5K (reference) | 0 |
+| 2026-11-07 🏁 | [2026 WIAA State XC Championships](https://www.athletic.net/CrossCountry/meet/275514) | 24 teams | | Sun Willows Golf Course (Pasco, WA) | 5K (reference) | 0 |
 | 2026-11-20 🏁 | [NXR Northwest Regional Championships](https://www.athletic.net/CrossCountry/meet/275584) | 15 teams (The Course) | NA| The Course| | |
 | 2026-12-05 🏁 | [Brooks West XC Championships](https://www.athletic.net/CrossCountry/meet/276305) | University | | | | |
 
@@ -80,16 +78,25 @@ venue, 5K golf/flat = 0).
 
 ## Notes for the corrections pass
 
-- Recurring venues in scope: The Course (U-High), Beachview Park, Sandstone
-  MS, Farragut State Park, Shadle Park HS, Great Park, Fort Walla Walla,
-  Apple Ridge, Lake Sammamish, Old Kettle Falls, Fort Steilacoom,
-  Lewis-Clark State College, UM Golf Course, Alderbrook, Walla Walla Point,
-  Mt. Spokane, Cheney, Lewis & Clark, Ferris, Liberty Lake County Park,
-  Millwood Meadows, plus out-of-state (Woodbridge CA, Bob Firman, Nike
-  Portland, HOKA/John Payne, Sunfair, Hole in the Wall, Max Jensen/Richland,
-  Bellevue, NXR).
-- NE2B/NEA district venues are the most likely to be **3-mile** rather than
-  5K — confirm distance per race when filling this in.
+- Recurring venues in scope: The Course (U-High, Barbero, Bob Firman, NXR),
+  Beachview Park, Sandstone MS, Farragut State Park, Shadle Park HS,
+  Fort Walla Walla, Apple Ridge, Lake Sammamish, Old Kettle Falls,
+  Fort Steilacoom, Lewis-Clark State College, UM Golf Course, Alderbrook,
+  Walla Walla Point, Mountain Side MS, Millwood Meadows, Deer Park HS,
+  Franklin Park, plus out-of-state (Nike Portland, HOKA/John Payne,
+  Hole in the Wall, Max Jensen/Richland, Bellevue). Newly added for the
+  back half: Okanogan Valley GC, Kings HS, Lakeside HS, Connell HS,
+  Blue Lake Regional Park, Big Cross, Chambers Bay, The Gorge Amphitheater,
+  Carmichael MS, Spokane Polo Grounds, Lakewood HS (Arlington),
+  Chewelah GCC, Colville HS, Veterans Memorial GC.
+- NE2B/NEA district venues (Chewelah GCC, Colville HS) are the most likely to
+  be **3-mile** rather than 5K — confirm distance per race when filling this in.
+- Two venues still need confirming: **Big Cross Disc Golf Course** (a disc
+  golf course read as an XC venue is unusual — verify) and **Brooks West**
+  (no venue recorded yet).
+- `Sunfair Invitational` and the **Woodbridge Classic** were dropped as
+  3-mile races. Great Park (the Woodbridge venue) and its course row are
+  still in the course directory — say the word and I'll remove them.
 
 ## Dropped (out of scope — league duals/tris, time trials, jamborees)
 

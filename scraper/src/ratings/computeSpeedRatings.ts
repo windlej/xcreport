@@ -125,8 +125,21 @@ async function processRace(db: Client, race: RaceRow): Promise<void> {
 
   const scale = distanceScale(race.distanceMeters);
   if (publishable) {
+    // Washington-only: out-of-state teams are stored (and shown with an OOS
+    // badge on meet pages) but never receive a published speed rating. This
+    // is a second line of defense behind the school WA/OOS flag — a school
+    // mislabeled as WA can still be caught here once the registry/audit
+    // corrects it, and a future recompute won't resurrect OOS ratings.
     await db.execute({
-      sql: `UPDATE results SET speed_rating = ROUND((1560.0 - time_seconds * ? - ?) / 3, 1) WHERE race_id = ?`,
+      sql: `
+        UPDATE results
+        SET speed_rating = CASE
+          WHEN school_id IN (SELECT id FROM schools WHERE is_wa_school = 1)
+          THEN ROUND((1560.0 - time_seconds * ? - ?) / 3, 1)
+          ELSE NULL
+        END
+        WHERE race_id = ?
+      `,
       args: [scale, effectiveCorrection, race.id],
     });
   } else {

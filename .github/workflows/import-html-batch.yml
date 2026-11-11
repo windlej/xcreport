@@ -21,6 +21,15 @@ on:
         description: "Manifest path relative to scraper/"
         required: false
         default: "2026-meets/manifest.json"
+      start:
+        description: "Resume: skip this many manifest entries"
+        required: false
+      limit:
+        description: "Resume: import at most this many entries"
+        required: false
+      only:
+        description: "Resume: only entries whose meet/file contains this text"
+        required: false
       dry_run:
         description: "Parse and filter only; write nothing and skip ratings"
         type: boolean
@@ -46,9 +55,17 @@ on:
           - all
           - none
 
+concurrency:
+  group: import-html-batch
+  cancel-in-progress: false
+
 jobs:
   import:
     runs-on: ubuntu-latest
+    # A hung Turso/HTTP call must not sit in the 6-hour job limit. If this
+    # fires, resume with the start/limit/only inputs instead of re-importing
+    # the whole manifest.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
 
@@ -77,6 +94,9 @@ jobs:
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: |
           ARGS=(--manifest "${{ inputs.manifest }}")
+          if [ -n "${{ inputs.start }}" ]; then ARGS+=(--start "${{ inputs.start }}"); fi
+          if [ -n "${{ inputs.limit }}" ]; then ARGS+=(--limit "${{ inputs.limit }}"); fi
+          if [ -n "${{ inputs.only }}" ]; then ARGS+=(--only "${{ inputs.only }}"); fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS+=(--dry-run); fi
           if [ "${{ inputs.include_non_5k }}" = "true" ]; then ARGS+=(--include-non-5k); fi
           if [ "${{ inputs.include_club }}" = "true" ]; then ARGS+=(--include-club); fi
@@ -85,6 +105,7 @@ jobs:
 
       - name: Recompute speed ratings
         if: ${{ !inputs.dry_run }}
+        timeout-minutes: 60
         working-directory: scraper
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}

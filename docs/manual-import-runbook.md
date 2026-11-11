@@ -287,6 +287,24 @@ is cheap. Add `--force` to re-capture everything, and
 `--include-non-5k`, `--include-club`, or `--include-middle-school` to the
 import command for an intentional exception.
 
+Resume a partial or hung batch run without re-importing earlier meets:
+
+```bash
+npm run import:manifest -- --start 12 --limit 4
+npm run import:manifest -- --only "District 6"
+```
+
+The GitHub Actions workflow supports the same controls:
+
+```bash
+gh workflow run import-html-batch.yml -f start=12 -f limit=4
+gh workflow run import-html-batch.yml -f only="District 6"
+```
+
+The batch job has a 120-minute timeout and a concurrency group, so a hung
+database call fails the run instead of occupying the six-hour job limit,
+and two imports cannot write to Turso at the same time.
+
 The batch script continues past a failed file, prints a per-file and final
 summary, and exits non-zero if any file was missing, unreadable, or had no
 race data at all. A meet whose races are all filtered out (for example, an

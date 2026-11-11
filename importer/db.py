@@ -181,51 +181,92 @@ def find_athlete_id(conn, name, grad_year=None, athletic_net_id=None):
     return row[0] if row else None
 
 
-def upsert_school(conn, name, athletic_net_id=None, state="WA"):
-    if athletic_net_id:
-        row = _one(conn, "SELECT id FROM schools WHERE athletic_net_id = ?", (athletic_net_id,))
-        if row:
-            return row[0]
+def _promote_school_to_wa(conn, school_id, is_wa_school, state):
+    """Promote — never demote — an existing school whose caller now says it
+    is WA. The registry can lag a brand-new school, so a name missing from it
+    is not proof the school is out-of-state; audit_schools.py reports those
+    for human review instead of flipping them here."""
+    if state == "WA" and is_wa_school == 0:
+        conn.execute("UPDATE schools SET is_wa_school = 1, state = 'WA' WHERE id = ?", (school_id,))
+        _commit(conn)
+
+
+def upsert_school(conn, name, athletic_net_id=None, state=""):
+    """Create a school if missing. `state` must be passed explicitly for WA
+    schools: the default is unknown/out-of-state, because defaulting to WA
+    is what silently pulled Oregon/Idaho/Montana invitational teams into WA
+    rankings and speed ratings."""
+    # Name is the identity; the team ID is only a hint. The enriched WIAA CSVs
+    # shipped team-ID columns that were shifted relative to the name column, so
+    # an ID-first lookup silently moved results to another school. Prefer the
+    # slug, and only attach an ID when it is unused.
     slug = slugify(name)
-    existing = _one(conn, "SELECT id FROM schools WHERE slug = ?", (slug,))
+    existing = _one(conn, "SELECT id, is_wa_school, athletic_net_id FROM schools WHERE slug = ?", (slug,))
     if existing:
-        if athletic_net_id:
-            conn.execute(
-                "UPDATE schools SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?",
-                (athletic_net_id, existing[0]),
-            )
-            _commit(conn)
+        if athletic_net_id and not existing[2]:
+            owner = _one(conn, "SELECT id FROM schools WHERE athletic_net_id = ?", (athletic_net_id,))
+            if not owner:
+                conn.execute("UPDATE schools SET athletic_net_id = ? WHERE id = ?", (athletic_net_id, existing[0]))
+                _commit(conn)
+        _promote_school_to_wa(conn, existing[0], existing[1], state)
         return existing[0]
+
+    id_to_insert = athletic_net_id or None
+    if athletic_net_id:
+        by_id = _one(conn, "SELECT id, name, is_wa_school FROM schools WHERE athletic_net_id = ?", (athletic_net_id,))
+        if by_id:
+            if by_id[1] == name:
+                _promote_school_to_wa(conn, by_id[0], by_id[2], state)
+                return by_id[0]
+            print(
+                f"  WARN: team ID {athletic_net_id} belongs to {by_id[1]!r}, not {name!r}; "
+                f"creating/looking up by name instead."
+            )
+            id_to_insert = None
+
     is_wa = 1 if state == "WA" else 0
     # Out-of-state schools whose state isn't known yet are stored as '' (the
     # column is NOT NULL); the site shows 'OOS' for them and audit_schools.py
     # flags them so the state can be filled in later.
     conn.execute(
         "INSERT INTO schools (name, slug, state, is_wa_school, athletic_net_id) VALUES (?, ?, ?, ?, ?)",
-        (name, slug, state or "", is_wa, athletic_net_id),
+        (name, slug, state or "", is_wa, id_to_insert),
     )
     _commit(conn)
     return _one(conn, "SELECT id FROM schools WHERE slug = ?", (slug,))[0]
 
 
 def upsert_athlete(conn, name, gender, grad_year=None, athletic_net_id=None):
-    if athletic_net_id:
-        row = _one(conn, "SELECT id FROM athletes WHERE athletic_net_id = ?", (athletic_net_id,))
-        if row:
-            return row[0]
+    """Name + grad year (the slug) is the athlete identity. The Athletic.net
+    ID is a dedup hint only: the enriched CSVs shipped athlete-ID columns that
+    were shifted relative to the name column (a row for Miro Parr-Coffin
+    carried Quenton Lanese's ID), so an ID-first lookup redirected results to
+    a different athlete. Look up by slug first and never overwrite its ID."""
     slug = slugify(name) + (f"-{grad_year}" if grad_year else "")
-    existing = _one(conn, "SELECT id FROM athletes WHERE slug = ?", (slug,))
+    existing = _one(conn, "SELECT id, athletic_net_id FROM athletes WHERE slug = ?", (slug,))
     if existing:
-        if athletic_net_id:
-            conn.execute(
-                "UPDATE athletes SET athletic_net_id = COALESCE(athletic_net_id, ?) WHERE id = ?",
-                (athletic_net_id, existing[0]),
-            )
-            _commit(conn)
+        if athletic_net_id and not existing[1]:
+            owner = _one(conn, "SELECT id FROM athletes WHERE athletic_net_id = ?", (athletic_net_id,))
+            if not owner:
+                conn.execute("UPDATE athletes SET athletic_net_id = ? WHERE id = ?", (athletic_net_id, existing[0]))
+                _commit(conn)
         return existing[0]
+
+    id_to_insert = athletic_net_id or None
+    if athletic_net_id:
+        by_id = _one(conn, "SELECT id, name FROM athletes WHERE athletic_net_id = ?", (athletic_net_id,))
+        if by_id:
+            if by_id[1] == name:
+                return by_id[0]
+            print(
+                f"  WARN: athlete ID {athletic_net_id} belongs to {by_id[1]!r}, not {name!r}; "
+                f"creating/looking up by name instead."
+            )
+            id_to_insert = None
+
     conn.execute(
         "INSERT INTO athletes (name, slug, grad_year, gender, athletic_net_id) VALUES (?, ?, ?, ?, ?)",
-        (name, slug, grad_year, gender, athletic_net_id),
+        (name, slug, grad_year, gender, id_to_insert),
     )
     _commit(conn)
     return _one(conn, "SELECT id FROM athletes WHERE slug = ?", (slug,))[0]

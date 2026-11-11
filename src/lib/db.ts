@@ -25,12 +25,21 @@ import path from 'node:path';
 const LOCAL_DB_PATH = path.join(process.cwd(), 'data/xcreport.db');
 const TURSO_URL = process.env.TURSO_DATABASE_URL;
 const TURSO_TOKEN = process.env.TURSO_AUTH_TOKEN;
+// Set TURSO_DIRECT=1 to build against the Turso primary directly instead of
+// an embedded replica. The replica is faster per query, but its one-time
+// sync is brittle on some networks (connection reset / long hang); the
+// direct path is the reliable fallback for a one-off production build.
+const TURSO_DIRECT = process.env.TURSO_DIRECT === '1';
 
 let _client: Client | null = null;
 let _synced = false;
 
 async function getClient(): Promise<Client> {
   if (_client) return _client;
+  if (TURSO_URL && TURSO_DIRECT) {
+    _client = createClient({ url: TURSO_URL, authToken: TURSO_TOKEN, intMode: 'number' });
+    return _client;
+  }
   _client = TURSO_URL
     ? createClient({ url: `file:${LOCAL_DB_PATH}`, syncUrl: TURSO_URL, authToken: TURSO_TOKEN, intMode: 'number' })
     : createClient({ url: `file:${LOCAL_DB_PATH}`, intMode: 'number' });
@@ -344,6 +353,9 @@ export async function getTopSpeedRatings(
     LEFT JOIN courses c ON m.course_id = c.id
     LEFT JOIN school_classifications sc ON sc.school_id = s.id AND sc.season_year = m.season_year
     WHERE r.speed_rating IS NOT NULL
+      -- Washington-only board. Out-of-state teams that appear at open
+      -- invitationals are stored for meet-page context but never ranked or
+      -- shown here; see importer/audit_schools.py for the WA/OOS audit.
       AND s.is_wa_school = 1
       AND m.published = 1
       AND m.ranking_eligible = 1

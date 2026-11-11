@@ -71,6 +71,7 @@ import {
   parseTimeToSeconds,
 } from './db.js';
 import { describeSkipReason, evaluateRace, type RaceSkipReason } from './raceFilters.js';
+import { isWaSchoolName } from './waSchools.js';
 
 // ── CONFIG: verified against a real results page, see header comment ──
 const RESULT_ROW_SELECTOR = 'tr:has(td.athlete-name)';
@@ -98,6 +99,10 @@ export interface Args {
   includeMiddleSchool?: boolean;
   includeClub?: boolean;
   includeNon5k?: boolean;
+  // Delete the race's existing results before writing. Used by the saved-HTML
+  // repair path: a bad capture may have written the right times to the wrong
+  // athletes, and re-importing must replace those rows rather than add to them.
+  replaceExistingResults?: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -270,14 +275,29 @@ export async function writeResults(rows: ParsedRow[], args: Omit<Args, 'dryRun'>
       distanceMeters: verdict.distanceMeters ?? undefined,
     });
 
+    if (args.replaceExistingResults) {
+      await db.execute({ sql: `DELETE FROM results WHERE race_id = ?`, args: [raceId] });
+      console.log(`Replaced existing results for race #${raceId} (${heatLabel}).`);
+    }
+
     // Sequential (not batched) — each row is a handful of read-then-write
     // upserts, and scrape volume (one race's field) is small enough that
     // the extra round-trips don't matter. See db.ts's file header.
     for (const r of rows) {
-      const schoolId = await upsertSchool(db, { name: r.school, athleticNetId: r.athleticNetSchoolId ?? undefined });
+      // Registry match decides WA vs. out-of-state. Without this the scraper
+      // used to default every school to WA — open invitationals then leaked
+      // Oregon/Idaho/Montana teams into WA speed ratings. OOS schools are
+      // still stored (meet pages show them with an OOS badge) but never get
+      // WA classifications or ratings.
+      const isWa = isWaSchoolName(r.school);
+      const schoolId = await upsertSchool(db, {
+        name: r.school,
+        state: isWa ? 'WA' : '',
+        athleticNetId: r.athleticNetSchoolId ?? undefined,
+      });
       // A combined header like "1B/2B" tells us the schools raced together
       // but not which school is which — keep it on the race, not the school.
-      if (args.classification && !args.classification.includes('/')) {
+      if (isWa && args.classification && !args.classification.includes('/')) {
         await upsertSchoolClassification(db, { schoolId, seasonYear: args.season, classification: args.classification });
       }
       const athleteId = await upsertAthlete(db, {
