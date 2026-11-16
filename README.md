@@ -1,50 +1,125 @@
 # XCReport
 
-Cross country stats for Washington State high schools, starting with the
-Spokane region — meet results, season rankings, course-adjusted speed
-ratings, and team/athlete history going back multiple seasons.
+Washington high school cross country results, rankings, and course-adjusted speed ratings. The project started in Spokane and adds schools across the state each season.
 
-**[xcreport.com](https://xcreport.com)**
+**[xcreport.com](https://xcreport.com)** · **[About & methods](https://xcreport.com/about/)**
+
+## Goals
+
+XCReport exists to make Washington cross country results comparable. A 16:00 on one course and a 16:00 on another are different performances, and raw time hides that. The site corrects for course and race-day conditions, then publishes rankings and athlete history around the corrected numbers.
+
+The project works toward four things:
+
+- **Comparable performances.** Speed ratings adjust each race for course and conditions, so times from different meets sit on one scale.
+- **Statewide coverage.** Coverage started in Spokane. The project adds more schools, districts, and qualifying meets each season.
+- **Reproducible data.** Every meet links to its Athletic.net source. Imports keep Athletic.net athlete and school IDs, so re-runs update existing rows instead of duplicating them.
+- **Independent coverage.** XCReport runs independently of WIAA, the GSL, and school districts. Corrections from coaches, athletes, and parents are welcome.
+
+## Coverage
+
+The site tracks high school varsity and JV races at invitationals, league and district championships, regional meets, and the WIAA state championships. Regular-season duals and tris, jamborees, time trials, middle-school races, and club/open/adaptive races fall outside the default scope. The shared rules are in `data/race-filters.json`; section 0 of [the import runbook](docs/manual-import-runbook.md) explains them.
+
+By default, only 5,000 m races enter the main database. The importer skips 3-mile, 3,200 m, and other distances unless you pass an explicit override. Washington schools receive speed ratings. Out-of-state teams at open invitationals appear on meet pages but stay off the rating board.
+
+## Speed ratings
+
+Course conditions and weather change raw times. XCReport estimates a correction for each race, then calculates:
+
+```
+Speed Rating = (1560 − time in seconds − race correction) ÷ 3
+```
+
+The pipeline estimates the correction two ways. It compares runners a race shares with earlier races, then blends that result with each runner's established rating. A race with little shared history gets a wider confidence band. The pipeline masks low-confidence races until later imports add enough history.
+
+Sun Willows Golf Course, the WIAA state venue, is the reference course with a correction of zero. The `courses` and `course_corrections` tables store the current values, and the About page lists them.
 
 ## Stack
 
-- **[Astro](https://astro.build)** — static site, deployed to Cloudflare Pages
-- **[Turso](https://turso.tech)** (libSQL) — hosted database
-- **Node + Playwright** — a scraper that keeps results up to date, run on a
-  schedule via GitHub Actions
-- **[Apache ECharts](https://echarts.apache.org)** — team score / rating charts
+- **Astro** static site, deployed to Cloudflare Pages; the build reads Turso at build time
+- **Turso** (libSQL) for the hosted database
+- **Node + TypeScript** import and rating pipeline in `scraper/`
+- **Playwright** for reading saved Athletic.net pages and the local capture tool
+- **Apache ECharts** for team score and rating charts
+- **GitHub Actions** for imports, rating recomputes, and deploy hooks
 
-## Structure
+## Repository layout
 
 ```
-src/            Astro site (pages, components, data access layer)
-data/           schema + a local seed script for development
-scraper/        result importer (separate package, own dependencies)
-importer/       CSV-based results import (Python, standalone)
-docs/           runbooks (see docs/manual-import-runbook.md for importing results)
-.github/        scheduled scraping + CI
+src/            Astro pages, components, and data access
+data/           schema, seed data, race scope filters
+scraper/        saved-HTML importer, capture tool, ratings, meet manifests
+importer/       legacy CSV importer and historical backfill tools
+docs/           runbooks, venue notes, roadmap
+meets/          drop folder for legacy per-meet result CSVs
+.github/        CI workflows for imports, scraping, ratings, and deploys
 ```
 
 ## Local development
 
+Requires Node 20 or newer.
+
 ```bash
 npm install
-npm run db:seed    # local SQLite fixture data, no account needed
+npm run db:seed    # fixture data in data/xcreport.db
 npm run dev
 ```
 
-By default the site reads/writes a local database file so you can develop
-without any external accounts. Set `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`
-to point at a real (hosted) database instead.
+The site reads `data/xcreport.db` by default, so you can work without external accounts. To use the hosted database, export `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Keep those values in the gitignored `.env`; never commit them.
 
-## Data
+```bash
+set -a; source .env; set +a
+npm run build
+```
 
-Results are sourced from publicly available meet postings on Athletic.net.
-Every meet page on the site links back to its source. If you spot an error
-in a result, time, or course correction, corrections are always welcome —
-see the About page on the site.
+## Importing results
 
-## Status
+Saved Athletic.net HTML is the reliable import path. Athletic.net sits behind Cloudflare, and the current `/results/all` page saves as an Angular shell with no result rows. Use the capture tool, or save an individual race page after the results render.
 
-Actively being built out. Coverage, historical depth, and features are
-expanding season by season.
+```bash
+cd scraper
+
+# Capture one meet into the importer's HTML format
+npm run capture:meet -- \
+  --url "https://www.athletic.net/CrossCountry/meet/275514" \
+  --file "2026-meets/2026 WIAA State XC Championships - Results - Cross Country Meet.html"
+
+# Validate the capture
+npm run check:html -- --file "2026-meets/2026 WIAA State XC Championships - Results - Cross Country Meet.html"
+
+# One meet: dry-run, then remove --dry-run to write
+npm run parse:html -- \
+  --file "2026-meets/2026 WIAA State XC Championships - Results - Cross Country Meet.html" \
+  --url "https://www.athletic.net/CrossCountry/meet/275514/results/all" \
+  --meet "2026 WIAA State XC Championships" --date 2026-11-07 \
+  --course "Sun Willows Golf Course" --level state --season 2026 \
+  --dry-run
+
+# Whole manifest: dry-run, then write
+npm run import:manifest -- --dry-run
+npm run import:manifest
+
+# Recompute ratings after the import
+npm run compute:ratings -- --season 2026
+```
+
+Batch imports read `scraper/2026-meets/manifest.json`. Each entry carries the saved HTML path, Athletic.net URL, meet name, date, course, level, and season. GitHub Actions runs the same validation and import through `import-html-batch.yml`, then recomputes ratings and triggers a Cloudflare rebuild.
+
+Live scraping needs a headed Chrome session and paced requests. The iCal-based schedule discovery tool is CI-safe, but results imports come from saved HTML committed to the repo. See [the import runbook](docs/manual-import-runbook.md) for the full procedure, scope overrides, and troubleshooting. The CSV drop folder in `meets/` remains for historical files; new imports should use saved HTML.
+
+## Data quality
+
+- Imports keep Athletic.net athlete, school, and meet IDs from the saved page's links.
+- Athlete and school matching treats the name as authoritative when an ID and a name disagree.
+- Re-running an import updates the existing meet, races, and results through unique constraints.
+- The rating pipeline downweights early-season JV races and masks races with no calibrated course.
+- `data/xcreport.db` is a local development file. Turso remains the source of truth.
+
+## Status and roadmap
+
+The 2026 season is imported, including the WIAA state championships. State meets from 2023 through 2025 are backfilled. Next work is statewide expansion: a full school registry, automatic meet classification, and schedule discovery outside Spokane. Historical state meets from 2018 through 2022 and selected past invitationals remain in the backlog.
+
+See [the roadmap](docs/roadmap.md) for the running list.
+
+## Corrections
+
+Send the meet, athlete or school, and the corrected value to [corrections@xcreport.com](mailto:corrections@xcreport.com?subject=XCReport%20correction). Include a link to the source when you have one.
