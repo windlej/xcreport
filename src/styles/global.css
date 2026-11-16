@@ -305,58 +305,6 @@ table { font-variant-numeric: tabular-nums; }
   white-space: nowrap;
 }
 
-/* Homepage rankings panel is re-rendered client-side, so its row styles
-   live here rather than in the page's scoped style block. */
-#rankings-list .team-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem;
-  background: var(--surface-2);
-  border: 1px solid transparent;
-  margin-bottom: 0.3rem;
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.15s, background 0.15s;
-}
-#rankings-list .team-row:hover {
-  border-color: rgb(var(--accent-rgb) / 0.3);
-  background: rgb(var(--accent-rgb) / 0.04);
-}
-#rankings-list .team-rank {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  color: var(--accent);
-  width: 22px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-#rankings-list .team-info { flex: 1; min-width: 0; }
-#rankings-list .team-name {
-  font-weight: 600;
-  font-size: var(--text-sm);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#rankings-list .team-detail {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#rankings-list .team-time { text-align: right; flex-shrink: 0; }
-#rankings-list .team-avg { font-family: var(--font-mono); font-size: var(--text-sm); }
-#rankings-list .team-avg-lbl {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  margin-top: 1px;
-}
-
 /* Page entry is a single authored moment, not a stagger on every block. */
 .fade-up {
   opacity: 0;

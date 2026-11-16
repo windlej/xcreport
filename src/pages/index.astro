@@ -9,41 +9,23 @@ import {
   getLatestMeet,
   getResultsForMeet,
   getUpcomingMeets,
-  getRankings,
   getTopSpeedRatings,
   getCourseCorrections,
   getSiteStats,
-  getDivisions,
   latestSeasonYear,
-  latestRankingsSeason,
 } from '../lib/db';
 
 // ── Data fetching (all runs at build time) ───────────────────────────────────
 const season = await latestSeasonYear();
-const rankingSeason = await latestRankingsSeason();
 
-const [latestMeet, upcomingMeets, corrections, stats, divisions] = await Promise.all([
+const [latestMeet, upcomingMeets, corrections, stats] = await Promise.all([
   getLatestMeet(),
   getUpcomingMeets(4),
   getCourseCorrections(),
   getSiteStats(season),
-  getDivisions(rankingSeason),
 ]);
 
 const seasonLabel = `${season}–${String((season + 1) % 100).padStart(2, '0')}`;
-const rankingSeasonLabel = `${rankingSeason}–${String((rankingSeason + 1) % 100).padStart(2, '0')}`;
-const rankingsAreFinal = rankingSeason < season;
-const orderedDivisions = divisions.length > 0 ? divisions : ['4A', '3A', '2A', '1A'];
-
-const boards = await Promise.all(
-  orderedDivisions.map(async (division) => {
-    const [boys, girls] = await Promise.all([
-      getRankings(division, 'M', season, 5),
-      getRankings(division, 'F', season, 5),
-    ]);
-    return { division, boys, girls };
-  })
-);
 
 const blogPosts = (await getCollection('blog'))
   .map((p) => ({ slug: p.slug, ...p.data }))
@@ -58,7 +40,6 @@ const girlsResults = latestMeet
   : [];
 
 const topRatings = await getTopSpeedRatings(null, null, 5);
-const initialBoard = boards[0];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function formatDate(dateStr: string, short = false) {
@@ -80,24 +61,6 @@ function correctionLabel(sec: number) {
   return { text: `${sec}s slower`, color: 'var(--danger)' };
 }
 
-function rankRow(r: (typeof boards)[number]['boys'][number]) {
-  return {
-    name: r.schools.name,
-    slug: r.schools.slug ?? String(r.school_id),
-    city: r.schools.city,
-    classification: r.schools.classification,
-    meets: r.meet_count,
-    avg: formatTime(r.top5_avg_seconds),
-  };
-}
-
-const rankingData = boards.map(({ division, boys, girls }) => ({
-  division,
-  boys: boys.map(rankRow),
-  girls: girls.map(rankRow),
-}));
-
-const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.girls.length > 0);
 ---
 
 <Base title="Home">
@@ -113,7 +76,7 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
       </p>
       <div class="hero-actions">
         <a class="btn btn-filled" href="#latest">Latest results <span aria-hidden="true">↓</span></a>
-        <a class="btn" href="/rankings">Season rankings</a>
+        <a class="btn" href="/speed-ratings">Speed ratings</a>
         <span class="hero-meta">{seasonLabel} season · WA</span>
       </div>
     </div>
@@ -255,56 +218,6 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
         <a href="/compare" class="btn">Compare teams →</a>
       </div>
 
-      <!-- Season Rankings -->
-      <div class="card">
-        <div class="card-hd">
-          <h2 class="card-title">
-            Season rankings
-            {rankingsAreFinal && <span class="final-tag">{rankingSeasonLabel} final</span>}
-          </h2>
-          <a href="/rankings" class="link-sm">All rankings →</a>
-        </div>
-
-        <div class="tab-row" hidden={!hasRankings}>
-          <div class="tabs" id="div-tabs" role="group" aria-label="Division">
-            {rankingData.map((board, i) => (
-              <button
-                type="button"
-                class={`tab ${i === 0 ? 'active' : ''}`}
-                data-div={board.division}
-                aria-pressed={i === 0 ? 'true' : 'false'}
-              >{board.division}</button>
-            ))}
-          </div>
-          <div class="gender-tabs" id="gender-tabs" role="group" aria-label="Gender">
-            <button type="button" class="gtab active" data-gender="M" aria-pressed="true">Boys</button>
-            <button type="button" class="gtab" data-gender="F" aria-pressed="false">Girls</button>
-          </div>
-        </div>
-
-        <div id="rankings-list" aria-live="polite">
-          {initialBoard?.boys.length ? initialBoard.boys.map((r, i) => (
-            <a href={`/teams/${r.schools.slug ?? r.school_id}`} class="team-row">
-              <div class="team-rank">{i + 1}</div>
-              <div class="team-info">
-                <div class="team-name">{r.schools.name}</div>
-                <div class="team-detail">{r.schools.city} · {r.schools.classification} · {r.meet_count} meets</div>
-              </div>
-              <div class="team-time">
-                <div class="team-avg">{formatTime(r.top5_avg_seconds)}</div>
-                <div class="team-avg-lbl">Top-5 avg</div>
-              </div>
-            </a>
-          )) : (
-            <p class="empty-state">
-              {hasRankings
-                ? 'No rankings in this division yet.'
-                : 'XCReport publishes rankings once a division has enough scored meets. Until then, browse results and speed ratings.'}
-            </p>
-          )}
-        </div>
-      </div>
-
       <!-- Upcoming Meets -->
       <div class="card">
         <div class="card-hd">
@@ -362,7 +275,6 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
     </aside>
   </div><!-- /page-wrap -->
 
-  <script type="application/json" id="rankings-data" set:html={JSON.stringify(rankingData).replace(/</g, '\\u003c')}></script>
 </Base>
 
 <style>
@@ -514,18 +426,6 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
     line-height: 1;
     text-transform: uppercase;
   }
-  .final-tag {
-    display: inline-block;
-    vertical-align: middle;
-    margin-left: 0.35rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: 400;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-    text-transform: none;
-  }
-
   /* ── Meet card ── */
   .meet-card {
     background: var(--surface);
@@ -668,26 +568,6 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
   .cta-title { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 0.04em; margin-bottom: 0.45rem; line-height: 1; text-transform: uppercase; }
   .cta-desc { font-size: var(--text-base); color: var(--muted-strong); line-height: 1.55; margin-bottom: 1rem; }
 
-  .tab-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.7rem; flex-wrap: wrap; }
-  .tabs, .gender-tabs { display: flex; gap: 0.2rem; }
-  .tab, .gtab {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    min-height: 30px;
-    padding: 0 0.5rem;
-    border: 1px solid var(--border-strong);
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-    transition: color 0.15s, background 0.15s, border-color 0.15s;
-  }
-  .tab:hover, .gtab:hover { color: var(--ink); border-color: var(--muted); }
-  .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .gtab.active { background: var(--surface-3); color: var(--ink); border-color: var(--border-strong); }
-
   .meet-row {
     display: flex;
     gap: 0.75rem;
@@ -764,91 +644,4 @@ const hasRankings = rankingData.some((board) => board.boys.length > 0 || board.g
   }
 </style>
 
-<script>
-  // Client-side rankings panel on the homepage. The build bakes every
-  // division/gender board into a JSON island, so switching is instant and
-  // needs no server round trip.
-  const dataNode = document.getElementById('rankings-data');
-  const list = document.getElementById('rankings-list');
-  const divTabs = document.querySelectorAll<HTMLButtonElement>('#div-tabs .tab');
-  const genderTabs = document.querySelectorAll<HTMLButtonElement>('#gender-tabs .gtab');
 
-  type Row = { name: string; slug: string; city: string | null; classification: string | null; meets: number; avg: string };
-  type Board = { division: string; boys: Row[]; girls: Row[] };
-
-  const boards: Board[] = dataNode?.textContent ? JSON.parse(dataNode.textContent) : [];
-  let activeDivision = divTabs[0]?.dataset.div ?? boards[0]?.division ?? '';
-  let activeGender: 'boys' | 'girls' = 'boys';
-
-  function render() {
-    if (!list) return;
-    const board = boards.find((b) => b.division === activeDivision);
-    const rows = board?.[activeGender] ?? [];
-
-    list.replaceChildren();
-    if (rows.length === 0) {
-      const p = document.createElement('p');
-      p.className = 'empty-state';
-      p.textContent = `No ${activeGender} rankings in ${activeDivision} yet.`;
-      list.appendChild(p);
-      return;
-    }
-
-    rows.forEach((row, index) => {
-      const a = document.createElement('a');
-      a.href = `/teams/${row.slug}`;
-      a.className = 'team-row';
-
-      const rank = document.createElement('div');
-      rank.className = 'team-rank';
-      rank.textContent = String(index + 1);
-
-      const info = document.createElement('div');
-      info.className = 'team-info';
-      const name = document.createElement('div');
-      name.className = 'team-name';
-      name.textContent = row.name;
-      const detail = document.createElement('div');
-      detail.className = 'team-detail';
-      detail.textContent = [row.city, row.classification, `${row.meets} meets`].filter(Boolean).join(' · ');
-      info.append(name, detail);
-
-      const time = document.createElement('div');
-      time.className = 'team-time';
-      const avg = document.createElement('div');
-      avg.className = 'team-avg';
-      avg.textContent = row.avg;
-      const label = document.createElement('div');
-      label.className = 'team-avg-lbl';
-      label.textContent = 'Top-5 avg';
-      time.append(avg, label);
-
-      a.append(rank, info, time);
-      list.appendChild(a);
-    });
-  }
-
-  divTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      activeDivision = tab.dataset.div ?? activeDivision;
-      divTabs.forEach((t) => {
-        const on = t === tab;
-        t.classList.toggle('active', on);
-        t.setAttribute('aria-pressed', String(on));
-      });
-      render();
-    });
-  });
-
-  genderTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      activeGender = tab.dataset.gender === 'F' ? 'girls' : 'boys';
-      genderTabs.forEach((t) => {
-        const on = t === tab;
-        t.classList.toggle('active', on);
-        t.setAttribute('aria-pressed', String(on));
-      });
-      render();
-    });
-  });
-</script>
