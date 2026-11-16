@@ -4,6 +4,8 @@ Future features/ideas, captured as they come up. Not commitments — a
 scratchpad. Current-season work lives in `docs/2026-venues.md` and the
 backfill runbooks; this file is for things beyond the current season.
 
+Current audit and priority queue: [`docs/status-2026-11-16.md`](status-2026-11-16.md).
+
 ## Team rankings rebuild
 
 `/rankings` is hidden from the primary nav until this ships. The page reads the
@@ -26,8 +28,8 @@ self-service. Feasibility notes (from Sep 2026 review):
   Cloudflare bot-management (see `scraper/src/browser.ts`); the scraper
   deliberately uses the user's own headed Chrome at 90s pacing. A datacenter
   headless bot in GH Actions (a) trips the challenge and (b) has no user
-  profile to reuse. Copy/paste → CSV → `import-meets.yml` remains the only
-  reliable results path until either:
+  profile to reuse. Saved HTML from the user's browser remains the reliable
+  results path through `parse:html` / `import-html-batch.yml` until either:
   - Athletic.net grants API/data access (sanctioned), or
   - a more open feed is adopted (e.g. MileSplit / RunnerSpace) for results.
 
