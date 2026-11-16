@@ -4,6 +4,14 @@ Future features/ideas, captured as they come up. Not commitments — a
 scratchpad. Current-season work lives in `docs/2026-venues.md` and the
 backfill runbooks; this file is for things beyond the current season.
 
+## Team rankings rebuild
+
+`/rankings` is hidden from the primary nav until this ships. The page reads the
+`rankings` table, but no import or rating step writes to it, so production is
+empty. The rebuild replaces the raw top-five time sort with course-adjusted
+team speed ratings, a minimum meet count, and a provisional label for thin
+boards. Spec: [`docs/specs/team-rankings.md`](specs/team-rankings.md).
+
 ## Statewide automation (when the time comes)
 
 Goal: expand from Spokane-area coverage to statewide WA, largely

@@ -8,10 +8,11 @@ const currentPath = Astro.url.pathname;
 const seasonYear = await latestSeasonYear();
 const seasonLabel = `${seasonYear}–${String((seasonYear + 1) % 100).padStart(2, '0')}`;
 
+// Rankings is hidden from the primary nav until the team-ratings rebuild
+// in docs/specs/team-rankings.md ships.
 const links = [
   { href: '/',              label: 'Home' },
   { href: '/meets',         label: 'Meets' },
-  { href: '/rankings',      label: 'Rankings' },
   { href: '/speed-ratings', label: 'Speed Ratings' },
   { href: '/teams',         label: 'Teams' },
   { href: '/compare',       label: 'Compare' },

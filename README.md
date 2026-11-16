@@ -118,7 +118,11 @@ Live scraping needs a headed Chrome session and paced requests. The iCal-based s
 
 The 2026 season is imported, including the WIAA state championships. State meets from 2023 through 2025 are backfilled. Next work is statewide expansion: a full school registry, automatic meet classification, and schedule discovery outside Spokane. Historical state meets from 2018 through 2022 and selected past invitationals remain in the backlog.
 
-See [the roadmap](docs/roadmap.md) for the running list.
+Team rankings are hidden from the primary nav while the rebuild in [`docs/specs/team-rankings.md`](docs/specs/team-rankings.md) is pending. See [the roadmap](docs/roadmap.md) for the running list.
+
+## Specs
+
+Feature work starts as a spec in [`docs/specs/`](docs/specs/). A spec covers the problem, intended behavior, data rules, acceptance criteria, and rollout, including the deployment step. See [`docs/specs/README.md`](docs/specs/README.md) for the lifecycle and template.
 
 ## Corrections
 
