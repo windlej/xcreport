@@ -4,7 +4,7 @@ Future features/ideas, captured as they come up. Not commitments — a
 scratchpad. Current-season work lives in `docs/2026-venues.md` and the
 backfill runbooks; this file is for things beyond the current season.
 
-Current audit and priority queue: [`docs/status-2026-11-16.md`](status-2026-11-16.md).
+Current audit: [`docs/status-2026-11-16.md`](status-2026-11-16.md). Actionable queue: [`docs/todo.md`](todo.md).
 
 ## Team rankings rebuild
 
